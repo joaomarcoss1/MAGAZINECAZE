@@ -53,6 +53,9 @@ export function ProductForm({ product, categories, readOnly }: { product: Produc
           </select>
         </L>
         <L label="Preço (R$)"><input name="price" inputMode="decimal" defaultValue={money(product?.priceCents)} required placeholder="97,00" className={inputClass} /></L>
+        <L label="Preço promocional (R$)"><input name="promoPrice" inputMode="decimal" defaultValue={money(product?.promoPriceCents)} className={inputClass} /></L>
+        <L label="Início da promoção (UTC)"><input name="promoStarts" type="datetime-local" defaultValue={product?.promoStartsAt ? new Date(product.promoStartsAt).toISOString().slice(0, 16) : ""} className={inputClass} /></L>
+        <L label="Fim da promoção (UTC)"><input name="promoEnds" type="datetime-local" defaultValue={product?.promoEndsAt ? new Date(product.promoEndsAt).toISOString().slice(0, 16) : ""} className={inputClass} /></L>
         <L label="Preço “de” (opcional)"><input name="compareAt" inputMode="decimal" defaultValue={money(product?.compareAtCents)} placeholder="197,00" className={inputClass} /></L>
         <L label="Selo (opcional)"><input name="badge" defaultValue={product?.badge ?? ""} placeholder="Mais vendido, Oferta, Novo..." className={inputClass} /></L>
         <L label="Estoque (só físicos)"><input name="stock" type="number" min={0} defaultValue={product?.stock ?? ""} className={inputClass} /></L>

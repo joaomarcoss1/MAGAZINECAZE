@@ -42,6 +42,9 @@ type ProductRow = {
   sku?: string | null;
   seo_title?: string | null;
   seo_description?: string | null;
+  promo_price_cents?: number | null;
+  promo_starts_at?: string | null;
+  promo_ends_at?: string | null;
 };
 
 export function rowToProduct(r: ProductRow): Product {
@@ -74,6 +77,9 @@ export function rowToProduct(r: ProductRow): Product {
     sku: r.sku,
     seoTitle: r.seo_title,
     seoDescription: r.seo_description,
+    promoPriceCents: r.promo_price_cents,
+    promoStartsAt: r.promo_starts_at,
+    promoEndsAt: r.promo_ends_at,
   };
 }
 
@@ -171,7 +177,7 @@ async function fetchProducts(query: ProductQuery, count: boolean) {
   const options = count ? { count: "exact" as const } : undefined;
   let request = (query.q || query.category || query.attribute)
     ? db.rpc("catalog_matches", matchArgs(query), options)
-    : db.from("products").select(columns, options).eq("active", true);
+    : db.from("catalog_readable_products").select(columns, options).eq("active", true);
   if (query.type) request = request.eq("type", query.type);
   if (query.maxPrice !== undefined) request = request.lte("price_cents", query.maxPrice);
 
@@ -270,7 +276,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 async function fetchProductBySlug(slug: string): Promise<Product | null> {
   const db = createPublicClient();
   if (!db) return null;
-  const { data, error } = await db.from("products").select(`${columns},seo_title,seo_description`).eq("slug", slug).eq("active", true).maybeSingle();
+  const { data, error } = await db.from("catalog_readable_products").select(`${columns},seo_title,seo_description`).eq("slug", slug).eq("active", true).maybeSingle();
   if (error) throw new Error("Não foi possível carregar o produto.");
   return data ? rowToProduct({ ...data, delivery_path: null } as ProductRow) : null;
 }

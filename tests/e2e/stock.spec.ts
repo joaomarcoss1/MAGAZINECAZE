@@ -9,7 +9,7 @@ test("50 pedidos disputam uma unidade, e a repetição não reserva outra", asyn
   const db = createClient(url!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const created = await db.from("products").insert({
     slug: "fixture-ultima-unidade", title: "Última unidade de teste", type: "fisico",
-    category_slug: "achadinhos", stock: 1, price_cents: 1000,
+    category_slug: "achadinhos", stock: 1, price_cents: 1200, promo_price_cents: 1000, promo_starts_at: "2020-01-01", promo_ends_at: "2099-01-01",
   }).select("id").single();
   expect(created.error).toBeNull();
   const productId = created.data!.id;
@@ -42,6 +42,10 @@ test("50 pedidos disputam uma unidade, e a repetição não reserva outra", asyn
     const discountedId = (await discounted.json()).orderId;
     expect((await db.from("orders").select("discount_cents,total_cents").eq("id", discountedId).single()).data).toEqual({ discount_cents: 150, total_cents: 2840 });
     expect((await db.from("order_notifications").select("event").eq("order_id", discountedId).single()).data?.event).toBe("created");
+    const charge = await db.from("orders").select("payment_id").eq("id", discountedId).single();
+    const expired = await db.rpc("close_checkout_order", { p_order: discountedId, p_status: "expired", p_payment: charge.data?.payment_id });
+    expect(expired.data).toBe(true);
+    expect((await db.from("products").select("stock").eq("id", productId).single()).data?.stock).toBe(1);
   } finally {
     await db.from("orders").delete().in("checkout_key", keys);
     await db.from("coupons").delete().eq("code", "FIXTURE100");
