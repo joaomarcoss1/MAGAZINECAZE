@@ -43,6 +43,9 @@ export async function POST(req: Request) {
   try {
     const previous = await findCheckoutOrder(key.data, digest);
     if (previous) return await paymentFor(previous);
+    const domain = input.customer.email.split("@").at(-1);
+    const blocked = (process.env.CHECKOUT_BLOCKED_EMAIL_DOMAINS ?? "").toLowerCase().split(",").map((entry) => entry.trim());
+    if (domain && blocked.includes(domain)) return NextResponse.json({ error: "Use um endereço de e-mail permanente." }, { status: 422 });
     const limited = await limitRequest(req, "checkout-cpf", input.customer.cpf);
     if (limited) return limited;
 

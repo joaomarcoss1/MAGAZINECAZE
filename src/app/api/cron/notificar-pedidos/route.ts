@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { getOrder } from "@/lib/orders/store";
 import { store } from "@/lib/config";
+import { renderOrderEmail } from "@/lib/notifications/order-email";
 import { validCron } from "@/lib/security/cron";
 
 export const dynamic = "force-dynamic";
@@ -28,11 +29,14 @@ export async function GET(request: Request) {
         const lines = [`${label} — ${order.number}`, `Acompanhe o pedido: ${orderUrl}`];
         if (job.event === "created" && order.pix) lines.push(`Pix copia e cola: ${order.pix.qrCode}`);
         if (job.event === "paid") lines.push(`Produtos digitais: ${new URL("/conta", store.url).href}`);
+        const html = await renderOrderEmail({ title: label, order: order.number, url: orderUrl,
+          accountUrl: job.event === "paid" ? new URL("/conta", store.url).href : undefined,
+          pix: job.event === "created" ? order.pix?.qrCode : undefined });
         const sent = await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json",
             "Idempotency-Key": `magazine-caze/order-event/${order.id}/${job.event}` },
-          body: JSON.stringify({ from, to: [order.customer.email], subject: `${label} | ${store.name}`, text: lines.join("\n\n") }),
+          body: JSON.stringify({ from, to: [order.customer.email], subject: `${label} | ${store.name}`, html, text: lines.join("\n\n") }),
           signal: AbortSignal.timeout(3000),
         });
         if (!sent.ok) throw new Error("Envio indisponível.");

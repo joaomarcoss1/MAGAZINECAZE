@@ -28,6 +28,13 @@ test("cadastro e login do formulário usam o Supabase local", async ({ page }) =
     expect((await loginResponse).status()).toBe(200);
     expect((await page.context().cookies()).some((cookie) => cookie.name.includes("-auth-token"))).toBe(true);
     await expect(page).toHaveURL(/\/conta$/);
+    const product = await db.from("products").select("id").eq("slug", "enem-completo-2027").single();
+    expect(product.error).toBeNull();
+    expect((await page.request.put("/api/carrinho", { data: [{ id: product.data!.id, quantity: 1 }] })).status()).toBe(204);
+    const stored = await (await page.request.get("/api/carrinho")).json();
+    expect(stored.items).toEqual([expect.objectContaining({ id: product.data!.id, quantity: 1 })]);
+    const profile = await (await page.request.get("/api/checkout/perfil")).json();
+    expect(profile.email).toBe(email);
   } finally {
     await db.auth.admin.deleteUser(account!.id);
   }
