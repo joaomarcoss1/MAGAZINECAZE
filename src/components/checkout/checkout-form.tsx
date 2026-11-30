@@ -172,7 +172,7 @@ export function CheckoutForm() {
           <div className="grid gap-3 sm:grid-cols-2">
             {([
               { id: "pix", icon: QrCode, title: "Pix", desc: `${store.pixDiscountPercent}% OFF · aprovação na hora`, price: formatBRL(pixPrice(subtotal) + shipping) },
-              { id: "card", icon: CreditCard, title: "Cartão de crédito", desc: `Até ${installments(subtotal + shipping).count}x sem juros`, price: formatBRL(subtotal + shipping) },
+              { id: "card", icon: CreditCard, title: "Cartão de crédito", desc: `Até ${installments(subtotal + shipping).count}x. Confira as condições no pagamento.`, price: formatBRL(subtotal + shipping) },
             ] as const).map((m) => (
               <label
                 key={m.id}

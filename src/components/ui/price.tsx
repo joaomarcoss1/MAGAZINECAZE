@@ -1,3 +1,4 @@
+import { store } from "@/lib/config";
 import { discountPercent, formatBRL, installments, pixPrice } from "@/lib/format";
 import { cn } from "@/lib/format";
 
@@ -11,7 +12,7 @@ export function Price({
   size?: "sm" | "lg";
 }) {
   const off = discountPercent(priceCents, compareAtCents);
-  const inst = installments(priceCents);
+  const inst = installments(priceCents, store.interestFreeInstallments);
   const lg = size === "lg";
   return (
     <div>

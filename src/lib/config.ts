@@ -1,3 +1,4 @@
+const installmentLimit = (raw: string | undefined, fallback: number) => /^([1-9]|1[0-2])$/.test(raw ?? "") ? Number(raw) : fallback;
 export const store = {
   name: "Magazine Cazé",
   shortName: "Cazé",
@@ -9,8 +10,9 @@ export const store = {
   whatsapp: "5585999999999",
   cnpj: "00.000.000/0001-00",
   city: "Fortaleza – CE",
-  maxInstallments: 12,
-  /** Parcelas sem juros a partir deste valor por parcela (centavos). */
+  maxInstallments: installmentLimit(process.env.NEXT_PUBLIC_CARD_MAX_INSTALLMENTS, 12),
+  interestFreeInstallments: installmentLimit(process.env.NEXT_PUBLIC_CARD_INTEREST_FREE_LIMIT, 1),
+  /** Valor mínimo por parcela em centavos. */
   minInstallmentCents: 1000,
   pixDiscountPercent: 5,
   freeShippingFromCents: 19900,

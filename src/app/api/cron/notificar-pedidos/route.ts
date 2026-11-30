@@ -31,7 +31,7 @@ export async function GET(request: Request) {
         const sent = await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json",
-            "Idempotency-Key": `magazine-caze/order-event/${job.id}` },
+            "Idempotency-Key": `magazine-caze/order-event/${order.id}/${job.event}` },
           body: JSON.stringify({ from, to: [order.customer.email], subject: `${label} | ${store.name}`, text: lines.join("\n\n") }),
           signal: AbortSignal.timeout(3000),
         });
