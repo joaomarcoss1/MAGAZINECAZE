@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CreditCard, Loader2, Lock, MapPin, QrCode, UserRound } from "lucide-react";
 import { cartHasPhysical, cartSavings, cartSubtotal, useCart } from "@/store/cart";
 import { store } from "@/lib/config";
@@ -46,6 +46,26 @@ export function CheckoutForm() {
   const [c, setC] = useState({ name: "", email: "", cpf: "", phone: "" });
   const [a, setA] = useState({ cep: "", street: "", number: "", complement: "", district: "", city: "", state: "" });
 
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return;
+    const controller = new AbortController();
+    void fetch("/api/checkout/perfil", { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((profile) => {
+        if (!profile || controller.signal.aborted) return;
+        setSignedIn(true);
+        setC((value) => ({
+          name: value.name || profile.name, email: value.email || profile.email,
+          cpf: value.cpf || maskCPF(profile.cpf), phone: value.phone || maskPhone(profile.phone),
+        }));
+        if (profile.address) {
+          setA((value) => Object.values(value).some(Boolean) ? value : { ...profile.address, cep: maskCEP(profile.address.cep) });
+        }
+      }).catch(() => {});
+    return () => controller.abort();
+  }, []);
+
   if (!hydrated) return <div className="h-96 animate-pulse rounded-2xl bg-areia-100" />;
   if (items.length === 0) {
     return (
@@ -60,6 +80,8 @@ export function CheckoutForm() {
   const subtotal = cartSubtotal(items);
   const shipping = physical ? shippingFor(subtotal) : 0;
   const total = (method === "pix" ? pixPrice(subtotal) : subtotal) + shipping;
+  const [local, domain] = c.email.toLowerCase().trim().split("@");
+  const corrected = new Map([["gmal.com", "gmail.com"], ["gmial.com", "gmail.com"], ["hotmal.com", "hotmail.com"], ["outlok.com", "outlook.com"]]).get(domain);
   const err = (k: string) => errors[k]?.[0];
 
   async function lookupCep(cep: string) {
@@ -123,8 +145,10 @@ export function CheckoutForm() {
       <div className="space-y-5">
         <Step n={1} title="Seus dados" icon={UserRound}>
           <div className="grid gap-4 sm:grid-cols-2">
+            {!signedIn && process.env.NEXT_PUBLIC_SUPABASE_URL && <p className="text-sm sm:col-span-2">Compre como convidado ou <Link className="font-semibold underline" href="/entrar?next=/checkout">entre na sua conta</Link>.</p>}
             <Field label="Nome completo" autoComplete="name" value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} error={err("name")} className="sm:col-span-2" required />
             <Field label="E-mail" type="email" autoComplete="email" value={c.email} onChange={(e) => setC({ ...c, email: e.target.value })} error={err("email")} hint="Você recebe o acesso neste e-mail" required />
+            {local && corrected && <button type="button" className="text-left text-sm text-brand-700 underline sm:col-span-2" onClick={() => setC({ ...c, email: local + "@" + corrected })}>Você quis dizer {local}@{corrected}?</button>}
             <Field label="Celular (WhatsApp)" inputMode="tel" autoComplete="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: maskPhone(e.target.value) })} error={err("phone")} required />
             <Field label="CPF" inputMode="numeric" value={c.cpf} onChange={(e) => setC({ ...c, cpf: maskCPF(e.target.value) })} error={err("cpf")} hint="Necessário para a nota fiscal" required />
           </div>
