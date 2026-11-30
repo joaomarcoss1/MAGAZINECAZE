@@ -36,7 +36,7 @@ export function CartSync() {
       localStorage.setItem("caze-cart-owner", data.userId);
       const items = [...merged.values()].slice(0, 30);
       useCart.setState({ items });
-      push(items);
+      if (items.length !== data.items.length || items.some((item, i) => item.id !== data.items[i]?.id || item.quantity !== data.items[i]?.quantity)) push(items);
       unsubscribe = useCart.subscribe((state, previous) => {
         if (state.items === previous.items) return;
         clearTimeout(timer);

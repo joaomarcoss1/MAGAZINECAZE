@@ -107,7 +107,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       </section>
 
       <p className="mt-6 text-center text-sm text-ink-500">
-        Enviamos os detalhes para <strong>{order.customer.email}</strong>. Seus produtos também ficam em{" "}
+        Acompanhe seus pedidos e acesse seus produtos em{" "}
         <Link href="/conta" className="font-semibold text-brand-600 hover:underline">Minha conta</Link>.
       </p>
     </div>
