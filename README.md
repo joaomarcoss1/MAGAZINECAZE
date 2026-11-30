@@ -97,3 +97,5 @@ O diagnóstico inicial e os pontos de revisão de cada entrega estão em [`docs/
 A entrega digital exige sessão do comprador. Veja [entrega digital e configuração](docs/ENTREGA-DIGITAL.md).
 
 A listagem paginada, a busca e o benchmark estão documentados em [Catálogo](docs/CATALOGO.md).
+
+Consulte [a verificação das Fases 1 e 2](docs/FASES-1-E-2.md) para homologar catálogo e checkout.

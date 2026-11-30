@@ -10,9 +10,9 @@ import type { Order, OrderItem } from "./types";
  * - Modo demonstração: memória do processo (some ao reiniciar o servidor).
  */
 
-type Mem = { orders: Map<string, Order> };
+type Mem = { orders: Map<string, Order>; checkout: Map<string, { id: string; digest: string }>; claims: Set<string> };
 const g = globalThis as unknown as { __cazeMem?: Mem };
-const mem: Mem = (g.__cazeMem ??= { orders: new Map() });
+const mem: Mem = (g.__cazeMem ??= { orders: new Map(), checkout: new Map(), claims: new Set() });
 
 export function newOrderNumber(): string {
   const t = Date.now().toString(36).toUpperCase().slice(-5);
@@ -36,6 +36,7 @@ type OrderRow = {
   payment_data: { pix?: Order["pix"]; checkoutUrl?: string } | null;
   created_at: string;
   paid_at: string | null;
+  reserved_until: string | null;
   order_items?: Array<{
     product_id: string;
     slug: string;
@@ -72,14 +73,19 @@ function rowToOrder(r: OrderRow): Order {
     checkoutUrl: r.payment_data?.checkoutUrl ?? null,
     createdAt: r.created_at,
     paidAt: r.paid_at,
+    reservationEndsAt: r.reserved_until,
   };
 }
 
 export async function createOrder(
-  data: Omit<Order, "id" | "number" | "createdAt" | "paidAt" | "status" | "paymentId" | "pix" | "checkoutUrl">,
+  data: Omit<Order, "id" | "number" | "createdAt" | "paidAt" | "status" | "paymentId" | "pix" | "checkoutUrl" | "reservationEndsAt">,
+  key: string, digest: string, coupon?: string,
 ): Promise<Order> {
   const db = createAdminClient();
   if (!db) {
+    if (coupon) throw new CheckoutConflict("Cupons exigem o catálogo conectado ao Supabase.");
+    const replay = await findCheckoutOrder(key, digest);
+    if (replay) return replay;
     const order: Order = {
       ...data,
       id: randomUUID(),
@@ -90,42 +96,65 @@ export async function createOrder(
       checkoutUrl: null,
       createdAt: new Date().toISOString(),
       paidAt: null,
+      reservationEndsAt: null,
     };
+    const existing = mem.checkout.get(key);
+    if (existing) {
+      if (existing.digest !== digest) throw new CheckoutConflict("Dados diferentes para a mesma tentativa.");
+      return mem.orders.get(existing.id)!;
+    }
     mem.orders.set(order.id, order);
+    mem.checkout.set(key, { id: order.id, digest });
     return order;
   }
 
-  const { data: row, error } = await db
-    .from("orders")
-    .insert({
-      number: newOrderNumber(),
-      status: "pending",
-      user_id: data.userId,
-      customer: data.customer,
-      shipping_address: data.shippingAddress,
-      subtotal_cents: data.subtotalCents,
-      discount_cents: data.discountCents,
-      shipping_cents: data.shippingCents,
-      total_cents: data.totalCents,
-      payment_method: data.paymentMethod,
-    })
-    .select("*")
-    .single();
-  if (error || !row) throw new Error(`Falha ao criar pedido: ${error?.message}`);
-
-  const { error: itemsError } = await db.from("order_items").insert(
-    data.items.map((i) => ({
-      order_id: row.id,
-      product_id: i.productId,
-      slug: i.slug,
-      title: i.title,
-      type: i.type,
-      unit_price_cents: i.unitPriceCents,
-      quantity: i.quantity,
+  const { data: id, error } = await db.rpc(coupon ? "create_checkout_with_coupon" : "create_checkout_order", {
+    p_order: {
+      number: newOrderNumber(), user_id: data.userId, customer: data.customer,
+      shipping_address: data.shippingAddress, subtotal_cents: data.subtotalCents,
+      discount_cents: data.discountCents, shipping_cents: data.shippingCents,
+      total_cents: data.totalCents, payment_method: data.paymentMethod,
+    },
+    p_items: data.items.map((i) => ({
+      product_id: i.productId, slug: i.slug, title: i.title,
+      type: i.type, unit_price_cents: i.unitPriceCents, quantity: i.quantity,
     })),
-  );
-  if (itemsError) throw new Error(`Falha ao salvar itens: ${itemsError.message}`);
-  return { ...rowToOrder(row as OrderRow), items: data.items };
+    p_key: key, p_digest: digest, ...(coupon ? { p_coupon: coupon } : {}),
+  });
+  if (error?.code === "P0001") throw new CheckoutConflict("Estoque insuficiente.");
+  if (error?.code === "P0003") throw new CheckoutConflict("Cupom indisponível para este pedido.");
+  if (error?.code === "P0002") throw new CheckoutConflict("Dados diferentes para a mesma tentativa.");
+  if (error || typeof id !== "string") throw new Error("Falha ao criar o pedido.");
+  const order = await getOrder(id);
+  if (!order) throw new Error("Não foi possível recuperar o pedido.");
+  return order;
+}
+
+export class CheckoutConflict extends Error {}
+
+export async function findCheckoutOrder(key: string, digest: string): Promise<Order | null> {
+  const db = createAdminClient();
+  if (!db) {
+    const saved = mem.checkout.get(key);
+    if (saved && saved.digest !== digest) throw new CheckoutConflict("Dados diferentes para a mesma tentativa.");
+    return saved ? mem.orders.get(saved.id) ?? null : null;
+  }
+  const { data, error } = await db.from("orders").select("*, order_items(*)").eq("checkout_key", key).maybeSingle();
+  if (error) throw new Error("Não foi possível verificar a tentativa.");
+  if (data && data.checkout_digest !== digest) throw new CheckoutConflict("Dados diferentes para a mesma tentativa.");
+  return data ? rowToOrder(data as OrderRow) : null;
+}
+
+export async function claimCheckoutPayment(id: string): Promise<boolean> {
+  const db = createAdminClient();
+  if (!db) {
+    if (mem.claims.has(id) || mem.orders.get(id)?.paymentId) return false;
+    mem.claims.add(id);
+    return true;
+  }
+  const { data, error } = await db.rpc("claim_checkout_payment", { p_order: id });
+  if (error) throw new Error("Não foi possível iniciar o pagamento.");
+  return data === true;
 }
 
 export async function attachPayment(
@@ -138,10 +167,11 @@ export async function attachPayment(
     if (o) mem.orders.set(orderId, { ...o, paymentId: payment.paymentId, pix: payment.pix ?? null, checkoutUrl: payment.checkoutUrl ?? null });
     return;
   }
-  await db
+  const { error } = await db
     .from("orders")
     .update({ payment_id: payment.paymentId, payment_data: { pix: payment.pix, checkoutUrl: payment.checkoutUrl } })
-    .eq("id", orderId);
+    .eq("id", orderId).eq("status", "pending");
+  if (error) throw new Error("Não foi possível salvar o pagamento.");
 }
 
 export async function getOrder(id: string): Promise<Order | null> {
@@ -192,12 +222,13 @@ export async function markOrderPaid(orderId: string, paymentId: string | null): 
   return Boolean(data);
 }
 
-export async function setOrderStatus(orderId: string, status: Order["status"]): Promise<void> {
+export async function setOrderStatus(orderId: string, status: "cancelled" | "expired" | "refunded", paymentId: string | null = null): Promise<void> {
   const db = createAdminClient();
   if (!db) {
     const o = mem.orders.get(orderId);
     if (o && o.status === "pending") mem.orders.set(orderId, { ...o, status });
     return;
   }
-  await db.from("orders").update({ status }).eq("id", orderId).eq("status", "pending");
+  const { error } = await db.rpc("close_checkout_order", { p_order: orderId, p_status: status, p_payment: paymentId });
+  if (error) throw new Error("Não foi possível atualizar a situação do pedido.");
 }

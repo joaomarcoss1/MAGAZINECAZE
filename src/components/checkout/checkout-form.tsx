@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CreditCard, Loader2, Lock, MapPin, QrCode, UserRound } from "lucide-react";
 import { cartHasPhysical, cartSavings, cartSubtotal, useCart } from "@/store/cart";
 import { store } from "@/lib/config";
@@ -37,6 +37,8 @@ export function CheckoutForm() {
   const { items, clear } = useCart();
   const [method, setMethod] = useState<"pix" | "card">("pix");
   const [captchaToken, setCaptchaToken] = useState<string>();
+  const [coupon, setCoupon] = useState("");
+  const request = useRef<{ payload: string; key: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,9 +66,9 @@ export function CheckoutForm() {
     const digits = cep.replace(/\D/g, "");
     if (digits.length !== 8) return;
     try {
-      const r = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+      const r = await fetch(`/api/cep/${digits}`);
       const d = await r.json();
-      if (!d.erro) setA((s) => ({ ...s, street: d.logradouro || s.street, district: d.bairro || s.district, city: d.localidade, state: d.uf }));
+      if (r.ok) setA((s) => s.cep.replace(/\D/g, "") === digits ? { ...s, street: d.street || s.street, district: d.district || s.district, city: d.city, state: d.state } : s);
     } catch {
       /* preenchimento manual */
     }
@@ -74,20 +76,19 @@ export function CheckoutForm() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError(null);
     setErrors({});
     try {
+      const payload = { items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
+        customer: c, address: physical ? a : undefined, method, coupon: coupon.trim() || undefined };
+      const snapshot = JSON.stringify(payload);
+      if (request.current?.payload !== snapshot) request.current = { payload: snapshot, key: crypto.randomUUID() };
       const res = await fetch("/api/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
-          customer: c,
-          address: physical ? a : undefined,
-          method,
-          captchaToken,
-        }),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": request.current.key },
+        body: JSON.stringify({ ...payload, captchaToken }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -186,10 +187,11 @@ export function CheckoutForm() {
             ))}
           </ul>
           {error && <p className="mb-3 rounded-lg bg-coral-50 p-3 text-sm text-coral-600" role="alert">{error}</p>}
+          <Field label="Cupom (opcional)" value={coupon} maxLength={40} onChange={(event) => setCoupon(event.target.value)} hint="O valor final com cupom aparece no pedido ou na tela de pagamento." />
           <Turnstile action="checkout" onToken={setCaptchaToken} attempt={attempt} />
           <Button type="submit" variant={method === "pix" ? "pix" : "buy"} size="lg" className="w-full" disabled={loading || (challengeEnabled && !captchaToken)}>
             {loading ? <Loader2 className="size-5 animate-spin" /> : <Lock className="size-4" />}
-            {method === "pix" ? `Pagar ${formatBRL(total)} com Pix` : `Pagar ${formatBRL(total)} no cartão`}
+            {coupon.trim() ? "Continuar com cupom" : method === "pix" ? `Pagar ${formatBRL(total)} com Pix` : `Pagar ${formatBRL(total)} no cartão`}
           </Button>
           <p className="mt-3 text-center text-[11px] leading-relaxed text-ink-400">
             Ao finalizar, você concorda com os <Link href="/ajuda/termos" className="underline">Termos de uso</Link> e a{" "}
