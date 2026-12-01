@@ -82,8 +82,13 @@ test("kit reserva os componentes e envio gera notificações só com consentimen
     expect(reserved.data?.quantity).toBe(3);
     const paid = await request.post(`/api/pedidos/${orderId}/simular`);
     expect((await paid.json()).ok).toBe(true);
+    expect((await db.rpc("advance_order_fulfillment", { p_order: orderId, p_status: "separating" })).data).toBe(true);
     const shipped = await db.rpc("mark_order_shipped", { p_order: orderId, p_tracking: "TESTE123BR" });
     expect(shipped.data).toBe(true);
+    expect((await db.rpc("advance_order_fulfillment", { p_order: orderId, p_status: "delivered" })).data).toBe(true);
+    expect((await db.rpc("advance_order_fulfillment", { p_order: orderId, p_status: "returned" })).data).toBe(true);
+    const events = await db.from("order_events").select("status").eq("order_id", orderId).order("id");
+    expect(events.data?.map((event) => event.status)).toEqual(["paid", "separating", "shipped", "delivered", "returned"]);
     const queued = await db.from("order_notifications").select("event").eq("order_id", orderId);
     expect(queued.data?.map((row) => row.event).sort()).toEqual(["created", "paid", "shipped", "whatsapp_pix", "whatsapp_shipped"]);
   } finally {

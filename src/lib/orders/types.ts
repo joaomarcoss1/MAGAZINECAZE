@@ -6,6 +6,8 @@ export type PaymentMethod = "pix" | "card";
 
 export interface OrderItem {
   productId: string;
+  variantId?: string;
+  variantSku?: string;
   slug: string;
   title: string;
   type: ProductType;
@@ -18,6 +20,9 @@ export interface PixData {
   qrCodeBase64: string | null;
   expiresAt: string;
 }
+
+export const fulfillmentLabels = { paid: "Pago", separating: "Em separação", shipped: "Enviado", delivered: "Entregue", returned: "Devolvido" } as const;
+export type FulfillmentStatus = keyof typeof fulfillmentLabels;
 
 export interface Order {
   id: string;
@@ -38,6 +43,7 @@ export interface Order {
   checkoutUrl: string | null;
   createdAt: string;
   paidAt: string | null;
+  fulfillmentStatus?: FulfillmentStatus | null;
   shippedAt?: string | null;
   trackingCode?: string | null;
   reservationEndsAt: string | null;

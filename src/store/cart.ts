@@ -6,11 +6,13 @@ import type { Product } from "@/lib/catalog/types";
 export type CartItem = Pick<
   Product,
   "id" | "slug" | "title" | "type" | "priceCents" | "compareAtCents" | "coverTheme" | "coverIcon" | "imageUrl"
-> & { quantity: number };
+> & { quantity: number; variantId?: string };
+
+export const cartLineKey = ({ id, variantId }: { id: string; variantId?: string }) => variantId ? id + ":" + variantId : id;
 
 type CartState = {
   items: CartItem[];
-  add: (p: Product | CartItem, qty?: number) => void;
+  add: (p: Product & { variantId?: string } | CartItem, qty?: number) => void;
   setQuantity: (id: string, qty: number) => void;
   remove: (id: string) => void;
   clear: () => void;
@@ -25,7 +27,7 @@ export const useCart = create<CartState>()(
       items: [],
       add: (p, qty = 1) =>
         set((s) => {
-          const existing = s.items.find((i) => i.id === p.id);
+          const existing = s.items.find((i) => cartLineKey(i) === cartLineKey(p));
           if (existing) {
             return {
               items: s.items.map((i) =>
@@ -36,6 +38,7 @@ export const useCart = create<CartState>()(
           const item: CartItem = {
             id: p.id,
             slug: p.slug,
+            variantId: p.variantId,
             title: p.title,
             type: p.type,
             priceCents: p.priceCents,
@@ -49,9 +52,9 @@ export const useCart = create<CartState>()(
         }),
       setQuantity: (id, qty) =>
         set((s) => ({
-          items: s.items.map((i) => (i.id === id ? { ...i, quantity: Math.max(1, Math.min(maxQty(i.type), qty)) } : i)),
+          items: s.items.map((i) => (cartLineKey(i) === id ? { ...i, quantity: Math.max(1, Math.min(maxQty(i.type), qty)) } : i)),
         })),
-      remove: (id) => set((s) => ({ items: s.items.filter((i) => i.id !== id) })),
+      remove: (id) => set((s) => ({ items: s.items.filter((i) => cartLineKey(i) !== id) })),
       clear: () => set({ items: [] }),
     }),
     { name: "caze-cart", version: 1 },

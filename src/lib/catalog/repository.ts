@@ -6,7 +6,7 @@ import { sitemapBlockSize, sitemapIds } from "./sitemap-blocks";
 import { createClient, createPublicClient } from "@/lib/supabase/server";
 import { categories as seedCategories, products as seedProducts } from "./seed";
 import { pageSize, priceRanges } from "./pagination";
-import type { Category, Product, ProductImage, ProductQuery } from "./types";
+import type { Category, Product, ProductImage, ProductQuery, ProductVariant } from "./types";
 
 /**
  * Camada de acesso ao catálogo. Lê do Supabase quando configurado;
@@ -345,4 +345,14 @@ export async function getKitSummary(id: string): Promise<{ title: string; quanti
   const { data, error } = await db.rpc("catalog_kit_summary", { p_kit: id });
   if (error) throw new Error("Não foi possível consultar a composição do kit.");
   return data ?? [];
+}
+
+export async function getProductVariants(productIds: string[]): Promise<ProductVariant[]> {
+  const db = createPublicClient();
+  if (!db || !productIds.length) return [];
+  const { data, error } = await db.from("product_variants").select("id,product_id,sku,options,price_cents,stock")
+    .in("product_id", productIds).order("sku");
+  if (error) throw new Error("Não foi possível consultar as variações.");
+  return (data ?? []).map(({ options, ...row }) => ({ ...row, label: Object.entries(options ?? {})
+    .map(([key, value]) => key + ": " + String(value)).join(" · ") || row.sku }));
 }

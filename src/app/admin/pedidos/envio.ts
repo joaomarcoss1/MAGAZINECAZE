@@ -16,3 +16,16 @@ export async function markShipped(form: FormData) {
   revalidatePath("/admin/pedidos");
   revalidatePath(`/pedido/${id.data}`);
 }
+export async function updateFulfillment(form: FormData) {
+  if ((await getCurrentUser())?.role !== "admin") return;
+  const parsed = z.object({ id: z.guid(), status: z.enum(["separating", "delivered", "returned"]) })
+    .safeParse({ id: form.get("id"), status: form.get("status") });
+  if (!parsed.success) throw new Error("Etapa inválida.");
+  const db = createAdminClient();
+  if (!db) return;
+  const { id, status } = parsed.data;
+  const { data, error } = await db.rpc("advance_order_fulfillment", { p_order: id, p_status: status });
+  if (error || !data) throw new Error("O pedido mudou ou a etapa não é permitida.");
+  revalidatePath("/admin/pedidos");
+  revalidatePath(`/pedido/${id}`);
+}

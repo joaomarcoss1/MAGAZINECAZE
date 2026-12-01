@@ -12,7 +12,7 @@ export function AddToCartButton({
   size = "md",
   buyNow = false,
 }: {
-  product: Product;
+  product: Product & { variantId?: string };
   className?: string;
   size?: "sm" | "md" | "lg";
   buyNow?: boolean;

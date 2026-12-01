@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { NextResponse } from "next/server";
-import { getProductsByIds } from "@/lib/catalog/repository";
+import { getProductVariants, getProductsByIds } from "@/lib/catalog/repository";
 import { store } from "@/lib/config";
 import { pixPrice } from "@/lib/format";
 import { getCurrentUser } from "@/lib/auth";
@@ -54,13 +54,20 @@ export async function POST(req: Request) {
     if (limited) return limited;
 
     // Preços SEMPRE recalculados no servidor a partir do catálogo — nunca confie no carrinho do navegador.
-    const products = await getProductsByIds(input.items.map((i) => i.id));
+    const ids = [...new Set(input.items.map((i) => i.id))];
+    const [products, variants] = await Promise.all([getProductsByIds(ids), getProductVariants(ids)]);
     const items: OrderItem[] = [];
     for (const line of input.items) {
       const p = products.find((x) => x.id === line.id);
       if (!p) return NextResponse.json({ error: "Um dos produtos não está mais disponível." }, { status: 409 });
       const quantity = p.type === "fisico" ? line.quantity : 1;
-      items.push({ productId: p.id, slug: p.slug, title: p.title, type: p.type, unitPriceCents: p.priceCents, quantity });
+      const options = variants.filter((variant) => variant.product_id === p.id);
+      const variant = options.find((row) => row.id === line.variantId);
+      if (line.variantId ? !variant || p.type !== "fisico" : p.type === "fisico" && options.length > 0) {
+        return NextResponse.json({ error: "Escolha uma opção válida do produto." }, { status: 409 });
+      }
+      items.push({ productId: p.id, slug: p.slug, type: p.type, quantity, variantId: variant?.id, variantSku: variant?.sku,
+        title: variant ? p.title + " — " + variant.label : p.title, unitPriceCents: variant?.price_cents ?? p.priceCents });
     }
 
     const hasPhysical = items.some((i) => i.type === "fisico");

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CreditCard, Loader2, Lock, MapPin, QrCode, UserRound } from "lucide-react";
-import { cartHasPhysical, cartSavings, cartSubtotal, useCart } from "@/store/cart";
+import { cartLineKey, cartHasPhysical, cartSavings, cartSubtotal, useCart } from "@/store/cart";
 import { store } from "@/lib/config";
 import { cn, formatBRL, installments, pixPrice } from "@/lib/format";
 import { shippingFor } from "@/lib/shipping";
@@ -105,7 +105,7 @@ export function CheckoutForm() {
     setError(null);
     setErrors({});
     try {
-      const payload = { items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
+      const payload = { items: items.map((i) => ({ id: i.id, variantId: i.variantId, quantity: i.quantity })),
         customer: { ...c, whatsappConsent }, address: physical ? a : undefined, method, cardBrick: method === "card" && cardBrick ? true : undefined, coupon: coupon.trim() || undefined };
       const snapshot = JSON.stringify(payload);
       if (request.current?.payload !== snapshot) request.current = { payload: snapshot, key: crypto.randomUUID() };
@@ -205,7 +205,7 @@ export function CheckoutForm() {
         <OrderSummary subtotal={subtotal} savings={cartSavings(items)} shipping={physical ? shipping : null}>
           <ul className="mb-5 space-y-3 border-b border-areia-200 pb-5">
             {items.map((i) => (
-              <li key={i.id} className="flex items-center gap-3 text-sm">
+              <li key={cartLineKey(i)} className="flex items-center gap-3 text-sm">
                 <ProductCover product={i} size="thumb" className="size-12 shrink-0 rounded-lg" />
                 <span className="line-clamp-2 flex-1">{i.quantity > 1 && `${i.quantity}× `}{i.title}</span>
                 <span className="font-semibold">{formatBRL(i.priceCents * i.quantity)}</span>

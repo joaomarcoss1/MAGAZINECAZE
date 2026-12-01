@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { CheckCircle2, Clock, Download, PlayCircle, Truck, XCircle } from "lucide-react";
-import { getOrder } from "@/lib/orders/store";
-import { orderStatusLabel } from "@/lib/orders/types";
+import { getOrder, getOrderEvents } from "@/lib/orders/store";
+import { fulfillmentLabels, orderStatusLabel } from "@/lib/orders/types";
 import { isPaymentSimulated } from "@/lib/payments";
 import { isDemoMode } from "@/lib/config";
 import { getCurrentUser } from "@/lib/auth";
@@ -20,6 +20,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const order = await getOrder((await params).id);
   if (!order) notFound();
 
+  const events = order.fulfillmentStatus ? await getOrderEvents(order.id) : [];
   const pending = order.status === "pending";
   const paid = order.status === "paid";
   const user = paid && !isDemoMode ? await getCurrentUser() : null;
@@ -70,7 +71,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <h2 className="text-lg font-extrabold">{paid ? "Seus produtos" : "Itens do pedido"}</h2>
         <ul className="mt-4 divide-y divide-areia-200">
           {order.items.map((i) => (
-            <li key={i.productId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <li key={i.variantId ?? i.productId} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div>
                 <p className="font-semibold">{i.quantity > 1 && `${i.quantity}× `}{i.title}</p>
                 <p className="text-sm text-ink-500">{formatBRL(i.unitPriceCents * i.quantity)}</p>
@@ -78,7 +79,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               {paid &&
                 (i.type === "fisico" ? (
                   <span className="flex items-center gap-1.5 text-sm font-medium text-brand-600">
-                    <Truck className="size-4" /> Em separação
+                    <Truck className="size-4" /> {order.fulfillmentStatus ? fulfillmentLabels[order.fulfillmentStatus] : "Pago"}
                   </span>
                 ) : canOpen ? (
                   <a
@@ -106,6 +107,14 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         </dl>
       </section>
 
+      {events.length > 0 && (
+        <section className="mt-6 rounded-xl border border-areia-200 p-5">
+          <h2 className="font-bold">Histórico da entrega</h2>
+          <ol className="mt-2 space-y-2 text-sm">
+            {events.map((event) => <li key={event.id}>{fulfillmentLabels[event.status]} · <time dateTime={event.occurred_at}>{formatDate(event.occurred_at)}</time></li>)}
+          </ol>
+        </section>
+      )}
       {order.trackingCode && <p className="mt-6 text-center text-sm">Pedido enviado. Rastreio: <strong>{order.trackingCode}</strong></p>}
       <p className="mt-6 text-center text-sm text-ink-500">
         Acompanhe seus pedidos e acesse seus produtos em{" "}

@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck, Users } from "lucide-react";
-import { getCategory, getKitSummary, getProductBySlug, getProductImages, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
+import { getCategory, getKitSummary, getProductVariants, getProductBySlug, getProductImages, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
 import { isDigital, productTypeLabel } from "@/lib/catalog/types";
 import { store } from "@/lib/config";
 import { formatBRL, pixPrice } from "@/lib/format";
 import { ProductGallery } from "@/components/product/product-gallery";
-import { AddToCartButton } from "@/components/product/add-to-cart-button";
+import { ProductPurchase } from "@/components/product/product-purchase";
 import { ProductRail } from "@/components/product/product-card";
 import { Badge, badgeTone } from "@/components/ui/badge";
 import { Price } from "@/components/ui/price";
@@ -33,11 +33,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
-  const [category, related, images, kit] = await Promise.all([
+  const [category, related, images, kit, variants] = await Promise.all([
     getCategory(product.categorySlug),
     getRelatedProducts(product),
     getProductImages(product.id),
     product.type === "fisico" ? getKitSummary(product.id) : [],
+    product.type === "fisico" ? getProductVariants([product.id]) : [],
   ]);
   const digital = isDigital(product);
 
@@ -106,6 +107,7 @@ export default async function ProductPage({ params }: Props) {
           </div>
 
           <div className="mt-6 rounded-2xl border border-areia-200 bg-white p-6 shadow-[var(--shadow-card)]">
+            {variants.length === 0 && <>
             <Price priceCents={product.priceCents} compareAtCents={product.compareAtCents} size="lg" />
             <div className="mt-4 flex items-center gap-3 rounded-xl bg-mandacaru-50 p-3 text-sm text-mandacaru-700">
               <QrCode className="size-5 shrink-0" />
@@ -114,11 +116,11 @@ export default async function ProductPage({ params }: Props) {
                 <strong>{formatBRL(product.priceCents - pixPrice(product.priceCents))}</strong> ({store.pixDiscountPercent}% OFF).
               </span>
             </div>
+            </>}
             <div className="mt-5 grid gap-3">
-              <AddToCartButton product={product} buyNow size="lg" className="w-full" />
-              <AddToCartButton product={product} size="lg" className="w-full" />
+              <ProductPurchase product={product} variants={variants} />
             </div>
-            {product.stock !== null && product.stock < 30 && (
+            {!variants.length && product.stock !== null && product.stock < 30 && (
               <p className="mt-3 text-center text-sm font-semibold text-coral-600">
                 Restam apenas {product.stock} unidades!
               </p>
