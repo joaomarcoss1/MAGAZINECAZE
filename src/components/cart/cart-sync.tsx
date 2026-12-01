@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useCart, type CartItem } from "@/store/cart";
+import { cartLineKey, useCart, type CartItem } from "@/store/cart";
 
 export function CartSync() {
   useEffect(() => {
@@ -11,7 +11,7 @@ export function CartSync() {
     let unsubscribe: (() => void) | undefined;
     let chain = Promise.resolve();
     const push = (items: CartItem[]) => {
-      const lines = items.slice(0, 30).map(({ id, quantity }) => ({ id, quantity }));
+      const lines = items.slice(0, 30).map(({ id, quantity, variantId }) => ({ id, quantity, variantId }));
       chain = chain.then(async () => {
         if (controller.signal.aborted) return;
         await fetch("/api/carrinho", {
@@ -27,16 +27,16 @@ export function CartSync() {
       if (controller.signal.aborted) return;
       const owner = localStorage.getItem("caze-cart-owner");
       const local = owner && owner !== data.userId ? [] : useCart.getState().items;
-      const merged = new Map(data.items.map((item) => [item.id, item]));
+      const merged = new Map(data.items.map((item) => [cartLineKey(item), item]));
       for (const item of local) {
-        const server = merged.get(item.id);
-        if (!server) merged.set(item.id, item);
-        else merged.set(item.id, { ...server, quantity: Math.max(server.quantity, item.quantity) });
+        const server = merged.get(cartLineKey(item));
+        if (!server) merged.set(cartLineKey(item), item);
+        else merged.set(cartLineKey(item), { ...server, quantity: Math.max(server.quantity, item.quantity) });
       }
       localStorage.setItem("caze-cart-owner", data.userId);
       const items = [...merged.values()].slice(0, 30);
       useCart.setState({ items });
-      if (items.length !== data.items.length || items.some((item, i) => item.id !== data.items[i]?.id || item.quantity !== data.items[i]?.quantity)) push(items);
+      if (items.length !== data.items.length || items.some((item, i) => !data.items[i] || cartLineKey(item) !== cartLineKey(data.items[i]) || item.quantity !== data.items[i]?.quantity)) push(items);
       unsubscribe = useCart.subscribe((state, previous) => {
         if (state.items === previous.items) return;
         clearTimeout(timer);

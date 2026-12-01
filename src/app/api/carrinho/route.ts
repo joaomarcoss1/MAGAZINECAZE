@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getProductsByIds } from "@/lib/catalog/repository";
+import { getProductVariants, getProductsByIds } from "@/lib/catalog/repository";
 
-const item = z.object({ id: z.guid(), quantity: z.number().int().min(1).max(10) });
-const items = z.array(item).max(30).refine((rows) => new Set(rows.map((row) => row.id)).size === rows.length);
+const item = z.object({ id: z.guid(), variantId: z.guid().optional(), quantity: z.number().int().min(1).max(10) });
+const items = z.array(item).max(30).refine((rows) => new Set(rows.map((row) => row.id + ":" + (row.variantId ?? ""))).size === rows.length);
 const headers = { "Cache-Control": "private, no-store" };
 
 async function session() {
@@ -21,12 +21,17 @@ export async function GET() {
   if (stored.error) return Response.json({ error: "Carrinho indisponível." }, { status: 503, headers });
   const parsed = items.safeParse(stored.data?.items ?? []);
   const lines = parsed.success ? parsed.data : [];
-  const products = await getProductsByIds(lines.map((line) => line.id));
+  const ids = [...new Set(lines.map((line) => line.id))];
+  const [products, variants] = await Promise.all([getProductsByIds(ids), getProductVariants(ids)]);
   return Response.json({ userId: user.id, items: lines.flatMap((line) => {
     const product = products.find((p) => p.id === line.id);
     if (!product) return [];
+    const options = variants.filter((option) => option.product_id === product.id);
+    const variant = options.find((option) => option.id === line.variantId);
+    if (line.variantId ? !variant : options.length > 0 && product.type === "fisico") return [];
     const { id, slug, title, type, priceCents, compareAtCents, coverTheme, coverIcon, imageUrl } = product;
-    return [{ id, slug, title, type, priceCents, compareAtCents, coverTheme, coverIcon, imageUrl, quantity: type === "fisico" ? line.quantity : 1 }];
+    return [{ id, slug, title: variant ? title + " — " + variant.label : title, type, priceCents: variant?.price_cents ?? priceCents,
+      compareAtCents: variant ? null : compareAtCents, variantId: variant?.id, coverTheme, coverIcon, imageUrl, quantity: type === "fisico" ? line.quantity : 1 }];
   }) }, { headers });
 }
 

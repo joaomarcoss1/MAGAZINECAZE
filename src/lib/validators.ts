@@ -39,9 +39,9 @@ export const addressSchema = z.object({
 
 export const checkoutSchema = z.object({
   items: z
-    .array(z.object({ id: z.string().min(1).max(64), quantity: z.number().int().min(1).max(10) }))
+    .array(z.object({ id: z.string().min(1).max(64), variantId: z.guid().optional(), quantity: z.number().int().min(1).max(10) }))
     .min(1, "Carrinho vazio")
-    .max(30).refine((items) => new Set(items.map((item) => item.id)).size === items.length, "Há produtos repetidos."),
+    .max(30).refine((items) => new Set(items.map((item) => item.id + ":" + (item.variantId ?? ""))).size === items.length, "Há produtos repetidos."),
   customer: customerSchema,
   address: addressSchema.optional(),
   cardBrick: z.boolean().optional(),

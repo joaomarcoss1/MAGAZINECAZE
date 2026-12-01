@@ -36,11 +36,14 @@ type OrderRow = {
   payment_data: { pix?: Order["pix"]; checkoutUrl?: string; cardChallenge?: Order["cardChallenge"] } | null;
   created_at: string;
   paid_at: string | null;
+  fulfillment_status?: Order["fulfillmentStatus"];
   shipped_at?: string | null;
   tracking_code?: string | null;
   reserved_until: string | null;
   order_items?: Array<{
     product_id: string;
+    variant_id?: string | null;
+    variant_sku?: string | null;
     slug: string;
     title: string;
     type: OrderItem["type"];
@@ -59,6 +62,8 @@ function rowToOrder(r: OrderRow): Order {
     shippingAddress: r.shipping_address,
     items: (r.order_items ?? []).map((i) => ({
       productId: i.product_id,
+      variantId: i.variant_id ?? undefined,
+      variantSku: i.variant_sku ?? undefined,
       slug: i.slug,
       title: i.title,
       type: i.type,
@@ -76,6 +81,7 @@ function rowToOrder(r: OrderRow): Order {
     cardChallenge: r.payment_data?.cardChallenge ?? null,
     createdAt: r.created_at,
     paidAt: r.paid_at,
+    fulfillmentStatus: r.fulfillment_status,
     shippedAt: r.shipped_at,
     trackingCode: r.tracking_code,
     reservationEndsAt: r.reserved_until,
@@ -121,7 +127,7 @@ export async function createOrder(
       total_cents: data.totalCents, payment_method: data.paymentMethod,
     },
     p_items: data.items.map((i) => ({
-      product_id: i.productId, slug: i.slug, title: i.title,
+      product_id: i.productId, variant_id: i.variantId, variant_sku: i.variantSku, slug: i.slug, title: i.title,
       type: i.type, unit_price_cents: i.unitPriceCents, quantity: i.quantity,
     })),
     p_key: key, p_digest: digest, ...(coupon ? { p_coupon: coupon } : {}),
@@ -236,4 +242,13 @@ export async function setOrderStatus(orderId: string, status: "cancelled" | "exp
   }
   const { error } = await db.rpc("close_checkout_order", { p_order: orderId, p_status: status, p_payment: paymentId });
   if (error) throw new Error("Não foi possível atualizar a situação do pedido.");
+}
+
+export async function getOrderEvents(id: string) {
+  const db = createAdminClient();
+  if (!db) return [];
+  const { data, error } = await db.from("order_events").select("id,status,occurred_at")
+    .eq("order_id", id).order("occurred_at").order("id");
+  if (error) throw new Error("Não foi possível carregar o histórico do pedido.");
+  return data as { id: number; status: import("./types").FulfillmentStatus; occurred_at: string }[];
 }

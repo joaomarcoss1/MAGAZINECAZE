@@ -73,3 +73,5 @@ export function isDigital(p: Pick<Product, "type">): boolean {
 }
 
 export type ProductImage = { url: string; alt: string; position: number };
+
+export type ProductVariant = { id: string; product_id: string; sku: string; label: string; price_cents: number; stock: number };

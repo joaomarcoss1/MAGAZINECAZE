@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { RefundForm } from "@/components/admin/refund-form";
 import { getCurrentUser } from "@/lib/auth";
-import { markShipped } from "./envio";
+import { markShipped, updateFulfillment } from "./envio";
 import { listOrders } from "@/lib/orders/store";
-import { orderStatusLabel } from "@/lib/orders/types";
+import { fulfillmentLabels, orderStatusLabel } from "@/lib/orders/types";
 import { formatBRL, formatDate } from "@/lib/format";
 import Link from "next/link";
 
@@ -37,8 +37,16 @@ export default async function AdminOrders() {
                 </td>
                 <td className="px-4 py-3 uppercase text-ink-500">{o.paymentMethod === "pix" ? "Pix" : "Cartão"}</td>
                 <td className="px-4 py-3">{orderStatusLabel[o.status]}
-                  {o.trackingCode && <p>Enviado · {o.trackingCode}</p>}
-                  {admin && o.status === "paid" && !o.shippedAt && o.items.some((item) => item.type === "fisico") && (
+                  {o.fulfillmentStatus && <p className="font-medium">{fulfillmentLabels[o.fulfillmentStatus]}{o.trackingCode ? " · " + o.trackingCode : ""}</p>}
+                  {admin && ((o.status === "paid" && (o.fulfillmentStatus === "paid" || o.fulfillmentStatus === "shipped")) ||
+                    (["paid", "refunded"].includes(o.status) && o.fulfillmentStatus === "delivered")) && (
+                    <form action={updateFulfillment} className="mt-2">
+                      <input type="hidden" name="id" value={o.id} />
+                      <input type="hidden" name="status" value={o.fulfillmentStatus === "paid" ? "separating" : o.fulfillmentStatus === "shipped" ? "delivered" : "returned"} />
+                      <button type="submit" className="underline">{o.fulfillmentStatus === "paid" ? "Iniciar separação" : o.fulfillmentStatus === "shipped" ? "Confirmar entrega" : "Registrar devolução recebida"}</button>
+                    </form>
+                  )}
+                  {admin && o.status === "paid" && o.fulfillmentStatus === "separating" && (
                     <form action={markShipped} className="mt-2 flex flex-wrap gap-2">
                       <input type="hidden" name="id" value={o.id} />
                       <input name="tracking" aria-label="Código de rastreio" required pattern="[A-Za-z0-9\\-]{5,48}" className="rounded border px-2 py-1" />
