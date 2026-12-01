@@ -285,7 +285,7 @@ export async function getProductsByIds(ids: string[]): Promise<Product[]> {
   if (ids.length === 0) return [];
   const db = createPublicClient();
   if (!db) return seedProducts.filter((p) => ids.includes(p.id) && p.active);
-  const { data } = await db.from("products").select(columns).in("id", ids).eq("active", true);
+  const { data } = await db.from("catalog_readable_products").select(columns).in("id", ids).eq("active", true);
   return ((data ?? []) as Omit<ProductRow, "delivery_path">[]).map((row) => rowToProduct({ ...row, delivery_path: null }));
 }
 
