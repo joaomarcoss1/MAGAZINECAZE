@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck, Users } from "lucide-react";
-import { getCategory, getProductBySlug, getProductImages, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
+import { getCategory, getKitSummary, getProductBySlug, getProductImages, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
 import { isDigital, productTypeLabel } from "@/lib/catalog/types";
 import { store } from "@/lib/config";
 import { formatBRL, pixPrice } from "@/lib/format";
@@ -33,10 +33,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
-  const [category, related, images] = await Promise.all([
+  const [category, related, images, kit] = await Promise.all([
     getCategory(product.categorySlug),
     getRelatedProducts(product),
     getProductImages(product.id),
+    product.type === "fisico" ? getKitSummary(product.id) : [],
   ]);
   const digital = isDigital(product);
 
@@ -71,6 +72,12 @@ export default async function ProductPage({ params }: Props) {
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[1.2fr_1fr]">
         <div>
           <ProductGallery product={{ title: product.title, type: product.type, coverTheme: product.coverTheme, coverIcon: product.coverIcon, imageUrl: product.imageUrl }} images={images} />
+          {!!kit.length && (
+            <section className="mt-4 rounded-xl border border-areia-200 p-4">
+              <h2 className="font-bold">O que vem no kit</h2>
+              <ul className="mt-2 space-y-1 text-sm">{kit.map((item, index) => <li key={index}>{item.quantity} × {item.title}</li>)}</ul>
+            </section>
+          )}
           <div className="mt-4 grid grid-cols-3 gap-3 text-center text-xs">
             {[
               { icon: Lock, t: "Compra 100% segura" },

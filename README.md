@@ -99,3 +99,5 @@ A entrega digital exige sessão do comprador. Veja [entrega digital e configura�
 A listagem paginada, a busca e o benchmark estão documentados em [Catálogo](docs/CATALOGO.md).
 
 Consulte [a verificação das Fases 1 e 2](docs/FASES-1-E-2.md) para homologar catálogo e checkout.
+
+Veja [o fechamento técnico das Fases 0 a 2](docs/FECHAMENTO-FASES-0-A-2.md) para homologar pagamento, kits, envio e notificações.

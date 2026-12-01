@@ -338,3 +338,11 @@ export async function getRelatedProducts(product: Product, limit = 4): Promise<P
   );
   return [...related, ...extra].slice(0, limit);
 }
+
+export async function getKitSummary(id: string): Promise<{ title: string; quantity: number }[]> {
+  const db = createPublicClient();
+  if (!db) return [];
+  const { data, error } = await db.rpc("catalog_kit_summary", { p_kit: id });
+  if (error) throw new Error("Não foi possível consultar a composição do kit.");
+  return data ?? [];
+}

@@ -52,3 +52,43 @@ test("50 pedidos disputam uma unidade, e a repetição não reserva outra", asyn
     await db.from("products").delete().eq("id", productId);
   }
 });
+
+test("kit reserva os componentes e envio gera notificações só com consentimento", async ({ request }) => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  test.skip(!url, "Exige Supabase local");
+  const db = createClient(url!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const rows = await db.from("products").insert([
+    { slug: "fixture-kit", title: "Kit de teste", type: "fisico", category_slug: "achadinhos", price_cents: 2000, stock: 3 },
+    { slug: "fixture-kit-item", title: "Item do kit", type: "fisico", category_slug: "achadinhos", price_cents: 1000, stock: 3 },
+  ]).select("id,slug");
+  expect(rows.error).toBeNull();
+  const kit = rows.data!.find((row) => row.slug === "fixture-kit")!.id;
+  const part = rows.data!.find((row) => row.slug === "fixture-kit-item")!.id;
+  const key = randomUUID();
+  try {
+    const saved = await db.from("catalog_kit_components").insert({ kit_id: kit, product_id: part, quantity: 2 });
+    expect(saved.error).toBeNull();
+    const response = await request.post("/api/checkout", {
+      headers: { "Idempotency-Key": key },
+      data: {
+        items: [{ id: kit, quantity: 1 }, { id: part, quantity: 1 }], method: "pix",
+        customer: { name: "Cliente de Teste", email: "kits@example.com", cpf: "52998224725", phone: "85912345678", whatsappConsent: true },
+        address: { cep: "60160100", street: "Rua de Teste", number: "1", district: "Centro", city: "Fortaleza", state: "CE" },
+      },
+    });
+    expect(response.status()).toBe(200);
+    const { orderId } = await response.json();
+    const reserved = await db.from("stock_reservations").select("quantity").eq("order_id", orderId).eq("product_id", part).single();
+    expect(reserved.data?.quantity).toBe(3);
+    const paid = await request.post(`/api/pedidos/${orderId}/simular`);
+    expect((await paid.json()).ok).toBe(true);
+    const shipped = await db.rpc("mark_order_shipped", { p_order: orderId, p_tracking: "TESTE123BR" });
+    expect(shipped.data).toBe(true);
+    const queued = await db.from("order_notifications").select("event").eq("order_id", orderId);
+    expect(queued.data?.map((row) => row.event).sort()).toEqual(["created", "paid", "shipped", "whatsapp_pix", "whatsapp_shipped"]);
+  } finally {
+    await db.from("orders").delete().eq("checkout_key", key);
+    await db.from("catalog_kit_components").delete().eq("kit_id", kit);
+    await db.from("products").delete().in("id", [kit, part]);
+  }
+});

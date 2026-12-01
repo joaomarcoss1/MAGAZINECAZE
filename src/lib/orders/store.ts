@@ -33,9 +33,11 @@ type OrderRow = {
   total_cents: number;
   payment_method: Order["paymentMethod"];
   payment_id: string | null;
-  payment_data: { pix?: Order["pix"]; checkoutUrl?: string } | null;
+  payment_data: { pix?: Order["pix"]; checkoutUrl?: string; cardChallenge?: Order["cardChallenge"] } | null;
   created_at: string;
   paid_at: string | null;
+  shipped_at?: string | null;
+  tracking_code?: string | null;
   reserved_until: string | null;
   order_items?: Array<{
     product_id: string;
@@ -71,8 +73,11 @@ function rowToOrder(r: OrderRow): Order {
     paymentId: r.payment_id,
     pix: r.payment_data?.pix ?? null,
     checkoutUrl: r.payment_data?.checkoutUrl ?? null,
+    cardChallenge: r.payment_data?.cardChallenge ?? null,
     createdAt: r.created_at,
     paidAt: r.paid_at,
+    shippedAt: r.shipped_at,
+    trackingCode: r.tracking_code,
     reservationEndsAt: r.reserved_until,
   };
 }
@@ -159,7 +164,7 @@ export async function claimCheckoutPayment(id: string): Promise<boolean> {
 
 export async function attachPayment(
   orderId: string,
-  payment: { paymentId: string; pix?: Order["pix"]; checkoutUrl?: string },
+  payment: { paymentId: string; pix?: Order["pix"]; checkoutUrl?: string; cardChallenge?: Order["cardChallenge"] },
 ): Promise<void> {
   const db = createAdminClient();
   if (!db) {
@@ -169,7 +174,7 @@ export async function attachPayment(
   }
   const { error } = await db
     .from("orders")
-    .update({ payment_id: payment.paymentId, payment_data: { pix: payment.pix, checkoutUrl: payment.checkoutUrl } })
+    .update({ payment_id: payment.paymentId, payment_data: { pix: payment.pix, checkoutUrl: payment.checkoutUrl, cardChallenge: payment.cardChallenge } })
     .eq("id", orderId).eq("status", "pending");
   if (error) throw new Error("Não foi possível salvar o pagamento.");
 }

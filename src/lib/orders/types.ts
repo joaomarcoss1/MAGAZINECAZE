@@ -33,10 +33,13 @@ export interface Order {
   totalCents: number;
   paymentMethod: PaymentMethod;
   paymentId: string | null;
+  cardChallenge?: { externalResourceURL: string; creq: string } | null;
   pix: PixData | null;
   checkoutUrl: string | null;
   createdAt: string;
   paidAt: string | null;
+  shippedAt?: string | null;
+  trackingCode?: string | null;
   reservationEndsAt: string | null;
 }
 

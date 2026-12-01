@@ -37,6 +37,8 @@ export function CheckoutForm() {
   const { items, clear } = useCart();
   const [method, setMethod] = useState<"pix" | "card">("pix");
   const [captchaToken, setCaptchaToken] = useState<string>();
+  const [cardBrick, setCardBrick] = useState(false);
+  const [whatsappConsent, setWhatsappConsent] = useState(false);
   const [coupon, setCoupon] = useState("");
   const request = useRef<{ payload: string; key: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -104,7 +106,7 @@ export function CheckoutForm() {
     setErrors({});
     try {
       const payload = { items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
-        customer: c, address: physical ? a : undefined, method, coupon: coupon.trim() || undefined };
+        customer: { ...c, whatsappConsent }, address: physical ? a : undefined, method, cardBrick: method === "card" && cardBrick ? true : undefined, coupon: coupon.trim() || undefined };
       const snapshot = JSON.stringify(payload);
       if (request.current?.payload !== snapshot) request.current = { payload: snapshot, key: crypto.randomUUID() };
       const res = await fetch("/api/checkout", {
@@ -211,6 +213,16 @@ export function CheckoutForm() {
             ))}
           </ul>
           {error && <p className="mb-3 rounded-lg bg-coral-50 p-3 text-sm text-coral-600" role="alert">{error}</p>}
+          {method === "card" && process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY && (
+            <label className="flex gap-2 text-sm">
+              <input type="checkbox" checked={cardBrick} onChange={(event) => setCardBrick(event.target.checked)} />
+              Pagar com cartão sem sair da loja
+            </label>
+          )}
+          {process.env.NEXT_PUBLIC_ORDER_WHATSAPP_ENABLED === "1" && <label className="flex gap-2 text-sm">
+            <input type="checkbox" checked={whatsappConsent} onChange={(event) => setWhatsappConsent(event.target.checked)} />
+            Receber lembrete do Pix e atualizações de envio deste pedido por WhatsApp.
+          </label>}
           <Field label="Cupom (opcional)" value={coupon} maxLength={40} onChange={(event) => setCoupon(event.target.value)} hint="O valor final com cupom aparece no pedido ou na tela de pagamento." />
           <Turnstile action="checkout" onToken={setCaptchaToken} attempt={attempt} />
           <Button type="submit" variant={method === "pix" ? "pix" : "buy"} size="lg" className="w-full" disabled={loading || (challengeEnabled && !captchaToken)}>

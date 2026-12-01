@@ -27,7 +27,7 @@ export async function GET(request: Request) {
         const payments = order.paymentMethod === "pix" && order.paymentId
           ? [await mercadoPagoProvider.getPayment(order.paymentId)] : await searchMercadoPagoPayments(id);
         const payment = payments.find((p) => p.status === "approved") ??
-          (order.paymentMethod === "pix" ? payments[0] : undefined);
+          (order.paymentMethod === "pix" || !order.checkoutUrl ? payments[0] : undefined);
         if (!payment && expired) await setOrderStatus(order.id, "expired");
         if (payment) {
           const trusted = await syncPayment(payment, expired);

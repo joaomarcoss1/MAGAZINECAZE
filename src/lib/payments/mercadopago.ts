@@ -185,3 +185,35 @@ export function verifyMercadoPagoSignature(opts: {
   const b = Buffer.from(parts.v1);
   return a.length === b.length && timingSafeEqual(a, b);
 }
+export async function createBrickPayment(order: Order, card: {
+  token: string; payment_method_id: string; issuer_id?: string; installments: number;
+}) {
+  const p = await mp<GatewayPayment & { three_ds_info?: { external_resource_url?: string; creq?: string } }>(
+    "/v1/payments", {
+      method: "POST", idempotencyKey: `card-${order.id}`,
+      body: JSON.stringify({
+        ...card, transaction_amount: order.totalCents / 100,
+        payer: { email: order.customer.email, identification: { type: "CPF", number: order.customer.cpf } },
+        external_reference: order.id, notification_url: notificationUrl(),
+        three_d_secure_mode: "optional", capture: true, binary_mode: false,
+        additional_info: { items: order.items.map((item) => ({
+          id: item.productId, title: item.title, quantity: item.quantity, unit_price: item.unitPriceCents / 100,
+        })) },
+      }),
+    },
+  );
+  const data = p.three_ds_info;
+  const url = data?.external_resource_url;
+  return { payment: paymentInfo(p), challenge: url && /^https:\/\//.test(url) && data?.creq
+    ? { externalResourceURL: url, creq: data.creq } : null };
+}
+export async function cardAttemptBucket(token: string) {
+  const card = await mp<{ first_six_digits?: string; last_four_digits?: string; expiration_month?: number; expiration_year?: number }>(
+    `/v1/card_tokens/${encodeURIComponent(token)}`,
+  );
+  if (!/^\d{6,8}$/.test(card.first_six_digits ?? "") || !/^\d{4}$/.test(card.last_four_digits ?? "") ||
+    !Number.isInteger(card.expiration_month) || !Number.isInteger(card.expiration_year)) {
+    throw new Error("Token sem metadados de cartão.");
+  }
+  return [card.first_six_digits, card.last_four_digits, card.expiration_month, card.expiration_year].join(":");
+}

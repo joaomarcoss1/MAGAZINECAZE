@@ -15,7 +15,7 @@ export async function syncPayment(payment: PaymentInfo, expiredPix = false) {
     await markOrderPaid(order.id, payment.id);
   } else if (payment.status === "refunded") {
     await setOrderStatus(order.id, "refunded", payment.id);
-  } else if (order.paymentMethod === "pix" && (payment.status === "cancelled" || payment.status === "rejected")) {
+  } else if ((order.paymentMethod === "pix" || !order.checkoutUrl) && (payment.status === "cancelled" || payment.status === "rejected")) {
     await setOrderStatus(order.id, expiredPix ? "expired" : "cancelled", payment.id);
   }
   return true;

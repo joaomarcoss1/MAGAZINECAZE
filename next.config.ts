@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders(process.env),
       },
+      { source: "/pedido/:id/cartao", headers: securityHeaders(process.env, true) },
     ];
   },
 };

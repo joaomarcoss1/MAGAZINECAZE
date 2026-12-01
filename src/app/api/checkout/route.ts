@@ -7,7 +7,8 @@ import { pixPrice } from "@/lib/format";
 import { getCurrentUser } from "@/lib/auth";
 import { attachPayment, CheckoutConflict, claimCheckoutPayment, createOrder, findCheckoutOrder, getOrder } from "@/lib/orders/store";
 import type { OrderItem } from "@/lib/orders/types";
-import { getPaymentProvider } from "@/lib/payments";
+import { cardCookie, signCardSession } from "@/lib/payments/card-session";
+import { isPaymentSimulated, getPaymentProvider } from "@/lib/payments";
 import { shippingFor } from "@/lib/shipping";
 import { checkoutSchema } from "@/lib/validators";
 
@@ -25,6 +26,9 @@ export async function POST(req: Request) {
     );
   }
   const input = parsed.data;
+  if (input.cardBrick && (input.method !== "card" || !process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY || isPaymentSimulated())) {
+    return NextResponse.json({ error: "Cartão na loja indisponível. Escolha o pagamento externo." }, { status: 422 });
+  }
   const key = z.uuid().safeParse(req.headers.get("Idempotency-Key"));
   if (!key.success) return NextResponse.json({ error: "Identificador de compra inválido." }, { status: 422 });
   const challenge = await verifyCheckoutChallenge(input.captchaToken);
@@ -42,7 +46,7 @@ export async function POST(req: Request) {
 
   try {
     const previous = await findCheckoutOrder(key.data, digest);
-    if (previous) return await paymentFor(previous);
+    if (previous) return await paymentFor(previous, input.cardBrick);
     const domain = input.customer.email.split("@").at(-1);
     const blocked = (process.env.CHECKOUT_BLOCKED_EMAIL_DOMAINS ?? "").toLowerCase().split(",").map((entry) => entry.trim());
     if (domain && blocked.includes(domain)) return NextResponse.json({ error: "Use um endereço de e-mail permanente." }, { status: 422 });
@@ -79,7 +83,7 @@ export async function POST(req: Request) {
       totalCents: total,
       paymentMethod: input.method,
     }, key.data, digest, input.coupon);
-    return await paymentFor(order);
+    return await paymentFor(order, input.cardBrick);
   } catch (err) {
     if (err instanceof CheckoutConflict) return NextResponse.json({ error: err.message }, { status: 409 });
     console.error("[checkout] falha ao iniciar pagamento");
@@ -90,8 +94,16 @@ export async function POST(req: Request) {
   }
 }
 
-async function paymentFor(order: import("@/lib/orders/types").Order) {
+async function paymentFor(order: import("@/lib/orders/types").Order, brick?: boolean) {
   const redirect = `/pedido/${order.id}`;
+  if (brick && order.status === "pending" && !order.checkoutUrl) {
+    const credential = signCardSession(order.id);
+    if (!credential) return NextResponse.json({ error: "Cartão na loja indisponível." }, { status: 503 });
+    const response = NextResponse.json({ orderId: order.id, redirect: redirect + "/cartao" });
+    response.cookies.set(cardCookie, credential, { httpOnly: true, secure: process.env.NODE_ENV === "production",
+      sameSite: "strict", path: "/", maxAge: 1800 });
+    return response;
+  }
   if (order.status === "paid" || order.pix || order.checkoutUrl) {
     return NextResponse.json({ orderId: order.id, redirect: order.status === "pending" ? order.checkoutUrl ?? redirect : redirect });
   }
