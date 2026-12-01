@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
+import { CartSync } from "@/components/cart/cart-sync";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { DemoBanner } from "@/components/layout/demo-banner";
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR">
       <body className="flex min-h-dvh flex-col">
+        <CartSync />
         <DemoBanner />
         <Header />
         <main className="flex-1">{children}</main>

@@ -53,6 +53,9 @@ export function ProductForm({ product, categories, readOnly }: { product: Produc
           </select>
         </L>
         <L label="Preço (R$)"><input name="price" inputMode="decimal" defaultValue={money(product?.priceCents)} required placeholder="97,00" className={inputClass} /></L>
+        <L label="Preço promocional (R$)"><input name="promoPrice" inputMode="decimal" defaultValue={money(product?.promoPriceCents)} className={inputClass} /></L>
+        <L label="Início da promoção (UTC)"><input name="promoStarts" type="datetime-local" defaultValue={product?.promoStartsAt ? new Date(product.promoStartsAt).toISOString().slice(0, 16) : ""} className={inputClass} /></L>
+        <L label="Fim da promoção (UTC)"><input name="promoEnds" type="datetime-local" defaultValue={product?.promoEndsAt ? new Date(product.promoEndsAt).toISOString().slice(0, 16) : ""} className={inputClass} /></L>
         <L label="Preço “de” (opcional)"><input name="compareAt" inputMode="decimal" defaultValue={money(product?.compareAtCents)} placeholder="197,00" className={inputClass} /></L>
         <L label="Selo (opcional)"><input name="badge" defaultValue={product?.badge ?? ""} placeholder="Mais vendido, Oferta, Novo..." className={inputClass} /></L>
         <L label="Estoque (só físicos)"><input name="stock" type="number" min={0} defaultValue={product?.stock ?? ""} className={inputClass} /></L>
@@ -76,8 +79,20 @@ export function ProductForm({ product, categories, readOnly }: { product: Produc
         <L label="Entrega digital: caminho no Storage (bucket “digital”) ou URL da área do aluno" className="sm:col-span-2">
           <input name="deliveryPath" defaultValue={product?.deliveryPath ?? ""} placeholder="ebooks/renda-extra.pdf  ou  https://alunos.seudominio.com/curso" className={inputClass} />
         </L>
+        <L label="Status">
+          <select name="status" defaultValue={product?.status ?? (product?.active ? "active" : "draft")} className={inputClass}>
+            <option value="draft">Rascunho</option><option value="active">Ativo</option><option value="archived">Arquivado</option>
+          </select>
+        </L>
+        <L label="Publicar a partir de (UTC)">
+          <input name="publishAt" type="datetime-local" defaultValue={product?.publishAt ? new Date(product.publishAt).toISOString().slice(0, 16) : ""} className={inputClass} />
+        </L>
+        <L label="SKU"><input name="sku" maxLength={80} defaultValue={product?.sku ?? ""} className={inputClass} /></L>
+        <L label="Título para buscadores"><input name="seoTitle" maxLength={120} defaultValue={product?.seoTitle ?? ""} className={inputClass} /></L>
+        <L label="Descrição para buscadores" className="sm:col-span-2">
+          <textarea name="seoDescription" maxLength={320} rows={3} defaultValue={product?.seoDescription ?? ""} className={`${inputClass} h-auto py-3`} />
+        </L>
         <div className="flex gap-6 text-sm font-medium sm:col-span-2">
-          <label className="flex items-center gap-2"><input type="checkbox" name="active" defaultChecked={product?.active ?? true} className="size-4 accent-brand-600" /> Ativo na loja</label>
           <label className="flex items-center gap-2"><input type="checkbox" name="featured" defaultChecked={product?.featured} className="size-4 accent-brand-600" /> Destaque na home</label>
         </div>
       </fieldset>

@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck, Users } from "lucide-react";
-import { getCategory, getProductBySlug, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
+import { getCategory, getKitSummary, getProductBySlug, getProductImages, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
 import { isDigital, productTypeLabel } from "@/lib/catalog/types";
 import { store } from "@/lib/config";
 import { formatBRL, pixPrice } from "@/lib/format";
-import { ProductCover } from "@/components/product/product-cover";
+import { ProductGallery } from "@/components/product/product-gallery";
 import { AddToCartButton } from "@/components/product/add-to-cart-button";
 import { ProductRail } from "@/components/product/product-card";
 import { Badge, badgeTone } from "@/components/ui/badge";
@@ -19,21 +19,25 @@ type Props = { params: Promise<{ slug: string }> };
 export const revalidate = 300;
 
 export async function generateStaticParams() {
-  return (await getProducts()).map((p) => ({ slug: p.slug }));
+  return (await getProducts({ sort: "mais-vendidos", limit: 500 })).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProductBySlug((await params).slug);
   if (!p) return {};
-  return { title: p.title, description: p.subtitle, openGraph: { title: p.title, description: p.subtitle } };
+  const title = p.seoTitle ?? p.title;
+  const description = p.seoDescription ?? p.subtitle;
+  return { title, description, openGraph: { title, description } };
 }
 
 export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
-  const [category, related] = await Promise.all([
+  const [category, related, images, kit] = await Promise.all([
     getCategory(product.categorySlug),
     getRelatedProducts(product),
+    getProductImages(product.id),
+    product.type === "fisico" ? getKitSummary(product.id) : [],
   ]);
   const digital = isDigital(product);
 
@@ -53,7 +57,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <div className="container-page py-8">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replaceAll("<", "\\u003c") }} />
       <nav className="mb-6 text-xs text-ink-500" aria-label="Trilha">
         <Link href="/" className="hover:text-brand-700">Início</Link> <span className="mx-1">/</span>
         {category && (
@@ -67,7 +71,13 @@ export default async function ProductPage({ params }: Props) {
 
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[1.2fr_1fr]">
         <div>
-          <ProductCover product={product} size="hero" className="aspect-[4/3] rounded-3xl shadow-[var(--shadow-card)]" />
+          <ProductGallery product={{ title: product.title, type: product.type, coverTheme: product.coverTheme, coverIcon: product.coverIcon, imageUrl: product.imageUrl }} images={images} />
+          {!!kit.length && (
+            <section className="mt-4 rounded-xl border border-areia-200 p-4">
+              <h2 className="font-bold">O que vem no kit</h2>
+              <ul className="mt-2 space-y-1 text-sm">{kit.map((item, index) => <li key={index}>{item.quantity} × {item.title}</li>)}</ul>
+            </section>
+          )}
           <div className="mt-4 grid grid-cols-3 gap-3 text-center text-xs">
             {[
               { icon: Lock, t: "Compra 100% segura" },

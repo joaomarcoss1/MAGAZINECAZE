@@ -1,9 +1,14 @@
+import { randomUUID } from "node:crypto";
+import { RefundForm } from "@/components/admin/refund-form";
+import { getCurrentUser } from "@/lib/auth";
+import { markShipped } from "./envio";
 import { listOrders } from "@/lib/orders/store";
 import { orderStatusLabel } from "@/lib/orders/types";
 import { formatBRL, formatDate } from "@/lib/format";
 import Link from "next/link";
 
 export default async function AdminOrders() {
+  const admin = (await getCurrentUser())?.role === "admin";
   const orders = await listOrders({ limit: 200 });
   return (
     <div>
@@ -31,8 +36,19 @@ export default async function AdminOrders() {
                   <p className="text-xs text-ink-400">{o.customer.email}</p>
                 </td>
                 <td className="px-4 py-3 uppercase text-ink-500">{o.paymentMethod === "pix" ? "Pix" : "Cartão"}</td>
-                <td className="px-4 py-3">{orderStatusLabel[o.status]}</td>
-                <td className="px-4 py-3 text-right font-semibold">{formatBRL(o.totalCents)}</td>
+                <td className="px-4 py-3">{orderStatusLabel[o.status]}
+                  {o.trackingCode && <p>Enviado · {o.trackingCode}</p>}
+                  {admin && o.status === "paid" && !o.shippedAt && o.items.some((item) => item.type === "fisico") && (
+                    <form action={markShipped} className="mt-2 flex flex-wrap gap-2">
+                      <input type="hidden" name="id" value={o.id} />
+                      <input name="tracking" aria-label="Código de rastreio" required pattern="[A-Za-z0-9\\-]{5,48}" className="rounded border px-2 py-1" />
+                      <button type="submit" className="underline">Marcar como enviado</button>
+                    </form>
+                  )}
+                </td>
+                <td className="px-4 py-3 text-right font-semibold">{formatBRL(o.totalCents)}
+                  {admin && o.status === "paid" && o.paymentId && /^\d+$/.test(o.paymentId) && <RefundForm orderId={o.id} requestKey={randomUUID()} />}
+                </td>
               </tr>
             ))}
             {!orders.length && (

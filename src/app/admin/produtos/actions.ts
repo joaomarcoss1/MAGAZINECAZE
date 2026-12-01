@@ -1,13 +1,16 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { invalidateProduct } from "@/lib/catalog/invalidate";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { productToRow } from "@/lib/catalog/repository";
 import { createAdminClient } from "@/lib/supabase/server";
+import { catalogImageSource } from "@/lib/catalog/image-origins";
 import { slugify } from "@/lib/format";
 
 const toCents = (v: string) => Math.round(Number(v.replace(/\./g, "").replace(",", ".")) * 100);
+
+const dateField = z.string().refine((value) => value === "" || (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) && z.iso.datetime({ local: true, precision: -1 }).safeParse(value).success));
 
 const schema = z.object({
   id: z.string().optional(),
@@ -21,13 +24,20 @@ const schema = z.object({
   badge: z.string().optional(),
   coverTheme: z.enum(["atlantico", "sol", "caja", "mandacaru", "coral", "noite"]),
   coverIcon: z.string().min(1),
-  imageUrl: z.string().url().or(z.literal("")).optional(),
+  imageUrl: z.url({ protocol: /^https?$/ }).or(z.literal("")).optional(),
   highlights: z.string().optional(),
   specs: z.string().optional(),
   stock: z.string().optional(),
   deliveryPath: z.string().optional(),
   featured: z.string().optional(),
-  active: z.string().optional(),
+  status: z.enum(["draft", "active", "archived"]),
+  publishAt: dateField,
+  promoPrice: z.string(),
+  promoStarts: dateField,
+  promoEnds: dateField,
+  sku: z.string().trim().max(80),
+  seoTitle: z.string().trim().max(120),
+  seoDescription: z.string().trim().max(320),
 });
 
 export type SaveState = { error?: string };
@@ -41,11 +51,18 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
   const parsed = schema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: "Revise os campos obrigatórios." };
   const f = parsed.data;
+  if (f.imageUrl && !catalogImageSource(f.imageUrl)) return { error: "Use uma imagem de origem autorizada ou envie o arquivo pela galeria." };
   const priceCents = toCents(f.price);
   if (!Number.isFinite(priceCents) || priceCents <= 0) return { error: "Preço inválido." };
   const compare = f.compareAt ? toCents(f.compareAt) : null;
 
-  const row = productToRow({
+  const promo = f.promoPrice.trim() ? toCents(f.promoPrice) : null;
+  if (promo !== null || f.promoStarts || f.promoEnds) {
+    if (promo === null || !Number.isSafeInteger(promo) || promo < 1 || promo >= priceCents || !f.promoStarts || !f.promoEnds || f.promoEnds <= f.promoStarts) {
+      return { error: "Informe um preço promocional menor que o normal e datas válidas de início e fim." };
+    }
+  }
+  const row = { ...productToRow({
     slug: slugify(f.title),
     title: f.title,
     subtitle: f.subtitle,
@@ -70,20 +87,36 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
     ),
     stock: f.type === "fisico" && f.stock ? Math.max(0, Number(f.stock)) : null,
     featured: f.featured === "on",
-    active: f.active === "on",
+    active: f.status === "active",
     deliveryPath: f.deliveryPath || null,
-  });
+  }),
+    status: f.status,
+    publish_at: f.publishAt ? f.publishAt + "Z" : null,
+    promo_price_cents: promo,
+    promo_starts_at: f.promoStarts ? f.promoStarts + "Z" : null,
+    promo_ends_at: f.promoEnds ? f.promoEnds + "Z" : null,
+    sku: f.sku || null,
+    seo_title: f.seoTitle || null,
+    seo_description: f.seoDescription || null,
+  };
 
+  let id: string;
+  let previousSlug = row.slug;
   if (f.id) {
+    const before = await db.from("products").select("slug").eq("id", f.id).maybeSingle();
+    if (before.error || !before.data) return { error: "Não foi possível localizar o produto." };
+    previousSlug = before.data.slug;
     // Não sobrescreve métricas (avaliação, vendas) na edição.
     const { rating: _r, reviews_count: _rc, sold_count: _s, ...updatable } = row;
     void _r; void _rc; void _s;
     const { error } = await db.from("products").update(updatable).eq("id", f.id);
     if (error) return { error: error.message };
+    id = f.id;
   } else {
-    const { error } = await db.from("products").insert(row);
+    const { data, error } = await db.from("products").insert(row).select("id").single();
     if (error) return { error: error.code === "23505" ? "Já existe um produto com esse nome." : error.message };
+    id = data.id;
   }
-  revalidatePath("/", "layout");
+  invalidateProduct(id, previousSlug, row.slug);
   redirect("/admin/produtos");
 }
