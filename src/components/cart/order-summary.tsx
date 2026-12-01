@@ -13,7 +13,7 @@ export function OrderSummary({
   children?: React.ReactNode;
 }) {
   const total = subtotal + (shipping ?? 0);
-  const inst = installments(total);
+  const inst = installments(total, store.interestFreeInstallments);
   return (
     <div className="rounded-2xl border border-areia-200 bg-white p-6 shadow-[var(--shadow-card)]">
       <h2 className="text-lg font-extrabold">Resumo do pedido</h2>

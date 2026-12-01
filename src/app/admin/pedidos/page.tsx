@@ -1,9 +1,13 @@
+import { randomUUID } from "node:crypto";
+import { RefundForm } from "@/components/admin/refund-form";
+import { getCurrentUser } from "@/lib/auth";
 import { listOrders } from "@/lib/orders/store";
 import { orderStatusLabel } from "@/lib/orders/types";
 import { formatBRL, formatDate } from "@/lib/format";
 import Link from "next/link";
 
 export default async function AdminOrders() {
+  const admin = (await getCurrentUser())?.role === "admin";
   const orders = await listOrders({ limit: 200 });
   return (
     <div>
@@ -32,7 +36,9 @@ export default async function AdminOrders() {
                 </td>
                 <td className="px-4 py-3 uppercase text-ink-500">{o.paymentMethod === "pix" ? "Pix" : "Cartão"}</td>
                 <td className="px-4 py-3">{orderStatusLabel[o.status]}</td>
-                <td className="px-4 py-3 text-right font-semibold">{formatBRL(o.totalCents)}</td>
+                <td className="px-4 py-3 text-right font-semibold">{formatBRL(o.totalCents)}
+                  {admin && o.status === "paid" && o.paymentId && /^\d+$/.test(o.paymentId) && <RefundForm orderId={o.id} requestKey={randomUUID()} />}
+                </td>
               </tr>
             ))}
             {!orders.length && (

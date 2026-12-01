@@ -40,9 +40,10 @@ export const checkoutSchema = z.object({
   items: z
     .array(z.object({ id: z.string().min(1).max(64), quantity: z.number().int().min(1).max(10) }))
     .min(1, "Carrinho vazio")
-    .max(30),
+    .max(30).refine((items) => new Set(items.map((item) => item.id)).size === items.length, "Há produtos repetidos."),
   customer: customerSchema,
   address: addressSchema.optional(),
+  coupon: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,40}$/).optional(),
   captchaToken: z.string().min(1).max(2048).optional(),
   method: z.enum(["pix", "card"]),
 });

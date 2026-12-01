@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CreditCard, Loader2, Lock, MapPin, QrCode, UserRound } from "lucide-react";
 import { cartHasPhysical, cartSavings, cartSubtotal, useCart } from "@/store/cart";
 import { store } from "@/lib/config";
@@ -37,12 +37,34 @@ export function CheckoutForm() {
   const { items, clear } = useCart();
   const [method, setMethod] = useState<"pix" | "card">("pix");
   const [captchaToken, setCaptchaToken] = useState<string>();
+  const [coupon, setCoupon] = useState("");
+  const request = useRef<{ payload: string; key: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [c, setC] = useState({ name: "", email: "", cpf: "", phone: "" });
   const [a, setA] = useState({ cep: "", street: "", number: "", complement: "", district: "", city: "", state: "" });
+
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return;
+    const controller = new AbortController();
+    void fetch("/api/checkout/perfil", { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((profile) => {
+        if (!profile || controller.signal.aborted) return;
+        setSignedIn(true);
+        setC((value) => ({
+          name: value.name || profile.name, email: value.email || profile.email,
+          cpf: value.cpf || maskCPF(profile.cpf), phone: value.phone || maskPhone(profile.phone),
+        }));
+        if (profile.address) {
+          setA((value) => Object.values(value).some(Boolean) ? value : { ...profile.address, cep: maskCEP(profile.address.cep) });
+        }
+      }).catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   if (!hydrated) return <div className="h-96 animate-pulse rounded-2xl bg-areia-100" />;
   if (items.length === 0) {
@@ -58,15 +80,17 @@ export function CheckoutForm() {
   const subtotal = cartSubtotal(items);
   const shipping = physical ? shippingFor(subtotal) : 0;
   const total = (method === "pix" ? pixPrice(subtotal) : subtotal) + shipping;
+  const [local, domain] = c.email.toLowerCase().trim().split("@");
+  const corrected = new Map([["gmal.com", "gmail.com"], ["gmial.com", "gmail.com"], ["hotmal.com", "hotmail.com"], ["outlok.com", "outlook.com"]]).get(domain);
   const err = (k: string) => errors[k]?.[0];
 
   async function lookupCep(cep: string) {
     const digits = cep.replace(/\D/g, "");
     if (digits.length !== 8) return;
     try {
-      const r = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+      const r = await fetch(`/api/cep/${digits}`);
       const d = await r.json();
-      if (!d.erro) setA((s) => ({ ...s, street: d.logradouro || s.street, district: d.bairro || s.district, city: d.localidade, state: d.uf }));
+      if (r.ok) setA((s) => s.cep.replace(/\D/g, "") === digits ? { ...s, street: d.street || s.street, district: d.district || s.district, city: d.city, state: d.state } : s);
     } catch {
       /* preenchimento manual */
     }
@@ -74,20 +98,19 @@ export function CheckoutForm() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError(null);
     setErrors({});
     try {
+      const payload = { items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
+        customer: c, address: physical ? a : undefined, method, coupon: coupon.trim() || undefined };
+      const snapshot = JSON.stringify(payload);
+      if (request.current?.payload !== snapshot) request.current = { payload: snapshot, key: crypto.randomUUID() };
       const res = await fetch("/api/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
-          customer: c,
-          address: physical ? a : undefined,
-          method,
-          captchaToken,
-        }),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": request.current.key },
+        body: JSON.stringify({ ...payload, captchaToken }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -122,8 +145,10 @@ export function CheckoutForm() {
       <div className="space-y-5">
         <Step n={1} title="Seus dados" icon={UserRound}>
           <div className="grid gap-4 sm:grid-cols-2">
+            {!signedIn && process.env.NEXT_PUBLIC_SUPABASE_URL && <p className="text-sm sm:col-span-2">Compre como convidado ou <Link className="font-semibold underline" href="/entrar?next=/checkout">entre na sua conta</Link>.</p>}
             <Field label="Nome completo" autoComplete="name" value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} error={err("name")} className="sm:col-span-2" required />
             <Field label="E-mail" type="email" autoComplete="email" value={c.email} onChange={(e) => setC({ ...c, email: e.target.value })} error={err("email")} hint="Você recebe o acesso neste e-mail" required />
+            {local && corrected && <button type="button" className="text-left text-sm text-brand-700 underline sm:col-span-2" onClick={() => setC({ ...c, email: local + "@" + corrected })}>Você quis dizer {local}@{corrected}?</button>}
             <Field label="Celular (WhatsApp)" inputMode="tel" autoComplete="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: maskPhone(e.target.value) })} error={err("phone")} required />
             <Field label="CPF" inputMode="numeric" value={c.cpf} onChange={(e) => setC({ ...c, cpf: maskCPF(e.target.value) })} error={err("cpf")} hint="Necessário para a nota fiscal" required />
           </div>
@@ -147,7 +172,7 @@ export function CheckoutForm() {
           <div className="grid gap-3 sm:grid-cols-2">
             {([
               { id: "pix", icon: QrCode, title: "Pix", desc: `${store.pixDiscountPercent}% OFF · aprovação na hora`, price: formatBRL(pixPrice(subtotal) + shipping) },
-              { id: "card", icon: CreditCard, title: "Cartão de crédito", desc: `Até ${installments(subtotal + shipping).count}x sem juros`, price: formatBRL(subtotal + shipping) },
+              { id: "card", icon: CreditCard, title: "Cartão de crédito", desc: `Até ${installments(subtotal + shipping).count}x. Confira as condições no pagamento.`, price: formatBRL(subtotal + shipping) },
             ] as const).map((m) => (
               <label
                 key={m.id}
@@ -186,10 +211,11 @@ export function CheckoutForm() {
             ))}
           </ul>
           {error && <p className="mb-3 rounded-lg bg-coral-50 p-3 text-sm text-coral-600" role="alert">{error}</p>}
+          <Field label="Cupom (opcional)" value={coupon} maxLength={40} onChange={(event) => setCoupon(event.target.value)} hint="O valor final com cupom aparece no pedido ou na tela de pagamento." />
           <Turnstile action="checkout" onToken={setCaptchaToken} attempt={attempt} />
           <Button type="submit" variant={method === "pix" ? "pix" : "buy"} size="lg" className="w-full" disabled={loading || (challengeEnabled && !captchaToken)}>
             {loading ? <Loader2 className="size-5 animate-spin" /> : <Lock className="size-4" />}
-            {method === "pix" ? `Pagar ${formatBRL(total)} com Pix` : `Pagar ${formatBRL(total)} no cartão`}
+            {coupon.trim() ? "Continuar com cupom" : method === "pix" ? `Pagar ${formatBRL(total)} com Pix` : `Pagar ${formatBRL(total)} no cartão`}
           </Button>
           <p className="mt-3 text-center text-[11px] leading-relaxed text-ink-400">
             Ao finalizar, você concorda com os <Link href="/ajuda/termos" className="underline">Termos de uso</Link> e a{" "}

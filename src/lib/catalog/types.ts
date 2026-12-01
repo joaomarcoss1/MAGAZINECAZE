@@ -42,6 +42,9 @@ export interface Product {
   sku?: string | null;
   seoTitle?: string | null;
   seoDescription?: string | null;
+  promoPriceCents?: number | null;
+  promoStartsAt?: string | null;
+  promoEndsAt?: string | null;
 }
 
 export type SortOption = "relevancia" | "mais-vendidos" | "menor-preco" | "maior-preco" | "avaliacao" | "novidades";

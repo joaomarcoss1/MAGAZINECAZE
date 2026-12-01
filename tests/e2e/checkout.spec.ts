@@ -64,6 +64,11 @@ for (const method of ["Pix", "Cartão"] as const) {
         const entries = await db.from("download_logs").select("user_id");
         expect(entries.error).toBeNull();
         expect(entries.data?.filter((entry) => entry.user_id === buyer!.id)).toHaveLength(10);
+        const paid = await db.from("orders").select("payment_id").eq("id", orderId).single();
+        const refund = await db.rpc("close_checkout_order", { p_order: orderId, p_status: "refunded", p_payment: paid.data?.payment_id });
+        expect(refund.data).toBe(true);
+        expect((await access()).status()).toBe(403);
+        expect((await db.from("entitlements").select("order_id").eq("order_id", orderId)).data).toEqual([]);
       }
     }
   });

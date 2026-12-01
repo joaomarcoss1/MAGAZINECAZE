@@ -12,6 +12,8 @@ test("busca em português pagina resultados e carrega mais no celular", async ({
   const inserted = await db.from("products").insert(rows);
   expect(inserted.error).toBeNull();
   try {
+    const suggestions = await (await page.request.get("/api/catalogo/sugestoes?q=adm")).json();
+    expect(suggestions.some((suggestion: { title: string }) => suggestion.title.startsWith("Administração pública"))).toBe(true);
     await page.goto("/produtos?q=administracao+publica&tipo=ebook&ate=1000&ordem=menor-preco");
     await expect(page.getByText("30 produtos", { exact: true })).toBeVisible();
     const cards = page.locator("article");

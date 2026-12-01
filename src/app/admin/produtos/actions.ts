@@ -10,6 +10,8 @@ import { slugify } from "@/lib/format";
 
 const toCents = (v: string) => Math.round(Number(v.replace(/\./g, "").replace(",", ".")) * 100);
 
+const dateField = z.string().refine((value) => value === "" || (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) && z.iso.datetime({ local: true, precision: -1 }).safeParse(value).success));
+
 const schema = z.object({
   id: z.string().optional(),
   title: z.string().trim().min(3),
@@ -29,7 +31,10 @@ const schema = z.object({
   deliveryPath: z.string().optional(),
   featured: z.string().optional(),
   status: z.enum(["draft", "active", "archived"]),
-  publishAt: z.string().refine((value) => value === "" || (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) && z.iso.datetime({ local: true, precision: -1 }).safeParse(value).success)),
+  publishAt: dateField,
+  promoPrice: z.string(),
+  promoStarts: dateField,
+  promoEnds: dateField,
   sku: z.string().trim().max(80),
   seoTitle: z.string().trim().max(120),
   seoDescription: z.string().trim().max(320),
@@ -51,6 +56,12 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
   if (!Number.isFinite(priceCents) || priceCents <= 0) return { error: "Preço inválido." };
   const compare = f.compareAt ? toCents(f.compareAt) : null;
 
+  const promo = f.promoPrice.trim() ? toCents(f.promoPrice) : null;
+  if (promo !== null || f.promoStarts || f.promoEnds) {
+    if (promo === null || !Number.isSafeInteger(promo) || promo < 1 || promo >= priceCents || !f.promoStarts || !f.promoEnds || f.promoEnds <= f.promoStarts) {
+      return { error: "Informe um preço promocional menor que o normal e datas válidas de início e fim." };
+    }
+  }
   const row = { ...productToRow({
     slug: slugify(f.title),
     title: f.title,
@@ -81,6 +92,9 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
   }),
     status: f.status,
     publish_at: f.publishAt ? f.publishAt + "Z" : null,
+    promo_price_cents: promo,
+    promo_starts_at: f.promoStarts ? f.promoStarts + "Z" : null,
+    promo_ends_at: f.promoEnds ? f.promoEnds + "Z" : null,
     sku: f.sku || null,
     seo_title: f.seoTitle || null,
     seo_description: f.seoDescription || null,

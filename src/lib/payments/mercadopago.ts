@@ -23,10 +23,11 @@ async function mp<T>(path: string, init: RequestInit & { idempotencyKey?: string
       ...init.headers,
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(5000),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(`Mercado Pago ${res.status}: ${JSON.stringify(body).slice(0, 300)}`);
+    throw new Error(`Mercado Pago: HTTP ${res.status}`);
   }
   return body as T;
 }
@@ -54,7 +55,7 @@ export const mercadoPagoProvider: PaymentProvider = {
 
   async createPix(order: Order) {
     const [first, ...rest] = order.customer.name.split(" ");
-    const expires = new Date(Date.now() + 30 * 60_000);
+    const expires = order.reservationEndsAt ? new Date(order.reservationEndsAt) : new Date(Date.now() + 30 * 60_000);
     const p = await mp<{
       id: number;
       point_of_interaction: { transaction_data: { qr_code: string; qr_code_base64: string } };
@@ -65,6 +66,9 @@ export const mercadoPagoProvider: PaymentProvider = {
         transaction_amount: order.totalCents / 100,
         description: `Pedido ${order.number} — ${store.name}`,
         payment_method_id: "pix",
+        additional_info: { items: order.items.map((item) => ({ id: item.productId, title: item.title, quantity: item.quantity, unit_price: item.unitPriceCents / 100 })),
+          payer: { first_name: first, last_name: rest.join(" ") || first, phone: { area_code: order.customer.phone.slice(0, 2), number: order.customer.phone.slice(2) },
+            address: order.shippingAddress ? { zip_code: order.shippingAddress.cep, street_name: order.shippingAddress.street, street_number: order.shippingAddress.number } : undefined } },
         external_reference: order.id,
         notification_url: notificationUrl(),
         date_of_expiration: expires.toISOString().replace("Z", "-00:00"),
@@ -85,14 +89,23 @@ export const mercadoPagoProvider: PaymentProvider = {
   },
 
   async createCardCheckout(order: Order) {
+    const units = order.items.flatMap((item) => Array.from({ length: item.quantity }, () => item));
+    let discount = order.discountCents;
+    const chargedItems = discount ? units.map((item) => {
+      const applied = Math.min(discount, item.unitPriceCents - 1);
+      discount -= applied;
+      return { ...item, quantity: 1, unitPriceCents: item.unitPriceCents - applied };
+    }) : order.items;
     const pref = await mp<{ id: string; init_point: string }>("/checkout/preferences", {
       method: "POST",
       idempotencyKey: `pref-${order.id}`,
       body: JSON.stringify({
         external_reference: order.id,
         notification_url: notificationUrl(),
+        expires: true,
+        expiration_date_to: order.reservationEndsAt ?? new Date(Date.now() + 30 * 60_000).toISOString(),
         statement_descriptor: "MAGAZINECAZE",
-        items: order.items.map((i) => ({
+        items: chargedItems.map((i) => ({
           id: i.productId,
           title: i.title,
           quantity: i.quantity,
@@ -103,7 +116,7 @@ export const mercadoPagoProvider: PaymentProvider = {
         payer: { email: order.customer.email, name: order.customer.name },
         payment_methods: {
           installments: store.maxInstallments,
-          excluded_payment_types: [{ id: "ticket" }],
+          excluded_payment_types: ["ticket", "bank_transfer", "debit_card", "prepaid_card", "account_money"].map((id) => ({ id })),
         },
         back_urls: {
           success: `${store.url}/pedido/${order.id}`,
@@ -117,12 +130,38 @@ export const mercadoPagoProvider: PaymentProvider = {
   },
 
   async getPayment(paymentId: string): Promise<PaymentInfo> {
-    const p = await mp<{ id: number; status: string; external_reference: string | null }>(
-      `/v1/payments/${encodeURIComponent(paymentId)}`,
-    );
-    return { id: String(p.id), status: mapStatus(p.status), orderId: p.external_reference };
+    return paymentInfo(await mp<GatewayPayment>(`/v1/payments/${encodeURIComponent(paymentId)}`));
   },
 };
+
+type GatewayPayment = {
+  id: number; status: string; external_reference: string | null;
+  transaction_amount: number; transaction_amount_refunded?: number;
+  currency_id: string; payment_method_id: string; payment_type_id: string;
+};
+
+function paymentInfo(p: GatewayPayment): PaymentInfo {
+  return { id: String(p.id), status: mapStatus(p.status), orderId: p.external_reference,
+    totalCents: Math.round(p.transaction_amount * 100),
+    refundedCents: Math.round((p.transaction_amount_refunded ?? 0) * 100),
+    currency: p.currency_id, method: p.payment_method_id, paymentType: p.payment_type_id };
+}
+
+export async function searchMercadoPagoPayments(orderId: string) {
+  const params = new URLSearchParams({ external_reference: orderId, sort: "date_created", criteria: "desc", limit: "20" });
+  const response = await mp<{ results: GatewayPayment[] }>(`/v1/payments/search?${params}`);
+  return response.results.map(paymentInfo).filter((p) => p.orderId === orderId);
+}
+
+export async function cancelMercadoPagoPayment(id: string) {
+  await mp(`/v1/payments/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ status: "cancelled" }) });
+}
+
+export async function refundMercadoPagoPayment(id: string, amountCents: number | undefined, key: string) {
+  return mp<{ status: string }>(`/v1/payments/${encodeURIComponent(id)}/refunds`, {
+    method: "POST", idempotencyKey: key, body: JSON.stringify(amountCents === undefined ? {} : { amount: amountCents / 100 }),
+  });
+}
 
 /**
  * Valida a assinatura do webhook (cabeçalho x-signature).

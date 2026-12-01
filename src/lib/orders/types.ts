@@ -37,6 +37,7 @@ export interface Order {
   checkoutUrl: string | null;
   createdAt: string;
   paidAt: string | null;
+  reservationEndsAt: string | null;
 }
 
 export const orderStatusLabel: Record<OrderStatus, string> = {

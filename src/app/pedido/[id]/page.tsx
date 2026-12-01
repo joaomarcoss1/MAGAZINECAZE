@@ -97,7 +97,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <dl className="mt-4 space-y-1.5 border-t border-areia-200 pt-4 text-sm">
           <div className="flex justify-between"><dt className="text-ink-500">Subtotal</dt><dd>{formatBRL(order.subtotalCents)}</dd></div>
           {order.discountCents > 0 && (
-            <div className="flex justify-between text-mandacaru-600"><dt>Desconto Pix</dt><dd>-{formatBRL(order.discountCents)}</dd></div>
+            <div className="flex justify-between text-mandacaru-600"><dt>Desconto</dt><dd>-{formatBRL(order.discountCents)}</dd></div>
           )}
           {order.shippingCents > 0 && (
             <div className="flex justify-between"><dt className="text-ink-500">Frete</dt><dd>{formatBRL(order.shippingCents)}</dd></div>
@@ -107,7 +107,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       </section>
 
       <p className="mt-6 text-center text-sm text-ink-500">
-        Enviamos os detalhes para <strong>{order.customer.email}</strong>. Seus produtos também ficam em{" "}
+        Acompanhe seus pedidos e acesse seus produtos em{" "}
         <Link href="/conta" className="font-semibold text-brand-600 hover:underline">Minha conta</Link>.
       </p>
     </div>

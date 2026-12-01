@@ -1,15 +1,17 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { NextResponse } from "next/server";
 import { getProductsByIds } from "@/lib/catalog/repository";
 import { store } from "@/lib/config";
 import { pixPrice } from "@/lib/format";
 import { getCurrentUser } from "@/lib/auth";
-import { attachPayment, createOrder } from "@/lib/orders/store";
+import { attachPayment, CheckoutConflict, claimCheckoutPayment, createOrder, findCheckoutOrder, getOrder } from "@/lib/orders/store";
 import type { OrderItem } from "@/lib/orders/types";
 import { getPaymentProvider } from "@/lib/payments";
 import { shippingFor } from "@/lib/shipping";
 import { checkoutSchema } from "@/lib/validators";
 
+import { limitRequest } from "@/lib/security/limits";
 import { verifyCheckoutChallenge } from "@/lib/security/turnstile";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,8 @@ export async function POST(req: Request) {
     );
   }
   const input = parsed.data;
+  const key = z.uuid().safeParse(req.headers.get("Idempotency-Key"));
+  if (!key.success) return NextResponse.json({ error: "Identificador de compra inválido." }, { status: 422 });
   const challenge = await verifyCheckoutChallenge(input.captchaToken);
   if (challenge !== "valid") {
     return NextResponse.json(
@@ -31,31 +35,39 @@ export async function POST(req: Request) {
     );
   }
 
-  // Preços SEMPRE recalculados no servidor a partir do catálogo — nunca confie no carrinho do navegador.
-  const products = await getProductsByIds(input.items.map((i) => i.id));
-  const items: OrderItem[] = [];
-  for (const line of input.items) {
-    const p = products.find((x) => x.id === line.id);
-    if (!p) return NextResponse.json({ error: "Um dos produtos não está mais disponível." }, { status: 409 });
-    const quantity = p.type === "fisico" ? line.quantity : 1;
-    if (p.stock !== null && p.stock < quantity) {
-      return NextResponse.json({ error: `Estoque insuficiente para ${p.title}.` }, { status: 409 });
-    }
-    items.push({ productId: p.id, slug: p.slug, title: p.title, type: p.type, unitPriceCents: p.priceCents, quantity });
-  }
-
-  const hasPhysical = items.some((i) => i.type === "fisico");
-  if (hasPhysical && !input.address) {
-    return NextResponse.json({ error: "Informe o endereço de entrega." }, { status: 422 });
-  }
-
-  const subtotal = items.reduce((n, i) => n + i.unitPriceCents * i.quantity, 0);
-  const shipping = hasPhysical ? shippingFor(subtotal) : 0;
-  const discount = input.method === "pix" ? subtotal - pixPrice(subtotal) : 0;
-  const total = subtotal - discount + shipping;
   const user = await getCurrentUser();
+  const { captchaToken: _captcha, ...intent } = input;
+  void _captcha;
+  const digest = createHash("sha256").update(JSON.stringify({ user: user?.id ?? null, ...intent })).digest("hex");
 
   try {
+    const previous = await findCheckoutOrder(key.data, digest);
+    if (previous) return await paymentFor(previous);
+    const domain = input.customer.email.split("@").at(-1);
+    const blocked = (process.env.CHECKOUT_BLOCKED_EMAIL_DOMAINS ?? "").toLowerCase().split(",").map((entry) => entry.trim());
+    if (domain && blocked.includes(domain)) return NextResponse.json({ error: "Use um endereço de e-mail permanente." }, { status: 422 });
+    const limited = await limitRequest(req, "checkout-cpf", input.customer.cpf);
+    if (limited) return limited;
+
+    // Preços SEMPRE recalculados no servidor a partir do catálogo — nunca confie no carrinho do navegador.
+    const products = await getProductsByIds(input.items.map((i) => i.id));
+    const items: OrderItem[] = [];
+    for (const line of input.items) {
+      const p = products.find((x) => x.id === line.id);
+      if (!p) return NextResponse.json({ error: "Um dos produtos não está mais disponível." }, { status: 409 });
+      const quantity = p.type === "fisico" ? line.quantity : 1;
+      items.push({ productId: p.id, slug: p.slug, title: p.title, type: p.type, unitPriceCents: p.priceCents, quantity });
+    }
+
+    const hasPhysical = items.some((i) => i.type === "fisico");
+    if (hasPhysical && !input.address) {
+      return NextResponse.json({ error: "Informe o endereço de entrega." }, { status: 422 });
+    }
+
+    const subtotal = items.reduce((n, i) => n + i.unitPriceCents * i.quantity, 0);
+    const shipping = hasPhysical ? shippingFor(subtotal) : 0;
+    const discount = input.method === "pix" ? subtotal - pixPrice(subtotal) : 0;
+    const total = subtotal - discount + shipping;
     const order = await createOrder({
       userId: user?.id ?? null,
       customer: input.customer,
@@ -66,22 +78,36 @@ export async function POST(req: Request) {
       shippingCents: shipping,
       totalCents: total,
       paymentMethod: input.method,
-    });
-
-    const provider = getPaymentProvider();
-    if (input.method === "pix") {
-      const pix = await provider.createPix(order);
-      await attachPayment(order.id, { paymentId: pix.paymentId, pix });
-      return NextResponse.json({ orderId: order.id, redirect: `/pedido/${order.id}` });
-    }
-    const card = await provider.createCardCheckout(order);
-    await attachPayment(order.id, { paymentId: card.paymentId, checkoutUrl: card.checkoutUrl });
-    return NextResponse.json({ orderId: order.id, redirect: card.checkoutUrl });
+    }, key.data, digest, input.coupon);
+    return await paymentFor(order);
   } catch (err) {
-    console.error("[checkout]", err);
+    if (err instanceof CheckoutConflict) return NextResponse.json({ error: err.message }, { status: 409 });
+    console.error("[checkout] falha ao iniciar pagamento");
     return NextResponse.json(
       { error: `Não foi possível processar o pagamento agora. Tente novamente ou fale com ${store.supportEmail}.` },
       { status: 502 },
     );
   }
+}
+
+async function paymentFor(order: import("@/lib/orders/types").Order) {
+  const redirect = `/pedido/${order.id}`;
+  if (order.status === "paid" || order.pix || order.checkoutUrl) {
+    return NextResponse.json({ orderId: order.id, redirect: order.status === "pending" ? order.checkoutUrl ?? redirect : redirect });
+  }
+  if (order.status !== "pending") return NextResponse.json({ error: "Esta tentativa foi encerrada. Abra o pedido para consultar a situação.", redirect }, { status: 409 });
+  if (!(await claimCheckoutPayment(order.id))) {
+    const fresh = await getOrder(order.id);
+    if (fresh && (fresh.paymentId || fresh.status !== "pending")) return NextResponse.json({ orderId: order.id, redirect: fresh.checkoutUrl ?? redirect });
+    return NextResponse.json({ error: "Pagamento em preparação. Aguarde e tente novamente." }, { status: 409 });
+  }
+  const provider = getPaymentProvider();
+  if (order.paymentMethod === "pix") {
+    const pix = await provider.createPix(order);
+    await attachPayment(order.id, { paymentId: pix.paymentId, pix });
+    return NextResponse.json({ orderId: order.id, redirect });
+  }
+  const card = await provider.createCardCheckout(order);
+  await attachPayment(order.id, { paymentId: card.paymentId, checkoutUrl: card.checkoutUrl });
+  return NextResponse.json({ orderId: order.id, redirect: card.checkoutUrl });
 }
