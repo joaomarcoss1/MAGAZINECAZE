@@ -17,4 +17,4 @@ Aplique também a migração `0018_free_shipping_rules.sql`. No painel, abra **F
 
 Quando pelo menos uma regra se aplica, a opção mais barata exibida pelo Melhor Envio fica grátis. Os demais serviços conservam seus preços. O valor original fica no registro do serviço para a operação de envio. As regras são consultadas após a cotação, inclusive quando a resposta da transportadora está em cache, e entram em vigor na próxima consulta. O checkout pede uma nova seleção se o valor selecionado mudar. O modo de frete fixo mantém a política de R$ 199.
 
-A emissão de etiquetas e a atualização automática de rastreio ficam para as etapas seguintes.
+[Emissão de etiquetas pelo painel](FASE-3D-ETIQUETAS.md)

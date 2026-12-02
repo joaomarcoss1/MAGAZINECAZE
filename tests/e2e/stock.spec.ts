@@ -90,6 +90,13 @@ test("kit reserva os componentes e envio gera notificações só com consentimen
     const paid = await request.post(`/api/pedidos/${orderId}/simular`);
     expect((await paid.json()).ok).toBe(true);
     expect((await db.rpc("advance_order_fulfillment", { p_order: orderId, p_status: "separating" })).data).toBe(true);
+    const claim = () => db.rpc("reserve_shipping_label", { p_order: orderId, p_sandbox: true });
+    expect((await claim()).data).toBe(false);
+    const quote = await db.from("orders").update({ shipping_service: { id: "1", name: "PAC", carrier: "Correios" } }).eq("id", orderId);
+    expect(quote.error).toBeNull();
+    const claims = await Promise.all([claim(), claim()]);
+    expect(claims.map((result) => result.error)).toEqual([null, null]);
+    expect(claims.filter((result) => result.data)).toHaveLength(1);
     const shipped = await db.rpc("mark_order_shipped", { p_order: orderId, p_tracking: "TESTE123BR" });
     expect(shipped.data).toBe(true);
     expect((await db.rpc("advance_order_fulfillment", { p_order: orderId, p_status: "delivered" })).data).toBe(true);
