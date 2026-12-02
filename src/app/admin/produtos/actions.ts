@@ -120,6 +120,9 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
     const { rating: _r, reviews_count: _rc, sold_count: _s, ...updatable } = row;
     void _r; void _rc; void _s;
     const { error } = await db.from("products").update(updatable).eq("id", f.id);
+    if (error?.code === "23503" && error.message.includes("product_suppliers_physical_product")) {
+      return { error: "Retire o vínculo com o fornecedor antes de mudar o tipo do produto." };
+    }
     if (error) return { error: error.message };
     id = f.id;
   } else {

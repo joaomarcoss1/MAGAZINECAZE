@@ -6,6 +6,7 @@ import { installments, pixPrice } from "../src/lib/format";
 import { shippingFor } from "../src/lib/shipping";
 import { buildBrCode } from "../src/lib/payments/brcode";
 import { verifyMercadoPagoSignature } from "../src/lib/payments/mercadopago";
+import { productSupplierSchema, supplierSchema } from "../src/lib/suppliers";
 
 test("CPF confere os dígitos verificadores", () => {
   assert.equal(isValidCPF("529.982.247-25"), true);
@@ -48,4 +49,14 @@ test("Mercado Pago verifica assinatura e rejeita dados divergentes", () => {
     if (deployment === undefined) delete process.env.VERCEL_ENV;
     else process.env.VERCEL_ENV = deployment;
   }
+});
+
+test("valida o canal do fornecedor e converte as condições comerciais", () => {
+  assert.equal(supplierSchema.safeParse({ name: "Fornecedor", dispatch_channel: "email", order_email: "" }).success, false);
+  assert.equal(supplierSchema.parse({ name: "Fornecedor", dispatch_channel: "spreadsheet", order_email: "" }).order_email, null);
+  const terms = { supplier_id: "905bc3c6-4ddc-4a88-adc6-060761418a5f", supplier_sku: " ABC-10 ", unit_cost_cents: "28,75", dispatch_days: "3", target_margin_bps: "25,50" };
+  assert.deepEqual(productSupplierSchema.parse(terms), {
+    supplier_id: terms.supplier_id, supplier_sku: "ABC-10", unit_cost_cents: 2875, dispatch_days: 3, target_margin_bps: 2550,
+  });
+  assert.equal(productSupplierSchema.safeParse({ ...terms, target_margin_bps: "100,01" }).success, false);
 });

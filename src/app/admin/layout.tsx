@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LayoutDashboard, Package, ShoppingBag, Store, Truck } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Store, Truck, Warehouse } from "lucide-react";
 import { canAccessAdmin } from "@/lib/auth";
 import { isDemoMode } from "@/lib/config";
 
@@ -13,6 +13,7 @@ const nav = [
   { href: "/admin/pedidos", label: "Pedidos", icon: ShoppingBag },
   { href: "/admin/produtos", label: "Produtos", icon: Package },
   { href: "/admin/frete", label: "Frete grátis", icon: Truck },
+  { href: "/admin/fornecedores", label: "Fornecedores", icon: Warehouse },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
