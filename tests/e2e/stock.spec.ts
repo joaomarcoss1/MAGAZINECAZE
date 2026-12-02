@@ -23,6 +23,13 @@ test("50 pedidos disputam uma unidade, e a repetição não reserva outra", asyn
     },
   });
   try {
+    const items = [{ id: productId, quantity: 1 }];
+    const invalid = await request.post("/api/frete", { data: { cep: "60160", items } });
+    expect(invalid.status()).toBe(422);
+    const freight = await request.post("/api/frete", { data: { cep: "60160100", items } });
+    expect(freight.ok()).toBe(true);
+    expect(await freight.json()).toEqual([{ id: "fixo", name: "Entrega padrão", carrier: "Magazine Cazé", priceCents: 1990, days: null }]);
+
     const responses = await Promise.all(keys.map((key) => makeOrder(key)));
     expect(responses.filter((response) => response.ok())).toHaveLength(1);
     expect(responses.filter((response) => response.status() === 409)).toHaveLength(49);

@@ -115,6 +115,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </ol>
         </section>
       )}
+      {order.shippingService && <p className="mt-6 text-center text-sm">Entrega: {order.shippingService.carrier} · {order.shippingService.name}</p>}
       {order.trackingCode && <p className="mt-6 text-center text-sm">Pedido enviado. Rastreio: <strong>{order.trackingCode}</strong></p>}
       <p className="mt-6 text-center text-sm text-ink-500">
         Acompanhe seus pedidos e acesse seus produtos em{" "}

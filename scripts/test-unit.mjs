@@ -5,10 +5,11 @@ import { join } from "node:path";
 import { build } from "esbuild";
 
 const directory = mkdtempSync(join(tmpdir(), "magazine-caze-tests-"));
-const bundledTests = ["business", "security", "sitemap"].map((name) => join(directory, name + ".test.js"));
+const testNames = ["business", "freight", "security", "sitemap"];
+const bundledTests = testNames.map((name) => join(directory, name + ".test.js"));
 try {
   await build({
-    entryPoints: ["tests/business.test.ts", "tests/security.test.ts", "tests/sitemap.test.ts"],
+    entryPoints: testNames.map((name) => `tests/${name}.test.ts`),
     outdir: directory,
     bundle: true,
     platform: "node",

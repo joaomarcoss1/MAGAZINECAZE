@@ -17,7 +17,10 @@ export async function Header() {
           <span className="text-caja-300">☀</span>
           <span>
             <strong className="text-white">{store.pixDiscountPercent}% OFF no Pix</strong> · Parcele em até{" "}
-            Até {store.maxInstallments}x no cartão · Frete grátis acima de {formatBRL(store.freeShippingFromCents)}
+            {store.maxInstallments}x no cartão
+            {process.env.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio"
+              ? " · Consulte o frete por CEP"
+              : " · Frete grátis acima de " + formatBRL(store.freeShippingFromCents)}
           </span>
         </div>
       </div>

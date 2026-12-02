@@ -30,6 +30,7 @@ type OrderRow = {
   subtotal_cents: number;
   discount_cents: number;
   shipping_cents: number;
+  shipping_service?: Order["shippingService"];
   total_cents: number;
   payment_method: Order["paymentMethod"];
   payment_id: string | null;
@@ -73,6 +74,7 @@ function rowToOrder(r: OrderRow): Order {
     subtotalCents: r.subtotal_cents,
     discountCents: r.discount_cents,
     shippingCents: r.shipping_cents,
+    shippingService: r.shipping_service,
     totalCents: r.total_cents,
     paymentMethod: r.payment_method,
     paymentId: r.payment_id,
@@ -123,7 +125,7 @@ export async function createOrder(
     p_order: {
       number: newOrderNumber(), user_id: data.userId, customer: data.customer,
       shipping_address: data.shippingAddress, subtotal_cents: data.subtotalCents,
-      discount_cents: data.discountCents, shipping_cents: data.shippingCents,
+      discount_cents: data.discountCents, shipping_cents: data.shippingCents, shipping_service: data.shippingService,
       total_cents: data.totalCents, payment_method: data.paymentMethod,
     },
     p_items: data.items.map((i) => ({

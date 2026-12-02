@@ -12,6 +12,8 @@ const toCents = (v: string) => Math.round(Number(v.replace(/\./g, "").replace(",
 
 const dateField = z.string().refine((value) => value === "" || (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) && z.iso.datetime({ local: true, precision: -1 }).safeParse(value).success));
 
+const packageField = z.string().regex(/^(?:[1-9]\d{0,5})?$/).optional();
+
 const schema = z.object({
   id: z.string().optional(),
   title: z.string().trim().min(3),
@@ -28,6 +30,10 @@ const schema = z.object({
   highlights: z.string().optional(),
   specs: z.string().optional(),
   stock: z.string().optional(),
+  weightGrams: packageField,
+  widthMm: packageField,
+  heightMm: packageField,
+  lengthMm: packageField,
   deliveryPath: z.string().optional(),
   featured: z.string().optional(),
   status: z.enum(["draft", "active", "archived"]),
@@ -90,6 +96,10 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
     active: f.status === "active",
     deliveryPath: f.deliveryPath || null,
   }),
+    weight_grams: f.type === "fisico" && f.weightGrams ? Number(f.weightGrams) : null,
+    width_mm: f.type === "fisico" && f.widthMm ? Number(f.widthMm) : null,
+    height_mm: f.type === "fisico" && f.heightMm ? Number(f.heightMm) : null,
+    length_mm: f.type === "fisico" && f.lengthMm ? Number(f.lengthMm) : null,
     status: f.status,
     publish_at: f.publishAt ? f.publishAt + "Z" : null,
     promo_price_cents: promo,

@@ -59,6 +59,15 @@ export function ProductForm({ product, categories, readOnly }: { product: Produc
         <L label="Preço “de” (opcional)"><input name="compareAt" inputMode="decimal" defaultValue={money(product?.compareAtCents)} placeholder="197,00" className={inputClass} /></L>
         <L label="Selo (opcional)"><input name="badge" defaultValue={product?.badge ?? ""} placeholder="Mais vendido, Oferta, Novo..." className={inputClass} /></L>
         <L label="Estoque (só físicos)"><input name="stock" type="number" min={0} defaultValue={product?.stock ?? ""} className={inputClass} /></L>
+        {preview.type === "fisico" && (
+          <fieldset className="grid gap-4 rounded-lg border border-gray-200 p-3 sm:grid-cols-2">
+            <legend className="px-1 text-sm font-medium">Embalagem para frete</legend>
+            <L label="Peso (g)"><input name="weightGrams" type="number" min={1} max={999999} defaultValue={product?.weightGrams ?? ""} className={inputClass} /></L>
+            <L label="Largura (mm)"><input name="widthMm" type="number" min={1} max={999999} defaultValue={product?.widthMm ?? ""} className={inputClass} /></L>
+            <L label="Altura (mm)"><input name="heightMm" type="number" min={1} max={999999} defaultValue={product?.heightMm ?? ""} className={inputClass} /></L>
+            <L label="Comprimento (mm)"><input name="lengthMm" type="number" min={1} max={999999} defaultValue={product?.lengthMm ?? ""} className={inputClass} /></L>
+          </fieldset>
+        )}
         <L label="Tema da capa">
           <select name="coverTheme" defaultValue={preview.coverTheme} className={inputClass} onChange={(e) => setPreview({ ...preview, coverTheme: e.target.value as CoverTheme })}>
             {themes.map((t) => <option key={t} value={t}>{t}</option>)}
