@@ -9,6 +9,7 @@ import { attachPayment, CheckoutConflict, claimCheckoutPayment, createOrder, fin
 import type { OrderItem } from "@/lib/orders/types";
 import { cardCookie, signCardSession } from "@/lib/payments/card-session";
 import { isPaymentSimulated, getPaymentProvider } from "@/lib/payments";
+import { FreightError, getFreightQuotes, usesCarrierQuotes, type FreightQuote } from "@/lib/shipping/quotes";
 import { shippingFor } from "@/lib/shipping";
 import { checkoutSchema } from "@/lib/validators";
 
@@ -76,7 +77,18 @@ export async function POST(req: Request) {
     }
 
     const subtotal = items.reduce((n, i) => n + i.unitPriceCents * i.quantity, 0);
-    const shipping = hasPhysical ? shippingFor(subtotal) : 0;
+    let shipping = hasPhysical ? shippingFor(subtotal) : 0;
+    let shippingService: FreightQuote | undefined;
+    if (hasPhysical && usesCarrierQuotes()) {
+      if (!input.freight) throw new CheckoutConflict("Selecione uma opção de frete.");
+      const quotes = await getFreightQuotes(input.address!.cep, items.filter((item) => item.type === "fisico"), subtotal);
+      const selected = quotes.find((quote) => quote.id === input.freight?.id);
+      if (!selected || selected.priceCents !== input.freight.priceCents) {
+        throw new CheckoutConflict("O frete mudou. Faça uma nova cotação.");
+      }
+      shipping = selected.priceCents;
+      shippingService = selected;
+    }
     const discount = input.method === "pix" ? subtotal - pixPrice(subtotal) : 0;
     const total = subtotal - discount + shipping;
     const order = await createOrder({
@@ -87,11 +99,13 @@ export async function POST(req: Request) {
       subtotalCents: subtotal,
       discountCents: discount,
       shippingCents: shipping,
+      shippingService,
       totalCents: total,
       paymentMethod: input.method,
     }, key.data, digest, input.coupon);
     return await paymentFor(order, input.cardBrick);
   } catch (err) {
+    if (err instanceof FreightError) return NextResponse.json({ error: "Não foi possível confirmar o frete. " + err.message }, { status: 409 });
     if (err instanceof CheckoutConflict) return NextResponse.json({ error: err.message }, { status: 409 });
     console.error("[checkout] falha ao iniciar pagamento");
     return NextResponse.json(

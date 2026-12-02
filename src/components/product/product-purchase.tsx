@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AddToCartButton } from "./add-to-cart-button";
+import { FreightPreview } from "@/components/checkout/freight-options";
 import { Price } from "@/components/ui/price";
 import type { Product, ProductVariant } from "@/lib/catalog/types";
 
@@ -24,6 +25,7 @@ export function ProductPurchase({ product, variants }: { product: Product; varia
         </label>
         {variant && <Price priceCents={variant.price_cents} />}
       </>}
+      {available && product.type === "fisico" && process.env.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio" && <FreightPreview items={[{ id: product.id, variantId: variant?.id, quantity: 1 }]} />}
       {available ? <>
         <AddToCartButton product={chosen} buyNow size="lg" className="w-full" />
         <AddToCartButton product={chosen} size="lg" className="w-full" />

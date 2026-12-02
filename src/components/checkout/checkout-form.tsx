@@ -6,6 +6,7 @@ import { CreditCard, Loader2, Lock, MapPin, QrCode, UserRound } from "lucide-rea
 import { cartLineKey, cartHasPhysical, cartSavings, cartSubtotal, useCart } from "@/store/cart";
 import { store } from "@/lib/config";
 import { cn, formatBRL, installments, pixPrice } from "@/lib/format";
+import { FreightOptions, type SelectedFreight } from "./freight-options";
 import { shippingFor } from "@/lib/shipping";
 import { Field } from "@/components/ui/input";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -39,6 +40,8 @@ export function CheckoutForm() {
   const [captchaToken, setCaptchaToken] = useState<string>();
   const [cardBrick, setCardBrick] = useState(false);
   const [whatsappConsent, setWhatsappConsent] = useState(false);
+  const [freight, setFreight] = useState<{ key: string; option: SelectedFreight }>();
+  const [quoteAttempt, setQuoteAttempt] = useState(0);
   const [coupon, setCoupon] = useState("");
   const request = useRef<{ payload: string; key: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -80,7 +83,11 @@ export function CheckoutForm() {
 
   const physical = cartHasPhysical(items);
   const subtotal = cartSubtotal(items);
-  const shipping = physical ? shippingFor(subtotal) : 0;
+  const carrier = physical && process.env.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio";
+  const lines = items.map(({ id, variantId, quantity }) => ({ id, variantId, quantity }));
+  const freightKey = JSON.stringify([a.cep, lines, quoteAttempt]);
+  const selected = freight?.key === freightKey ? freight.option : undefined;
+  const shipping = carrier ? selected?.priceCents ?? 0 : physical ? shippingFor(subtotal) : 0;
   const total = (method === "pix" ? pixPrice(subtotal) : subtotal) + shipping;
   const [local, domain] = c.email.toLowerCase().trim().split("@");
   const corrected = new Map([["gmal.com", "gmail.com"], ["gmial.com", "gmail.com"], ["hotmal.com", "hotmail.com"], ["outlok.com", "outlook.com"]]).get(domain);
@@ -106,7 +113,7 @@ export function CheckoutForm() {
     setErrors({});
     try {
       const payload = { items: items.map((i) => ({ id: i.id, variantId: i.variantId, quantity: i.quantity })),
-        customer: { ...c, whatsappConsent }, address: physical ? a : undefined, method, cardBrick: method === "card" && cardBrick ? true : undefined, coupon: coupon.trim() || undefined };
+        customer: { ...c, whatsappConsent }, freight: carrier && selected ? { id: selected.id, priceCents: selected.priceCents } : undefined, address: physical ? a : undefined, method, cardBrick: method === "card" && cardBrick ? true : undefined, coupon: coupon.trim() || undefined };
       const snapshot = JSON.stringify(payload);
       if (request.current?.payload !== snapshot) request.current = { payload: snapshot, key: crypto.randomUUID() };
       const res = await fetch("/api/checkout", {
@@ -116,6 +123,7 @@ export function CheckoutForm() {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (carrier && res.status === 409 && /frete/i.test(data.error ?? "")) setQuoteAttempt((old) => old + 1);
         setError(data.error ?? "Não foi possível finalizar.");
         if (data.fields) {
           const flat: Errors = {};
@@ -202,7 +210,7 @@ export function CheckoutForm() {
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-40 lg:self-start">
-        <OrderSummary subtotal={subtotal} savings={cartSavings(items)} shipping={physical ? shipping : null}>
+        <OrderSummary subtotal={subtotal} savings={cartSavings(items)} shipping={physical && (!carrier || selected) ? shipping : null}>
           <ul className="mb-5 space-y-3 border-b border-areia-200 pb-5">
             {items.map((i) => (
               <li key={cartLineKey(i)} className="flex items-center gap-3 text-sm">
@@ -223,9 +231,11 @@ export function CheckoutForm() {
             <input type="checkbox" checked={whatsappConsent} onChange={(event) => setWhatsappConsent(event.target.checked)} />
             Receber lembrete do Pix e atualizações de envio deste pedido por WhatsApp.
           </label>}
+          {carrier && <FreightOptions key={freightKey} items={lines} cep={a.cep}
+            onSelect={(option) => setFreight({ key: freightKey, option })} />}
           <Field label="Cupom (opcional)" value={coupon} maxLength={40} onChange={(event) => setCoupon(event.target.value)} hint="O valor final com cupom aparece no pedido ou na tela de pagamento." />
           <Turnstile action="checkout" onToken={setCaptchaToken} attempt={attempt} />
-          <Button type="submit" variant={method === "pix" ? "pix" : "buy"} size="lg" className="w-full" disabled={loading || (challengeEnabled && !captchaToken)}>
+          <Button type="submit" variant={method === "pix" ? "pix" : "buy"} size="lg" className="w-full" disabled={loading || (carrier && !selected) || (challengeEnabled && !captchaToken)}>
             {loading ? <Loader2 className="size-5 animate-spin" /> : <Lock className="size-4" />}
             {coupon.trim() ? "Continuar com cupom" : method === "pix" ? `Pagar ${formatBRL(total)} com Pix` : `Pagar ${formatBRL(total)} no cartão`}
           </Button>

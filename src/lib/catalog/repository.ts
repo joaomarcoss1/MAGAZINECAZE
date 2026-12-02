@@ -33,6 +33,10 @@ type ProductRow = {
   highlights: string[];
   specs: Record<string, string>;
   stock: number | null;
+  weight_grams?: number | null;
+  width_mm?: number | null;
+  height_mm?: number | null;
+  length_mm?: number | null;
   featured: boolean;
   active: boolean;
   delivery_path: string | null;
@@ -68,6 +72,10 @@ export function rowToProduct(r: ProductRow): Product {
     highlights: r.highlights ?? [],
     specs: r.specs ?? {},
     stock: r.stock,
+    weightGrams: r.weight_grams,
+    widthMm: r.width_mm,
+    heightMm: r.height_mm,
+    lengthMm: r.length_mm,
     featured: r.featured,
     active: r.active,
     deliveryPath: r.delivery_path,

@@ -103,3 +103,5 @@ Consulte [a verificação das Fases 1 e 2](docs/FASES-1-E-2.md) para homologar c
 Veja [o fechamento técnico das Fases 0 a 2](docs/FECHAMENTO-FASES-0-A-2.md) para homologar pagamento, kits, envio e notificações.
 
 Veja [a operação inicial de entregas](docs/FASE-3A-LOGISTICA.md) para cadastrar variações e acompanhar pedidos físicos.
+
+[Configuração e homologação da cotação de frete](docs/FASE-3B-FRETE.md)

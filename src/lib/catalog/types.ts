@@ -32,6 +32,10 @@ export interface Product {
   specs: Record<string, string>;
   /** Para físicos: estoque. Digitais: null (ilimitado). */
   stock: number | null;
+  weightGrams?: number | null;
+  widthMm?: number | null;
+  heightMm?: number | null;
+  lengthMm?: number | null;
   featured: boolean;
   active: boolean;
   /** Entrega digital: caminho no Storage (ebook/sistema) ou URL da área do aluno (curso). */

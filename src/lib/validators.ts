@@ -45,6 +45,7 @@ export const checkoutSchema = z.object({
   customer: customerSchema,
   address: addressSchema.optional(),
   cardBrick: z.boolean().optional(),
+  freight: z.object({ id: z.string().regex(/^\d{1,10}$/), priceCents: z.number().int().min(0).max(1000000000) }).optional(),
   coupon: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,40}$/).optional(),
   captchaToken: z.string().min(1).max(2048).optional(),
   method: z.enum(["pix", "card"]),

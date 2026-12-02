@@ -61,5 +61,14 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
       invalid.push("MERCADOPAGO_ACCESS_TOKEN", "MERCADOPAGO_WEBHOOK_SECRET");
     }
   }
+  if (values.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio") {
+    const carrier = z.object({
+      MELHOR_ENVIO_TOKEN: key,
+      MELHOR_ENVIO_USER_AGENT: key,
+      MELHOR_ENVIO_ORIGIN_CEP: z.string().regex(/^\d{8}$/),
+      MELHOR_ENVIO_SANDBOX: z.enum(["0", "1"]).optional(),
+    }).safeParse(values);
+    if (!carrier.success) invalid.push(...carrier.error.issues.map(({ path }) => path.join(".")));
+  }
   if (invalid.length) throw new Error(`Configuração inválida: ${invalid.join(", ")}`);
 }

@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 import { isProduction } from "../env";
 
-const limits = { checkout: 20, "checkout-cpf": 6, "checkout-card": 4, pedidos: 120, download: 30, login: 15, cadastro: 8 };
+const limits = { freight: 20, checkout: 20, "checkout-cpf": 6, "checkout-card": 4, pedidos: 120, download: 30, login: 15, cadastro: 8 };
 type Scope = keyof typeof limits;
 const windowSeconds = 60;
 const increment = "local n = redis.call('INCR', KEYS[1]); if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end; return {n, redis.call('TTL', KEYS[1])}";

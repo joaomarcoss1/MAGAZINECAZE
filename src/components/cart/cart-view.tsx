@@ -4,6 +4,7 @@ import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { cartLineKey, cartHasPhysical, cartSavings, cartSubtotal, useCart } from "@/store/cart";
 import { productTypeLabel } from "@/lib/catalog/types";
 import { formatBRL } from "@/lib/format";
+import { FreightPreview } from "@/components/checkout/freight-options";
 import { shippingFor } from "@/lib/shipping";
 import { ProductCover } from "@/components/product/product-cover";
 import { ButtonLink } from "@/components/ui/button";
@@ -71,10 +72,11 @@ export function CartView() {
         ))}
       </ul>
       <aside className="lg:sticky lg:top-40 lg:self-start">
-        <OrderSummary
+        {cartHasPhysical(items) && process.env.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio" && <FreightPreview items={items.map(({ id, variantId, quantity }) => ({ id, variantId, quantity }))} />}
+      <OrderSummary
           subtotal={subtotal}
           savings={cartSavings(items)}
-          shipping={cartHasPhysical(items) ? shippingFor(subtotal) : null}
+          shipping={cartHasPhysical(items) && process.env.NEXT_PUBLIC_FREIGHT_MODE !== "melhor-envio" ? shippingFor(subtotal) : null}
         >
           <ButtonLink href="/checkout" variant="buy" size="lg" className="w-full">
             Finalizar compra
