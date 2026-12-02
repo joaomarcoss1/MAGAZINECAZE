@@ -14,7 +14,10 @@ export default async function AdminOrders() {
   return (
     <div>
       <h1 className="mb-3 text-3xl font-extrabold">Pedidos</h1>
-      {admin && <Link href="/admin/repasses" className="mb-4 inline-block text-sm font-semibold underline">Repasses de dropshipping</Link>}
+      {admin && <nav aria-label="Atendimento de pedidos" className="mb-4 flex flex-wrap gap-4 text-sm font-semibold underline">
+        <Link href="/admin/repasses">Repasses de dropshipping</Link>
+        <Link href="/admin/devolucoes">Trocas e devoluções</Link>
+      </nav>}
       <div className="overflow-x-auto rounded-2xl border border-areia-200 bg-white">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-areia-100 text-left text-xs uppercase tracking-wide text-ink-500">
