@@ -6,7 +6,9 @@ import { getCurrentUser } from "@/lib/auth";
 import { freeShippingRule } from "@/lib/shipping/free-shipping";
 import { createAdminClient } from "@/lib/supabase/server";
 
-export async function saveFreeShippingRule(_state: { message?: string; saved?: boolean }, form: FormData) {
+type RuleState = { message?: string; saved?: boolean };
+
+export async function saveFreeShippingRule(_state: RuleState, form: FormData): Promise<RuleState> {
   if ((await getCurrentUser())?.role !== "admin") return { message: "Acesso negado." };
   const rule = freeShippingRule.safeParse(Object.fromEntries(form));
   const id = z.uuid().nullable().safeParse(form.get("id"));
