@@ -43,7 +43,7 @@ export function FreightOptions({ items, cep, onSelect }: { items: Line[]; cep: s
         {quotes.map((quote) => <label key={quote.id} className="flex items-center gap-2">
           {onSelect && <input type="radio" name="freight" value={quote.id} checked={selected === quote.id}
             onChange={() => { setSelected(quote.id); onSelect(quote); }} />}
-          <span>{quote.carrier} · {quote.name} · {formatBRL(quote.priceCents)}
+          <span>{quote.carrier} · {quote.name} · {quote.priceCents === 0 ? "Grátis" : formatBRL(quote.priceCents)}
             {quote.days !== null && " · " + (quote.days === 1 ? "1 dia útil" : quote.days + " dias úteis")}</span>
         </label>)}
       </fieldset>}
