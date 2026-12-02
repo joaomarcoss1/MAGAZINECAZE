@@ -252,5 +252,5 @@ export async function getOrderEvents(id: string) {
   const { data, error } = await db.from("order_events").select("id,status,occurred_at")
     .eq("order_id", id).order("occurred_at").order("id");
   if (error) throw new Error("Não foi possível carregar o histórico do pedido.");
-  return data as { id: number; status: import("./types").FulfillmentStatus; occurred_at: string }[];
+  return data as { id: number; status: import("./types").OrderEventStatus; occurred_at: string }[];
 }

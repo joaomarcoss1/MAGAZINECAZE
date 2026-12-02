@@ -16,6 +16,6 @@ A integração cobre envios comerciais com NF-e já emitida. Serviços que exige
 
 Se a inclusão no carrinho ficar sem confirmação, procure o envio no provedor pela identificação do pedido. O painel permite vincular o identificador retornado se a etiqueta estiver marcada com o mesmo pedido. Se o provedor confirmar que não criou a etiqueta, a reserva pode ser liberada no painel para uma nova tentativa. Pedidos antigos sem origem e ambiente gravados pressupõem que a configuração da cotação original foi mantida.
 
-O webhook de rastreamento e as notificações das mudanças automáticas ficam para a etapa seguinte.
+[Rastreamento e notificações automáticas](FASE-3E-RASTREIO.md)
 
 [Documentação de compra de fretes](https://docs.melhorenvio.com.br/docs/compra-de-fretes) · [Geração e impressão](https://docs.melhorenvio.com.br/docs/geracao-e-impressao-de-etiquetas-de-envio)

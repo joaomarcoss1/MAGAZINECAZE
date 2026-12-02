@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { getOrder } from "@/lib/orders/store";
+import { trackingLabels } from "@/lib/orders/types";
 import { store } from "@/lib/config";
 import { renderOrderEmail } from "@/lib/notifications/order-email";
 import { sendOrderWhatsApp, whatsappSettings } from "@/lib/notifications/whatsapp";
@@ -27,28 +28,31 @@ export async function GET(request: Request) {
       if (!order) continue;
       const paid = order.status === "paid";
       const pending = order.status === "pending";
-      const shipped = paid && Boolean(order.trackingCode);
+      const canSendTracking = paid && Boolean(order.trackingCode);
       const orderUrl = new URL(`/pedido/${order.id}`, store.url).href;
       if (whatsapp.success && job.event.startsWith("whatsapp_") && order.customer.whatsappConsent) {
         const pixDue = pending && order.pix && Date.parse(order.pix.expiresAt) > Date.now();
-        if (job.event === "whatsapp_pix" ? pixDue : shipped) {
+        if (job.event === "whatsapp_pix" ? pixDue : canSendTracking) {
           const sent = await sendOrderWhatsApp(whatsapp.data, job.event, order.customer.phone, [
             order.number, job.event === "whatsapp_shipped" ? order.trackingCode! : orderUrl,
           ]);
           if (!sent) throw new Error("WhatsApp indisponível.");
         }
       }
-      const eligible = job.event === "created" ? pending : job.event === "paid" ? paid :
-        job.event === "shipped" ? shipped : job.event === "refunded" && order.status === "refunded";
+      const trackingLabel = Object.hasOwn(trackingLabels, job.event)
+        ? trackingLabels[job.event as keyof typeof trackingLabels] : undefined;
+      const eligible = job.event === "created" ? pending : job.event === "paid" || trackingLabel ? paid :
+        job.event === "refunded" && order.status === "refunded";
       if (eligible) {
-        const label = job.event === "paid" ? "Pagamento aprovado" : job.event === "refunded" ? "Reembolso confirmado" : job.event === "shipped" ? "Pedido enviado" : "Pedido recebido";
+        const label = trackingLabel ?? (job.event === "paid" ? "Pagamento aprovado" : job.event === "refunded" ? "Reembolso confirmado" : "Pedido recebido");
         const lines = [`${label} — ${order.number}`, `Acompanhe o pedido: ${orderUrl}`];
         if (job.event === "created" && order.pix) lines.push(`Pix copia e cola: ${order.pix.qrCode}`);
         if (job.event === "paid") lines.push(`Produtos digitais: ${new URL("/conta", store.url).href}`);
-        if (job.event === "shipped") lines.push("Código de rastreio: " + order.trackingCode);
+        const tracking = trackingLabel ? order.trackingCode ?? undefined : undefined;
+        if (tracking) lines.push("Código de rastreio: " + tracking);
         const html = await renderOrderEmail({ title: label, order: order.number, url: orderUrl,
           accountUrl: job.event === "paid" ? new URL("/conta", store.url).href : undefined,
-          tracking: job.event === "shipped" ? order.trackingCode ?? undefined : undefined,
+          tracking,
           pix: job.event === "created" ? order.pix?.qrCode : undefined });
         const sent = await fetch("https://api.resend.com/emails", {
           method: "POST",

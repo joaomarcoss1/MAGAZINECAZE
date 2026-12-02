@@ -4,7 +4,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { CheckCircle2, Clock, Download, PlayCircle, Truck, XCircle } from "lucide-react";
 import { getOrder, getOrderEvents } from "@/lib/orders/store";
-import { fulfillmentLabels, orderStatusLabel } from "@/lib/orders/types";
+import { fulfillmentLabels, orderEventLabels, orderStatusLabel } from "@/lib/orders/types";
 import { isPaymentSimulated } from "@/lib/payments";
 import { isDemoMode } from "@/lib/config";
 import { getCurrentUser } from "@/lib/auth";
@@ -111,12 +111,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <section className="mt-6 rounded-xl border border-areia-200 p-5">
           <h2 className="font-bold">Histórico da entrega</h2>
           <ol className="mt-2 space-y-2 text-sm">
-            {events.map((event) => <li key={event.id}>{fulfillmentLabels[event.status]} · <time dateTime={event.occurred_at}>{formatDate(event.occurred_at)}</time></li>)}
+            {events.map((event) => <li key={event.id}>{orderEventLabels[event.status]} · <time dateTime={event.occurred_at}>{formatDate(event.occurred_at)}</time></li>)}
           </ol>
         </section>
       )}
       {order.shippingService && <p className="mt-6 text-center text-sm">Entrega: {order.shippingService.carrier} · {order.shippingService.name}</p>}
-      {order.trackingCode && <p className="mt-6 text-center text-sm">Pedido enviado. Rastreio: <strong>{order.trackingCode}</strong></p>}
+      {order.trackingCode && <p className="mt-6 text-center text-sm">Código de rastreio <strong>{order.trackingCode}</strong></p>}
       <p className="mt-6 text-center text-sm text-ink-500">
         Acompanhe seus pedidos e acesse seus produtos em{" "}
         <Link href="/conta" className="font-semibold text-brand-600 hover:underline">Minha conta</Link>.

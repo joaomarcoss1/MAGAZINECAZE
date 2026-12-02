@@ -24,6 +24,17 @@ export interface PixData {
 export const fulfillmentLabels = { paid: "Pago", separating: "Em separação", shipped: "Enviado", delivered: "Entregue", returned: "Devolvido" } as const;
 export type FulfillmentStatus = keyof typeof fulfillmentLabels;
 
+export const trackingLabels = {
+  shipped: "Pedido enviado",
+  delivered: "Pedido entregue",
+  undelivered: "Entrega não concluída",
+  paused: "Entrega requer atenção",
+  suspended: "Entrega suspensa",
+  shipment_cancelled: "Envio cancelado",
+} as const;
+export const orderEventLabels = { ...fulfillmentLabels, ...trackingLabels };
+export type OrderEventStatus = keyof typeof orderEventLabels;
+
 export interface Order {
   id: string;
   number: string;

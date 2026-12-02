@@ -104,7 +104,7 @@ test("kit reserva os componentes e envio gera notificações só com consentimen
     const events = await db.from("order_events").select("status").eq("order_id", orderId).order("id");
     expect(events.data?.map((event) => event.status)).toEqual(["paid", "separating", "shipped", "delivered", "returned"]);
     const queued = await db.from("order_notifications").select("event").eq("order_id", orderId);
-    expect(queued.data?.map((row) => row.event).sort()).toEqual(["created", "paid", "shipped", "whatsapp_pix", "whatsapp_shipped"]);
+    expect(queued.data?.map((row) => row.event).sort()).toEqual(["created", "delivered", "paid", "shipped", "whatsapp_pix", "whatsapp_shipped"]);
   } finally {
     await db.from("orders").delete().eq("checkout_key", key);
     await db.from("catalog_kit_components").delete().eq("kit_id", kit);

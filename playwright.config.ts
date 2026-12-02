@@ -26,6 +26,8 @@ export default defineConfig({
       UPSTASH_REDIS_REST_TOKEN: "",
       MERCADOPAGO_ACCESS_TOKEN: "",
       MERCADOPAGO_WEBHOOK_SECRET: "",
+      MELHOR_ENVIO_WEBHOOK_SECRET: "melhor-envio-webhook-e2e",
+      MELHOR_ENVIO_SANDBOX: "1",
     },
   },
 });
