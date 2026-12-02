@@ -6,6 +6,7 @@ import { listOrders } from "@/lib/orders/store";
 import { fulfillmentLabels, orderStatusLabel } from "@/lib/orders/types";
 import { formatBRL, formatDate } from "@/lib/format";
 import Link from "next/link";
+import { labelsEnabled } from "@/lib/shipping/label-provider";
 
 export default async function AdminOrders() {
   const admin = (await getCurrentUser())?.role === "admin";
@@ -45,6 +46,10 @@ export default async function AdminOrders() {
                       <input type="hidden" name="status" value={o.fulfillmentStatus === "paid" ? "separating" : o.fulfillmentStatus === "shipped" ? "delivered" : "returned"} />
                       <button type="submit" className="underline">{o.fulfillmentStatus === "paid" ? "Iniciar separação" : o.fulfillmentStatus === "shipped" ? "Confirmar entrega" : "Registrar devolução recebida"}</button>
                     </form>
+                  )}
+                  {admin && labelsEnabled() && o.shippingService && o.status === "paid" && o.fulfillmentStatus &&
+                    ["separating", "shipped", "delivered"].includes(o.fulfillmentStatus) && (
+                    <Link href={`/admin/pedidos/${o.id}/etiqueta`} className="mt-2 block font-semibold underline">Etiqueta do Melhor Envio</Link>
                   )}
                   {admin && o.status === "paid" && o.fulfillmentStatus === "separating" && (
                     <form action={markShipped} className="mt-2 flex flex-wrap gap-2">

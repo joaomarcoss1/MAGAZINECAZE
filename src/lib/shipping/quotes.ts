@@ -73,7 +73,7 @@ export async function getFreightQuotes(cep: string, lines: FreightLine[], subtot
   const { data, error } = await admin.from("free_shipping_rules").select("id")
     .eq("enabled", true).lte("cep_start", cep).gte("cep_end", cep).lte("minimum_cents", subtotal).limit(1);
   if (error) throw new FreightError("Não foi possível consultar as regras de frete.");
-  return discountCheapestFreight(quotes, data.length > 0);
+  return discountCheapestFreight(quotes, data.length > 0).map((quote) => ({ ...quote, originCep: from, sandbox }));
 }
 
 export function freightOptions(quotes: FreightQuote[]) {

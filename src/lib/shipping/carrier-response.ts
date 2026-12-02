@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export type FreightQuote = { id: string; name: string; carrier: string; priceCents: number; carrierPriceCents?: number; days: number | null; packages?: unknown[] };
+export type FreightQuote = { id: string; name: string; carrier: string; priceCents: number; carrierPriceCents?: number; originCep?: string; sandbox?: boolean; days: number | null; packages?: unknown[] };
 
 const service = z.object({
   id: z.union([z.number().int().positive(), z.string().regex(/^\d+$/)]),
