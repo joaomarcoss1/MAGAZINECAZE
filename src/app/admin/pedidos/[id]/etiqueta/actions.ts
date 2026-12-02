@@ -35,6 +35,9 @@ export async function manageLabel(id: string, _state: State, form: FormData): Pr
 
   if (!existing) {
     if (order.fulfillmentStatus !== "separating") return { message: "Inicie a separação para preparar uma etiqueta." };
+    const supplier = await db.from("supplier_order_items").select("order_item_id").eq("order_id", id).limit(1);
+    if (supplier.error) return { message: "Não foi possível verificar o atendimento dos itens." };
+    if (supplier.data.length) return { message: "Este pedido tem itens de fornecedor. Organize cada postagem na área de repasses." };
     const invoice = invoiceKey.safeParse(form.get("invoice"));
     const agency = z.string().regex(/^(?:[1-9]\d{0,8})?$/).safeParse(form.get("agency") ?? "");
     if (!invoice.success || !agency.success) return { message: "Informe a chave da NF-e com 44 dígitos e confira a agência." };

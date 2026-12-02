@@ -12,7 +12,7 @@ export async function markShipped(form: FormData) {
   const db = createAdminClient();
   if (!db) return;
   const { data, error } = await db.rpc("mark_order_shipped", { p_order: id.data, p_tracking: tracking.data });
-  if (error || !data) throw new Error("Não foi possível marcar o pedido como enviado.");
+  if (error || !data) throw new Error("Não foi possível marcar o pedido como enviado. Confira o pagamento e os itens de fornecedor ainda sem postagem.");
   revalidatePath("/admin/pedidos");
   revalidatePath(`/pedido/${id.data}`);
 }

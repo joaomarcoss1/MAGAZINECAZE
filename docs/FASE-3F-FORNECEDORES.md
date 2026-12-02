@@ -6,4 +6,4 @@ Abra um produto físico já cadastrado e use **Fornecedor de dropshipping** para
 
 Você pode desativar um fornecedor sem apagar os vínculos existentes. Na área do produto, é possível substituí-lo por um fornecedor ativo ou retirar o vínculo.
 
-O repasse de pedidos, o status de atendimento por item e os alertas de atraso ficam para a próxima etapa.
+[Repasse de pedidos e acompanhamento de postagem](FASE-3G-REPASSES.md)
