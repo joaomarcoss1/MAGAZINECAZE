@@ -13,7 +13,8 @@ export default async function AdminOrders() {
   const orders = await listOrders({ limit: 200 });
   return (
     <div>
-      <h1 className="mb-6 text-3xl font-extrabold">Pedidos</h1>
+      <h1 className="mb-3 text-3xl font-extrabold">Pedidos</h1>
+      {admin && <Link href="/admin/repasses" className="mb-4 inline-block text-sm font-semibold underline">Repasses de dropshipping</Link>}
       <div className="overflow-x-auto rounded-2xl border border-areia-200 bg-white">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-areia-100 text-left text-xs uppercase tracking-wide text-ink-500">
