@@ -11,4 +11,10 @@ A loja consulta o Melhor Envio por CEP no produto, no carrinho e no checkout par
 
 A cotação pode ser reaproveitada por até cinco minutos para a mesma origem, destino e composição de itens. Se o serviço ficar indisponível ou o preço mudar, o checkout pede uma nova seleção. Sem o modo Melhor Envio, vale a regra de frete fixo já usada pela loja.
 
-As regras regionais de frete grátis no painel, a emissão de etiquetas e a atualização automática de rastreio ficam para as etapas seguintes.
+## Regras de frete grátis
+
+Aplique também a migração `0018_free_shipping_rules.sql`. No painel, abra **Frete grátis** e cadastre uma regra ativa com CEP inicial, CEP final e subtotal mínimo em reais. As duas pontas do intervalo contam. Para uma política nacional, use `00000000` a `99999999`. Repita o cadastro para faixas separadas. O pedido usa o subtotal dos produtos antes do desconto no Pix e de cupons.
+
+Quando pelo menos uma regra se aplica, a opção mais barata exibida pelo Melhor Envio fica grátis. Os demais serviços conservam seus preços. O valor original fica no registro do serviço para a operação de envio. As regras são consultadas após a cotação, inclusive quando a resposta da transportadora está em cache, e entram em vigor na próxima consulta. O checkout pede uma nova seleção se o valor selecionado mudar. O modo de frete fixo mantém a política de R$ 199.
+
+A emissão de etiquetas e a atualização automática de rastreio ficam para as etapas seguintes.

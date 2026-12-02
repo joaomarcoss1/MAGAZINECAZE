@@ -35,7 +35,7 @@ export interface Order {
   subtotalCents: number;
   discountCents: number;
   shippingCents: number;
-  shippingService?: { id: string; name: string; carrier: string; priceCents: number; days: number | null; packages?: unknown[] };
+  shippingService?: { id: string; name: string; carrier: string; priceCents: number; carrierPriceCents?: number; days: number | null; packages?: unknown[] };
   totalCents: number;
   paymentMethod: PaymentMethod;
   paymentId: string | null;

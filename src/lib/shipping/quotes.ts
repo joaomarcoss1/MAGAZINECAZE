@@ -1,9 +1,10 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { z } from "zod";
-import { createPublicClient } from "@/lib/supabase/server";
+import { createAdminClient, createPublicClient } from "@/lib/supabase/server";
 import { shippingFor } from "@/lib/shipping";
 import { parseCarrierQuotes, type FreightQuote } from "./carrier-response";
+import { discountCheapestFreight } from "./free-shipping";
 
 export type { FreightQuote } from "./carrier-response";
 
@@ -66,8 +67,13 @@ export async function getFreightQuotes(cep: string, lines: FreightLine[], subtot
   }).sort((a, b) => a.id.localeCompare(b.id));
   const host = sandbox ? "https://sandbox.melhorenvio.com.br" : "https://melhorenvio.com.br";
   const cached = await cachedQuotes(host, from, cep, packed);
-  if (cached.expiresAt > Date.now()) return cached.quotes;
-  return (await fetchQuotes(host, from, cep, packed)).quotes;
+  const quotes = cached.expiresAt > Date.now() ? cached.quotes : (await fetchQuotes(host, from, cep, packed)).quotes;
+  const admin = createAdminClient();
+  if (!admin) throw new FreightError("Não foi possível consultar as regras de frete.");
+  const { data, error } = await admin.from("free_shipping_rules").select("id")
+    .eq("enabled", true).lte("cep_start", cep).gte("cep_end", cep).lte("minimum_cents", subtotal).limit(1);
+  if (error) throw new FreightError("Não foi possível consultar as regras de frete.");
+  return discountCheapestFreight(quotes, data.length > 0);
 }
 
 export function freightOptions(quotes: FreightQuote[]) {
