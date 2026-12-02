@@ -15,7 +15,7 @@ export const labelSender = z.object({
   state_abbr: z.string().regex(/^[A-Z]{2}$/), postal_code: z.string().regex(/^\d{8}$/),
 });
 
-const packages = z.array(z.object({
+export const quotedPackages = z.array(z.object({
   dimensions: z.object({ height: dimension, width: dimension, length: dimension }),
   weight: dimension,
   insurance_value: amount,
@@ -24,7 +24,7 @@ const packages = z.array(z.object({
 export function labelRequest(order: Order, sender: z.infer<typeof labelSender>, invoice: string, agency?: number) {
   const address = order.shippingAddress;
   const service = order.shippingService;
-  const parcel = packages.safeParse(service?.packages);
+  const parcel = quotedPackages.safeParse(service?.packages);
   const physical = order.items.filter((item) => item.type === "fisico");
   if (!service || !/^\d{1,10}$/.test(service.id) || !address || !parcel.success || !physical.length) {
     throw new Error("O pedido precisa de uma cotação com os volumes do Melhor Envio.");

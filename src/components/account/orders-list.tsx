@@ -79,6 +79,8 @@ export function OrdersList({ orders }: { orders: OrderSummaryDTO[] }) {
               <p className="text-xs text-ink-400">{formatDate(o.createdAt)}</p>
             </div>
           </Link>
+          {["paid", "refunded"].includes(o.status) && o.items.some((item) => item.type === "fisico") &&
+            <Link href={`/conta/devolucoes/${o.id}`} className="mb-3 inline-block px-4 text-sm font-semibold underline">Trocas e devoluções</Link>}
         </li>
       ))}
     </ul>
