@@ -33,6 +33,7 @@ export interface Product {
   /** Para físicos: estoque. Digitais: null (ilimitado). */
   stock: number | null;
   accessDays?: number | null;
+  renewalPercent?: number | null;
   weightGrams?: number | null;
   widthMm?: number | null;
   heightMm?: number | null;

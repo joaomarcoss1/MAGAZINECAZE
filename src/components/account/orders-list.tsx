@@ -24,7 +24,15 @@ const statusTone: Record<OrderStatus, string> = {
 
 type AccessPeriod = { order_id: string; product_id: string; expires_at: string | null; expired: boolean };
 
-export function Library({ orders, courses = false, accessPeriods = [] }: { orders: OrderSummaryDTO[]; courses?: boolean; accessPeriods?: AccessPeriod[] }) {
+type RenewalOffer = { product_id: string; code: string; percent_off: number };
+
+export function Library({ orders, courses = false, accessPeriods = [], renewalOffers = [] }: {
+  orders: OrderSummaryDTO[];
+  courses?: boolean;
+  accessPeriods?: AccessPeriod[];
+  renewalOffers?: RenewalOffer[];
+}) {
+  const offersByProduct = new Map(renewalOffers.map((offer) => [offer.product_id, offer]));
   const expiresByItem = new Map(accessPeriods.map((entry) => [entry.order_id + "/" + entry.product_id, entry]));
   const items = orders
     .filter((o) => o.status === "paid")
@@ -44,17 +52,23 @@ export function Library({ orders, courses = false, accessPeriods = [] }: { order
         const period = expiresByItem.get(i.orderId + "/" + i.productId);
         const expires = period?.expires_at;
         const expired = period?.expired;
+        const offer = expired ? offersByProduct.get(i.productId) : undefined;
         return (
           <div key={`${i.orderId}-${i.productId}`} className="flex flex-col rounded-2xl border border-areia-200 bg-white p-5 shadow-[var(--shadow-card)]">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">{isCourse ? "Curso" : i.type === "ebook" ? "E-book" : "Sistema"}</p>
             <p className="mt-1 flex-1 font-bold">{i.title}</p>
             {expires && <p className="mt-2 text-sm">{expired ? "Acesso expirado em " : "Acesso até "}{formatDate(expires)}</p>}
+            {offer && (
+              <p className="mt-2 text-sm">
+                Use o cupom <strong>{offer.code}</strong> no checkout para renovar com {offer.percent_off}% de desconto.
+              </p>
+            )}
             <a
               href={expired ? "/produto/" + i.slug : (isCourse && courses ? "/conta/cursos/" : "/api/download/") + i.productId + "?pedido=" + i.orderId}
               className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-mandacaru-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-mandacaru-600"
             >
               {!expired && (isCourse ? <PlayCircle className="size-4" /> : <Download className="size-4" />)}
-              {expired ? "Comprar novo acesso" : isCourse ? "Acessar" : "Baixar"}
+              {expired ? (offer ? "Renovar acesso" : "Comprar novo acesso") : isCourse ? "Acessar" : "Baixar"}
             </a>
           </div>
         );

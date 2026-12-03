@@ -34,6 +34,7 @@ type ProductRow = {
   specs: Record<string, string>;
   stock: number | null;
   access_days?: number | null;
+  renewal_percent?: number | null;
   weight_grams?: number | null;
   width_mm?: number | null;
   height_mm?: number | null;
@@ -74,6 +75,7 @@ export function rowToProduct(r: ProductRow): Product {
     specs: r.specs ?? {},
     stock: r.stock,
     accessDays: r.access_days,
+    renewalPercent: r.renewal_percent,
     weightGrams: r.weight_grams,
     widthMm: r.width_mm,
     heightMm: r.height_mm,

@@ -31,6 +31,7 @@ const schema = z.object({
   specs: z.string().optional(),
   stock: z.string().optional(),
   accessDays: z.string().trim().regex(/^(?:[1-9]\d{0,3})?$/).refine((value) => Number(value) <= 3650).optional(),
+  renewalPercent: z.string().trim().regex(/^(?:[1-9]\d?)?$/).refine((value) => Number(value) <= 90).optional(),
   weightGrams: packageField,
   widthMm: packageField,
   heightMm: packageField,
@@ -58,6 +59,9 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
   const parsed = schema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: "Revise os campos obrigatórios." };
   const f = parsed.data;
+  if (f.type !== "fisico" && f.renewalPercent && !f.accessDays) {
+    return { error: "Defina a validade do acesso para oferecer desconto na renovação." };
+  }
   if (f.imageUrl && !catalogImageSource(f.imageUrl)) return { error: "Use uma imagem de origem autorizada ou envie o arquivo pela galeria." };
   const priceCents = toCents(f.price);
   if (!Number.isFinite(priceCents) || priceCents <= 0) return { error: "Preço inválido." };
@@ -98,6 +102,7 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
     deliveryPath: f.deliveryPath || null,
   }),
     access_days: f.type !== "fisico" && f.accessDays ? Number(f.accessDays) : null,
+    renewal_percent: f.type !== "fisico" && f.renewalPercent ? Number(f.renewalPercent) : null,
     weight_grams: f.type === "fisico" && f.weightGrams ? Number(f.weightGrams) : null,
     width_mm: f.type === "fisico" && f.widthMm ? Number(f.widthMm) : null,
     height_mm: f.type === "fisico" && f.heightMm ? Number(f.heightMm) : null,

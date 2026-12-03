@@ -25,9 +25,11 @@ export default async function AccountPage() {
 
   const user = await getCurrentUser();
   if (!user) redirect("/entrar?next=/conta");
-  const [orders, access] = await Promise.all([
+  const db = createAdminClient();
+  const [orders, access, renewal] = await Promise.all([
     listOrders({ userId: user.id, email: user.email }),
-    createAdminClient()?.rpc("customer_access_periods", { p_user: user.id }),
+    db?.rpc("customer_access_periods", { p_user: user.id }),
+    db?.rpc("customer_renewal_offers", { p_user: user.id }),
   ]);
   const accessPeriods = Array.isArray(access?.data) ? access.data : [];
   const dto = orders.map(({ id, number, status, totalCents, createdAt, items, fulfillmentStatus }) => ({ id, number, status, totalCents, createdAt, items, fulfillmentStatus }));
@@ -56,7 +58,7 @@ export default async function AccountPage() {
       </div>
       <section>
         <h2 className="mb-4 text-xl font-extrabold">Meus produtos</h2>
-        <Library orders={dto} courses accessPeriods={accessPeriods} />
+        <Library orders={dto} courses accessPeriods={accessPeriods} renewalOffers={renewal?.data ?? []} />
       </section>
       <section>
         <h2 className="mb-4 text-xl font-extrabold">Meus pedidos</h2>

@@ -71,6 +71,9 @@ export function ProductForm({ product, categories, readOnly }: { product: Produc
         {preview.type !== "fisico" && <L label="Validade do acesso em dias">
           <input name="accessDays" type="number" min={1} max={3650} defaultValue={product?.accessDays ?? ""} placeholder="Sem prazo definido" className={inputClass} />
         </L>}
+        {preview.type !== "fisico" && <L label="Desconto de renovação (%)">
+          <input name="renewalPercent" type="number" min={1} max={90} defaultValue={product?.renewalPercent ?? ""} placeholder="Sem desconto" className={inputClass} />
+        </L>}
         <L label="Tema da capa">
           <select name="coverTheme" defaultValue={preview.coverTheme} className={inputClass} onChange={(e) => setPreview({ ...preview, coverTheme: e.target.value as CoverTheme })}>
             {themes.map((t) => <option key={t} value={t}>{t}</option>)}
