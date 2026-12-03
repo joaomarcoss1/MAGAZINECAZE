@@ -10,6 +10,7 @@ import { ProductImageUpload } from "@/components/admin/product-image-upload";
 import { ProductForm } from "@/components/admin/product-form";
 import { ProductSupplierForm } from "@/components/admin/product-supplier-form";
 import { isDemoMode } from "@/lib/config";
+import { DuplicateProductForm } from "@/components/admin/duplicate-product-form";
 
 async function load(id: string): Promise<Product | null> {
   const db = createAdminClient();
@@ -36,6 +37,12 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
       {!isDemoMode && product && ["curso", "preparatorio"].includes(product.type) &&
         <Link href={"/admin/cursos/" + product.id} className="mb-5 inline-block font-semibold underline">Gerenciar módulos e aulas</Link>}
       {!isDemoMode && product && <Link href={"/admin/avaliacoes/" + product.id} className="mb-5 mr-4 inline-block font-semibold underline">Moderar avaliações</Link>}
+      {!isDemoMode && product && (
+        <div className="mb-6 space-y-3">
+          <Link href={"/admin/produtos/" + product.id + "/previa"} className="font-semibold text-brand-700 underline">Abrir prévia</Link>
+          <DuplicateProductForm id={product.id} />
+        </div>
+      )}
       <ProductForm product={product} categories={categories} readOnly={isDemoMode} />
       {product?.type === "fisico" && db && (
         <section className="mt-6 space-y-3 rounded-2xl border border-areia-200 bg-white p-5">
