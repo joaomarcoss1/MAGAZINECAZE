@@ -196,9 +196,22 @@ export async function getOrder(id: string): Promise<Order | null> {
   return data ? rowToOrder(data as OrderRow) : null;
 }
 
-export async function listOrders(opts: {
+type OrderFilters = { status?: OrderStatus; method?: PaymentMethod; from?: string; before?: string; search?: OrderSearch };
+
+export function filteredOrderQuery<Columns extends string>(
+  db: NonNullable<ReturnType<typeof createAdminClient>>, columns: Columns, filters: OrderFilters,
+) {
+  let query = db.from("orders").select(columns);
+  if (filters.status) query = query.eq("status", filters.status);
+  if (filters.method) query = query.eq("payment_method", filters.method);
+  if (filters.from) query = query.gte("created_at", filters.from);
+  if (filters.before) query = query.lt("created_at", filters.before);
+  if (filters.search) query = query.eq(filters.search.field, filters.search.value);
+  return query;
+}
+
+export async function listOrders(opts: OrderFilters & {
   userId?: string; email?: string; limit?: number; offset?: number;
-  status?: OrderStatus; method?: PaymentMethod; from?: string; before?: string; search?: OrderSearch;
 } = {}): Promise<Order[]> {
   const db = createAdminClient();
   const offset = opts.offset ?? 0;
@@ -211,15 +224,10 @@ export async function listOrders(opts: {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
       .slice(offset, offset + limit);
   }
-  let q = db.from("orders").select("*, order_items(*)").order("created_at", { ascending: false })
+  let q = filteredOrderQuery(db, "*, order_items(*)", opts).order("created_at", { ascending: false })
     .order("id", { ascending: false }).range(offset, offset + limit - 1);
   if (opts.userId && opts.email) q = q.or(`user_id.eq.${opts.userId},customer->>email.eq.${opts.email}`);
   else if (opts.userId) q = q.eq("user_id", opts.userId);
-  if (opts.status) q = q.eq("status", opts.status);
-  if (opts.method) q = q.eq("payment_method", opts.method);
-  if (opts.from) q = q.gte("created_at", opts.from);
-  if (opts.before) q = q.lt("created_at", opts.before);
-  if (opts.search) q = q.eq(opts.search.field, opts.search.value);
   const { data } = await q;
   return ((data ?? []) as OrderRow[]).map(rowToOrder);
 }

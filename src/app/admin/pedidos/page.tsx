@@ -62,6 +62,9 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
         <Button type="submit">Filtrar pedidos</Button>
         {(status || metodo || inicio || fim || consulta || invalidSearch) && <Link href="/admin/pedidos" className="self-center text-sm font-semibold underline">Limpar filtros</Link>}
       </form>
+      {admin && bounds.valid && !invalidSearch && orders.length > 0 && (
+        <a href={"/api/admin/pedidos/exportar?" + adminOrderParams(filters)} className="mb-4 inline-block text-sm font-semibold underline" download>Exportar resultados em CSV</a>
+      )}
       {!bounds.valid && <p role="alert" className="mb-4 text-sm">A data inicial deve ser anterior ou igual à data final.</p>}
       {invalidSearch && <p role="alert" className="mb-4 text-sm">Informe um número, e-mail ou CPF válido para buscar novamente.</p>}
       <div className="overflow-x-auto rounded-2xl border border-areia-200 bg-white">

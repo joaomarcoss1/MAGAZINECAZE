@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
-test("painel combina filtros de pedidos e preserva a seleção ao paginar", async ({ page }) => {
+test("painel combina filtros de pedidos e preserva a seleção ao paginar", async ({ page, request }) => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   test.skip(!url, "Exige Supabase local");
   const db = createClient(url!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
@@ -16,7 +16,7 @@ test("painel combina filtros de pedidos e preserva a seleção ao paginar", asyn
   try {
     expect((await db.from("profiles").update({ role: "admin" }).eq("id", staff.data.user!.id)).error).toBeNull();
     const inserted = await db.from("orders").insert(numbers.map((number, i) => ({
-      number, customer: { name: "Cliente do filtro", email: i === 0 ? "comprador-" + email : email,
+      number, customer: { name: i === 0 ? "+Cliente do filtro" : "Cliente do filtro", email: i === 0 ? "comprador-" + email : email,
         cpf: i === 0 ? "529.982.247-25" : undefined }, subtotal_cents: 1000, total_cents: 1000,
       status: i === 31 ? "pending" : "paid", payment_method: i === 32 ? "card" : "pix",
       created_at: "2021-10-10T12:00:00Z",
@@ -33,6 +33,17 @@ test("painel combina filtros de pedidos e preserva a seleção ao paginar", asyn
 
     const rows = page.locator("tbody tr");
     await expect(rows).toHaveCount(30);
+    const href = await page.getByRole("link", { name: "Exportar resultados em CSV" }).getAttribute("href");
+    expect((await request.get(href!)).status()).toBe(403);
+    const exported = await page.request.get(href!);
+    expect(exported.ok()).toBe(true);
+    expect(exported.headers()["content-type"]).toContain("text/csv");
+    expect(exported.headers()["cache-control"]).toBe("private, no-store");
+    const csv = await exported.text();
+    for (const number of numbers.slice(0, 31)) expect(csv).toContain('"' + number + '"');
+    for (const number of numbers.slice(31)) expect(csv).not.toContain('"' + number + '"');
+    expect(csv).toContain("'" + "+Cliente do filtro");
+    expect(csv).not.toContain("529.982.247-25");
     await expect(page.getByRole("link", { name: numbers[31], exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: numbers[32], exact: true })).toHaveCount(0);
     await page.getByRole("link", { name: "Próxima" }).click();
@@ -55,6 +66,8 @@ test("painel combina filtros de pedidos e preserva a seleção ao paginar", asyn
     const tampered = new URL(page.url());
     const token = tampered.searchParams.get("consulta")!;
     tampered.searchParams.set("consulta", (token[0] === "A" ? "B" : "A") + token.slice(1));
+    const rejected = await page.request.get("/api/admin/pedidos/exportar" + tampered.search);
+    expect(rejected.status()).toBe(422);
     await page.goto(tampered.href);
     await expect(page.getByRole("alert")).toContainText("buscar novamente");
   } finally {
