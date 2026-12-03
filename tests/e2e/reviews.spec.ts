@@ -35,17 +35,23 @@ test("avaliação paga só aparece após moderação e atualiza a nota do catál
       },
     });
     expect(purchase.ok()).toBe(true);
+    const recent = () => db.rpc("product_recent_purchases", { p_product: id });
+    expect((await recent()).data).toBe(0);
+    const productPath = "/produto/" + slug;
+    expect((await request.get(productPath)).ok()).toBe(true);
     const { orderId } = await purchase.json();
     expect((await page.request.post("/api/pedidos/" + orderId + "/simular")).ok()).toBe(true);
-
-    const productPath = "/produto/" + slug;
+    expect((await recent()).data).toBe(1);
     const review = "Comentário de comprador verificado.";
     await page.goto("/conta/avaliar/" + id);
     await page.getByLabel("Nota", { exact: true }).selectOption("4");
     await page.getByLabel("Comentário").fill(review);
     await page.getByRole("button", { name: "Enviar avaliação" }).click();
     await expect(page.getByText("Sua avaliação aguarda moderação.")).toBeVisible();
+    await page.goto(productPath);
+    await expect(page.getByText("Comprado 1 vez nas últimas 24 horas")).toBeVisible();
     expect(await (await request.get(productPath)).text()).not.toContain(review);
+    expect((await recent()).data).toBe(1);
 
     expect((await signIn("admin-" + email)).status()).toBe(200);
     await page.goto("/admin/avaliacoes/" + id);
@@ -59,6 +65,15 @@ test("avaliação paga só aparece após moderação e atualiza a nota do catál
     await page.goto(productPath);
     await expect(page.getByText(review)).toBeVisible();
     await expect(page.getByText("Obrigado pela avaliação.")).toBeVisible();
+    const old = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+    expect((await db.from("orders").update({ paid_at: old }).eq("id", orderId)).error).toBeNull();
+    expect((await recent()).data).toBe(0);
+    expect((await db.from("orders").update({ paid_at: new Date().toISOString() }).eq("id", orderId)).error).toBeNull();
+    const charge = await db.from("orders").select("payment_id").eq("id", orderId).single();
+    expect(charge.error).toBeNull();
+    const refunded = await db.rpc("close_checkout_order", { p_order: orderId, p_status: "refunded", p_payment: charge.data!.payment_id });
+    expect(refunded.data).toBe(true);
+    expect((await recent()).data).toBe(0);
   } finally {
     await db.from("orders").delete().eq("checkout_key", key);
     await db.from("products").delete().eq("slug", slug);

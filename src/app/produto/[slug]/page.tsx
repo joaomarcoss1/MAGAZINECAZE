@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck, Users } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck } from "lucide-react";
 import { getCategory, getKitSummary, getProductVariants, getProductBySlug, getProductImages, getProductReviews, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
 import { isDigital, productTypeLabel } from "@/lib/catalog/types";
 import { isDemoMode, store } from "@/lib/config";
+import { RecentPurchases } from "@/components/product/recent-purchases";
 import { WishlistButton } from "@/components/product/wishlist-button";
 import { formatBRL, formatDate, pixPrice } from "@/lib/format";
 import { ProductGallery } from "@/components/product/product-gallery";
@@ -103,9 +104,7 @@ export default async function ProductPage({ params }: Props) {
           <p className="mt-2 text-lg text-ink-500">{product.subtitle}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
             <Rating value={product.rating} count={product.reviewsCount} size="md" />
-            <span className="flex items-center gap-1 text-sm text-ink-500">
-              <Users className="size-4" /> {product.soldCount.toLocaleString("pt-BR")} vendidos
-            </span>
+            {!isDemoMode && <RecentPurchases key={product.id} productId={product.id} />}
           </div>
 
           <div className="mt-6 rounded-2xl border border-areia-200 bg-white p-6 shadow-[var(--shadow-card)]">
