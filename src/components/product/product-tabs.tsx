@@ -108,7 +108,6 @@ export function ProductTabs({
                     </div>
                   </div>
                   <p className="mt-2 text-sm leading-relaxed text-ink-700">{r.text}</p>
-                  <p className="mt-1.5 text-xs font-semibold text-mandacaru-600">✓ Compra verificada</p>
                 </li>
               ))}
             </ul>

@@ -1,7 +1,7 @@
 -- Produtos de lojas parceiras (afiliados): o cliente compra na loja externa.
 alter table public.products
   add column external_url text,
-  add column external_store text check (external_store in ('amazon', 'mercadolivre', 'shopee', 'magalu'));
+  add column external_store text check (external_store in ('amazon', 'mercadolivre', 'shopee', 'magalu', 'kabum'));
 
 comment on column public.products.external_url is 'Link de afiliado/parceiro. Quando preenchido, o produto não entra no checkout próprio.';
 

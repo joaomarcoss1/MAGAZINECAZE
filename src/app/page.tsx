@@ -70,7 +70,7 @@ export default async function HomePage() {
 
       {partners.length > 0 && (
         <Reveal>
-          <PartnersShowcase products={partners.slice(0, 10)} />
+          <PartnersShowcase products={[...partners.filter((p) => p.externalStore === "kabum").slice(0, 5), ...partners.filter((p) => p.externalStore === "amazon").slice(0, 5)]} />
         </Reveal>
       )}
 

@@ -4,7 +4,7 @@ import type { Product } from "@/lib/catalog/types";
 import { externalStoreLabel, isDigital } from "@/lib/catalog/types";
 import { store } from "@/lib/config";
 import { cn, compactNumber, discountPercent } from "@/lib/format";
-import { Price } from "@/components/ui/price";
+import { Price, PriceTag } from "@/components/ui/price";
 import { ProductCover } from "./product-cover";
 import { AddToCartButton } from "./add-to-cart-button";
 import { WishlistButton } from "./wishlist-button";
@@ -65,7 +65,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
           </span>
         )}
         <Link href={href} className="after:absolute after:inset-0 after:content-['']">
-          <h3 className="line-clamp-2 min-h-[2.5em] text-[13.5px] font-medium leading-snug text-ink-900 transition-colors group-hover/card:text-brand-700 sm:text-sm">
+          <h3 title={product.title} className="line-clamp-3 min-h-[2.5em] text-[13.5px] font-medium leading-snug text-ink-900 transition-colors group-hover/card:text-brand-700 sm:text-sm">
             {product.title}
           </h3>
         </Link>
@@ -75,14 +75,29 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             <Star className="size-3.5 fill-caja-400 text-caja-400" />
             <span className="font-semibold text-ink-700">{product.rating.toFixed(1)}</span>
             <span className="text-ink-200">|</span>
-            <span>{compactNumber(product.soldCount)} vendidos</span>
+            <span>
+              {external
+                ? `${compactNumber(product.reviewsCount)} ${product.reviewsCount === 1 ? "avaliação" : "avaliações"}`
+                : `${compactNumber(product.soldCount)} vendidos`}
+            </span>
           </div>
         )}
 
         <div className="mt-auto pt-2.5">
           {external ? (
             <div>
-              <p className="text-xs text-ink-500">Preço e entrega na loja parceira</p>
+              {product.priceCents > 0 ? (
+                <>
+                  <PriceTag cents={product.priceCents} className="text-[1.35rem]" />
+                  <p className="mt-0.5 text-[11px] text-ink-500">
+                    na {product.externalStore ? externalStoreLabel[product.externalStore] : "loja parceira"} · preço de referência
+                  </p>
+                </>
+              ) : (
+                <p className="text-xs text-ink-500">
+                  Preço e entrega na {product.externalStore ? externalStoreLabel[product.externalStore] : "loja parceira"}
+                </p>
+              )}
               <p className="mt-1 flex items-center gap-1 text-sm font-bold text-brand-700">
                 Ver oferta <ExternalLink className="size-3.5" />
               </p>

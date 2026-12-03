@@ -41,13 +41,14 @@ export interface Product {
   createdAt: string;
 }
 
-export type ExternalStore = "amazon" | "mercadolivre" | "shopee" | "magalu";
+export type ExternalStore = "amazon" | "mercadolivre" | "shopee" | "magalu" | "kabum";
 
 export const externalStoreLabel: Record<ExternalStore, string> = {
   amazon: "Amazon",
   mercadolivre: "Mercado Livre",
   shopee: "Shopee",
   magalu: "Magalu",
+  kabum: "KaBuM!",
 };
 
 export type SortOption = "relevancia" | "mais-vendidos" | "menor-preco" | "maior-preco" | "avaliacao" | "novidades";

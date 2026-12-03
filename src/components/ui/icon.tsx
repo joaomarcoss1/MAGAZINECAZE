@@ -1,5 +1,5 @@
 import {
-  Brain, Calculator, CupSoda, LampDesk, Languages, Library, Mouse, Speaker, Tablet,
+  Brain, Calculator, Cpu, Download, CupSoda, LampDesk, Languages, Library, Mouse, Speaker, Tablet,
   BookOpen, Briefcase, Cake, ChefHat, FileSpreadsheet, GraduationCap, Headphones, Landmark,
   Megaphone, Monitor, Package, PenLine, PiggyBank, PlugZap, Scale, Shield, Sparkles, Sun,
   TrendingUp, Zap, type LucideIcon,
@@ -8,6 +8,8 @@ import {
 const icons: Record<string, LucideIcon> = {
   brain: Brain,
   calculator: Calculator,
+  cpu: Cpu,
+  download: Download,
   "cup-soda": CupSoda,
   "lamp-desk": LampDesk,
   languages: Languages,

@@ -4,9 +4,7 @@ import { ProductRail } from "@/components/product/product-card";
 
 const stores = [
   { name: "Amazon", cls: "bg-ink-900 text-white" },
-  { name: "Mercado Livre", cls: "bg-caja-300 text-brand-900" },
-  { name: "Shopee", cls: "bg-sol-500 text-white" },
-  { name: "Magalu", cls: "bg-brand-500 text-white" },
+  { name: "KaBuM!", cls: "bg-sol-500 text-white" },
 ];
 
 export function PartnersShowcase({ products }: { products: Product[] }) {
@@ -19,7 +17,7 @@ export function PartnersShowcase({ products }: { products: Product[] }) {
           </p>
           <h2 className="mt-1 text-2xl font-extrabold sm:text-3xl">Achadinhos para estudar melhor</h2>
           <p className="mt-1 max-w-xl text-sm text-ink-500">
-            Selecionamos produtos reais das maiores lojas do Brasil. Você confere o preço e compra direto na loja parceira, com a garantia dela.
+            Produtos reais, com foto e preço de referência das lojas parceiras. Você finaliza a compra direto na loja, com a garantia dela.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -30,7 +28,7 @@ export function PartnersShowcase({ products }: { products: Product[] }) {
       </div>
       <ProductRail products={products} />
       <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-400">
-        <ExternalLink className="size-3.5" /> Links externos. Preço, estoque e entrega são definidos pela loja parceira.
+        <ExternalLink className="size-3.5" /> Links externos. Preços de referência podem variar; estoque e entrega são definidos pela loja parceira.
       </p>
     </section>
   );

@@ -63,4 +63,10 @@ Tokens em `globals.css`: `--ease-spring`, `--ease-out-expo` e animações `fade-
 
 ## Produtos de lojas parceiras
 
-Produtos com `externalUrl` + `externalStore` (amazon, mercadolivre, shopee, magalu) aparecem no catálogo com o selo "Parceiro", sem preço e sem avaliações nossas, e o botão "Ver na {Loja}" abre o link em nova aba (`rel="sponsored"`). O checkout recusa esses itens. Para ganhar comissão, troque os links pelos seus links de afiliado (Amazon Associados, Mercado Livre Afiliados, Shopee Afiliados, Parceiro Magalu) no admin ou em `seed.ts`.
+Produtos com `externalUrl` + `externalStore` (amazon, mercadolivre, shopee, magalu, kabum) levam para a loja parceira (`rel="sponsored"`, nova aba) e o checkout os recusa.
+
+Dados reais conferidos em 03/12/2026 (`PRICES_CHECKED_AT` em `src/lib/catalog/seed.ts`):
+- **11 eletrônicos e acessórios da KaBuM!**: link do anúncio (`/produto/{código}`), foto oficial, preço, nota e nº de avaliações lidos da própria página. O site exibe o valor como *preço de referência*.
+- **12 livros da Amazon**: página oficial `/dp/{ISBN-10}` e capa oficial (`m.media-amazon.com/images/P/{ISBN-10}…`). Preço não exibido, porque a Amazon bloqueia leitura automatizada.
+
+Avaliações de exemplo nunca aparecem em produtos de parceiros. Para ganhar comissão, troque os links pelos seus links de afiliado (Amazon Associados, KaBuM! Afiliados) no admin ou em `seed.ts`, e atualize os preços periodicamente (ou zere `priceCents` para ocultá-los).

@@ -102,7 +102,7 @@ function applyQuery(list: Product[], q: ProductQuery): Product[] {
   let out = list.filter((p) => p.active);
   if (q.category) out = out.filter((p) => p.categorySlug === q.category);
   if (q.type) out = out.filter((p) => p.type === q.type);
-  if (q.maxPrice) out = out.filter((p) => !p.externalUrl && p.priceCents <= q.maxPrice!);
+  if (q.maxPrice) out = out.filter((p) => p.priceCents > 0 && p.priceCents <= q.maxPrice!);
   if (q.q) {
     const terms = normalize(q.q).split(/\s+/).filter(Boolean);
     out = out.filter((p) => {

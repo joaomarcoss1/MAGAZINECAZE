@@ -9,7 +9,7 @@ export async function GET(req: Request) {
     slug: p.slug,
     title: p.title,
     type: p.type,
-    priceCents: p.externalUrl ? null : p.priceCents,
+    priceCents: p.priceCents > 0 ? p.priceCents : null,
     coverTheme: p.coverTheme,
     coverIcon: p.coverIcon,
     imageUrl: p.imageUrl,

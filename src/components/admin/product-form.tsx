@@ -76,7 +76,7 @@ export function ProductForm({ product, categories, readOnly }: { product: Produc
         <L label="Entrega digital: caminho no Storage (bucket “digital”) ou URL da área do aluno" className="sm:col-span-2">
           <input name="deliveryPath" defaultValue={product?.deliveryPath ?? ""} placeholder="ebooks/renda-extra.pdf  ou  https://alunos.seudominio.com/curso" className={inputClass} />
         </L>
-        <L label="Link de loja parceira (afiliado) — deixe vazio para vender aqui">
+        <L label="Link de loja parceira (afiliado) — deixe vazio para vender aqui. O preço vira “preço de referência”; use 0 para ocultar">
           <input name="externalUrl" type="url" defaultValue={product?.externalUrl ?? ""} placeholder="https://www.amazon.com.br/..." className={inputClass} />
         </L>
         <L label="Loja parceira">
@@ -86,6 +86,7 @@ export function ProductForm({ product, categories, readOnly }: { product: Produc
             <option value="mercadolivre">Mercado Livre</option>
             <option value="shopee">Shopee</option>
             <option value="magalu">Magalu</option>
+            <option value="kabum">KaBuM!</option>
           </select>
         </L>
         <div className="flex gap-6 text-sm font-medium sm:col-span-2">

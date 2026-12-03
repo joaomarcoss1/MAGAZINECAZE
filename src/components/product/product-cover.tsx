@@ -36,14 +36,14 @@ export function ProductCover({
 }) {
   if (product.imageUrl) {
     return (
-      <div className={cn("relative overflow-hidden bg-areia-100", className)}>
+      <div className={cn("relative overflow-hidden bg-white", className)}>
         <Image
           src={product.imageUrl}
           alt={product.title}
           fill
           priority={priority}
           sizes={size === "hero" ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"}
-          className="object-cover"
+          className={cn("object-contain", size === "thumb" ? "p-2" : "p-4 sm:p-6")}
         />
       </div>
     );

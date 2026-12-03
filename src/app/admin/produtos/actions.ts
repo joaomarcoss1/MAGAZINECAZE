@@ -27,7 +27,7 @@ const schema = z.object({
   stock: z.string().optional(),
   deliveryPath: z.string().optional(),
   externalUrl: z.string().url().or(z.literal("")).optional(),
-  externalStore: z.enum(["amazon", "mercadolivre", "shopee", "magalu", ""]).optional(),
+  externalStore: z.enum(["amazon", "mercadolivre", "shopee", "magalu", "kabum", ""]).optional(),
   featured: z.string().optional(),
   active: z.string().optional(),
 });

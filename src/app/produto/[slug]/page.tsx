@@ -5,6 +5,7 @@ import { BadgeCheck, CheckCircle2, ChevronRight, Download, ExternalLink, Info, L
 import { getCategory, getProductBySlug, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
 import { externalStoreLabel, isDigital, productTypeLabel } from "@/lib/catalog/types";
 import { store } from "@/lib/config";
+import { PRICES_CHECKED_AT } from "@/lib/catalog/seed";
 import { compactNumber, discountPercent, formatBRL, pixPrice } from "@/lib/format";
 import { ProductCover } from "@/components/product/product-cover";
 import { PartnerLink } from "@/components/product/add-to-cart-button";
@@ -15,7 +16,7 @@ import { RecentlyViewed } from "@/components/product/recently-viewed";
 import { WishlistButton } from "@/components/product/wishlist-button";
 import { ProductRail } from "@/components/product/product-card";
 import { Badge, badgeTone } from "@/components/ui/badge";
-import { Price } from "@/components/ui/price";
+import { Price, PriceTag } from "@/components/ui/price";
 import { Rating } from "@/components/ui/rating";
 import { SectionTitle } from "@/components/ui/section-title";
 
@@ -98,9 +99,13 @@ export default async function ProductPage({ params }: Props) {
               {product.reviewsCount > 0 && (
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
                   <Rating value={product.rating} count={product.reviewsCount} size="md" />
-                  <span className="flex items-center gap-1 text-sm text-ink-500">
-                    <Users className="size-4" /> +{compactNumber(product.soldCount)} vendidos
-                  </span>
+                  {external ? (
+                    <span className="text-sm text-ink-500">avaliações na {partner}</span>
+                  ) : (
+                    <span className="flex items-center gap-1 text-sm text-ink-500">
+                      <Users className="size-4" /> +{compactNumber(product.soldCount)} vendidos
+                    </span>
+                  )}
                 </div>
               )}
               <ul className="mt-5 space-y-2.5">
@@ -140,6 +145,14 @@ export default async function ProductPage({ params }: Props) {
               <>
                 <p className="text-xs font-bold uppercase tracking-widest text-brand-600">Oferta de loja parceira</p>
                 <p className="mt-2 text-lg font-extrabold">Disponível na {partner}</p>
+                {product.priceCents > 0 && (
+                  <div className="mt-3">
+                    <PriceTag cents={product.priceCents} className="text-4xl" />
+                    <p className="mt-1 text-xs text-ink-400">
+                      Preço de referência consultado em {new Date(PRICES_CHECKED_AT + "T12:00:00").toLocaleDateString("pt-BR")}. Pode variar na loja.
+                    </p>
+                  </div>
+                )}
                 <p className="mt-1 text-sm text-ink-500">
                   Preço, estoque, frete e garantia são definidos pela {partner}. Você finaliza a compra no site dela, com toda a segurança.
                 </p>
@@ -194,7 +207,7 @@ export default async function ProductPage({ params }: Props) {
           description={product.description}
           specs={product.specs}
           rating={product.rating}
-          reviewsCount={product.reviewsCount}
+          reviewsCount={external ? 0 : product.reviewsCount}
           reviews={sampleReviews}
         />
       </div>
