@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { getCourseModules } from "@/lib/courses/content";
 import { createAdminClient } from "@/lib/supabase/server";
-import { LessonForm, ModuleForm } from "./forms";
+import { CertificateSettingsForm, LessonForm, ModuleForm } from "./forms";
 
 export default async function CourseAdmin({ params }: { params: Promise<{ id: string }> }) {
   const id = z.uuid().safeParse((await params).id);
@@ -12,7 +12,10 @@ export default async function CourseAdmin({ params }: { params: Promise<{ id: st
   const db = createAdminClient();
   const product = await db?.from("products").select("title").eq("id", id.data).in("type", ["curso", "preparatorio"]).maybeSingle();
   if (!product?.data) notFound();
-  const modules = await getCourseModules(id.data, false);
+  const [modules, settings] = await Promise.all([
+    getCourseModules(id.data, false),
+    db?.from("course_certificate_settings").select("issuer,workload_hours").eq("product_id", id.data).maybeSingle(),
+  ]);
 
   return (
     <div className="space-y-5">
@@ -20,6 +23,11 @@ export default async function CourseAdmin({ params }: { params: Promise<{ id: st
       <h1 className="text-3xl font-extrabold">Aulas de {product.data.title}</h1>
       <section className="rounded-xl border border-areia-200 p-4">
         <ModuleForm product={id.data} />
+      </section>
+      <section className="space-y-3 rounded-xl border border-areia-200 p-4">
+        <h2 className="text-xl font-bold">Certificado de conclusão</h2>
+        {settings?.error ? <p role="alert">Não foi possível consultar o certificado.</p> :
+          <CertificateSettingsForm product={id.data} settings={settings?.data} />}
       </section>
       {modules.map((module) => (
         <section key={module.id} className="space-y-4 rounded-xl border border-areia-200 p-4">

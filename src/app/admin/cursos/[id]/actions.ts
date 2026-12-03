@@ -45,3 +45,20 @@ export async function saveCourseContent(productId: string, category: "module" | 
   revalidatePath("/admin/cursos/" + productId);
   return { message: category === "module" ? "Módulo salvo." : "Aula salva." };
 }
+
+export async function saveCertificateSettings(productId: string, _state: { message?: string }, form: FormData): Promise<{ message?: string }> {
+  if ((await getCurrentUser())?.role !== "admin" || !z.uuid().safeParse(productId).success) return { message: "Acesso negado." };
+  const parsed = z.object({
+    issuer: z.string().trim().min(2).max(140),
+    workload_hours: z.coerce.number().int().min(1).max(2000),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { message: "Confira o nome do emissor e a carga horária." };
+
+  const db = createAdminClient();
+  const product = await db?.from("products").select("id").eq("id", productId).in("type", ["curso", "preparatorio"]).maybeSingle();
+  if (!db || product?.error || !product?.data) return { message: "Curso indisponível." };
+  const result = await db.from("course_certificate_settings").upsert({ product_id: productId, ...parsed.data });
+  if (result.error) return { message: "Não foi possível salvar a configuração." };
+  revalidatePath("/admin/cursos/" + productId);
+  return { message: "Configuração do certificado salva." };
+}
