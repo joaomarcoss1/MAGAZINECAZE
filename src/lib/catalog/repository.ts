@@ -303,16 +303,6 @@ export async function getProductsByIds(ids: string[]): Promise<Product[]> {
   return ((data ?? []) as Omit<ProductRow, "delivery_path">[]).map((row) => rowToProduct({ ...row, delivery_path: null }));
 }
 
-export async function getProductRecentPurchases(id: string) {
-  if (isDemoMode) return 0;
-  return unstable_cache(async () => {
-    const db = createPublicClient();
-    if (!db) return 0;
-    const { data } = await db.rpc("product_recent_purchases", { p_product: id });
-    return typeof data === "number" ? data : 0;
-  }, ["product-recent-purchases", id], { tags: [productTag(id)], revalidate: catalogLifetime })();
-}
-
 export async function getProductReviews(id: string) {
   if (isDemoMode) return [];
   return unstable_cache(async () => {

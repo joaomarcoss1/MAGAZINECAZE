@@ -37,10 +37,11 @@ test("avaliação paga só aparece após moderação e atualiza a nota do catál
     expect(purchase.ok()).toBe(true);
     const recent = () => db.rpc("product_recent_purchases", { p_product: id });
     expect((await recent()).data).toBe(0);
+    const productPath = "/produto/" + slug;
+    expect((await request.get(productPath)).ok()).toBe(true);
     const { orderId } = await purchase.json();
     expect((await page.request.post("/api/pedidos/" + orderId + "/simular")).ok()).toBe(true);
-
-    const productPath = "/produto/" + slug;
+    expect((await recent()).data).toBe(1);
     const review = "Comentário de comprador verificado.";
     await page.goto("/conta/avaliar/" + id);
     await page.getByLabel("Nota", { exact: true }).selectOption("4");
