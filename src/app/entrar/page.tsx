@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GoogleLogin } from "@/components/account/google-login";
 import { LoginForm } from "@/components/account/login-form";
 import { isDemoMode } from "@/lib/config";
 import { LogoMark } from "@/components/layout/logo";
@@ -8,8 +9,8 @@ import { safeReturnPath } from "@/lib/security/return-path";
 
 export const metadata: Metadata = { title: "Entrar" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; erro?: string; senha?: string }> }) {
+  const { next, erro, senha } = await searchParams;
   const safeNext = safeReturnPath(next);
   return (
     <div className="container-page flex justify-center py-14">
@@ -23,7 +24,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             salvos neste navegador em <Link href="/conta" className="font-semibold text-brand-700 underline">Minha conta</Link>.
           </p>
         ) : (
-          <LoginForm next={safeNext} />
+          <>
+            {erro && <p role="alert" className="mt-5 text-sm text-coral-600">Não foi possível confirmar o acesso. Tente entrar ou solicite outro link.</p>}
+            {senha === "alterada" && <p role="status" className="mt-5 text-sm">Senha alterada. Entre com a nova senha.</p>}
+            <LoginForm next={safeNext} />
+            {process.env.AUTH_GOOGLE_ENABLED === "1" && <GoogleLogin next={safeNext} />}
+          </>
         )}
       </div>
     </div>
