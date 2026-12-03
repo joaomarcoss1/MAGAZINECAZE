@@ -6,7 +6,7 @@ import { getOrder } from "@/lib/orders/store";
 import { bunnyPlayerUrl } from "@/lib/courses/bunny";
 import { getCourseModules } from "@/lib/courses/content";
 import { createAdminClient } from "@/lib/supabase/server";
-import { CompleteLesson } from "./complete-form";
+import { CompleteLesson, IssueCertificate } from "./complete-form";
 
 export const dynamic = "force-dynamic";
 
@@ -26,10 +26,12 @@ export default async function CoursePage({ params, searchParams }: {
   const access = await db.rpc("course_access", { p_user: user.id, p_order: order.data, p_product: product.data });
   if (access.error || !access.data) notFound();
 
-  const [modules, purchase, progress] = await Promise.all([
+  const [modules, purchase, progress, certificate, settings] = await Promise.all([
     getCourseModules(product.data, true),
     getOrder(order.data),
     db.from("course_progress").select("lesson_id").eq("entitlement_id", access.data),
+    db.from("course_certificates").select("id").eq("entitlement_id", access.data).maybeSingle(),
+    db.from("course_certificate_settings").select("product_id").eq("product_id", product.data).maybeSingle(),
   ]);
   if (!modules.length) {
     redirect("/api/download/" + product.data + "?pedido=" + order.data);
@@ -47,6 +49,8 @@ export default async function CoursePage({ params, searchParams }: {
       <Link href="/conta" className="text-sm font-semibold underline">Voltar a Minha conta</Link>
       <h1 className="text-3xl font-extrabold">{title}</h1>
       <p className="text-sm" aria-live="polite">{done} de {lessons.length} aulas concluídas</p>
+      {certificate.data ? <a href={"/api/conta/certificados/" + certificate.data.id} className="font-semibold underline">Baixar certificado em PDF</a>
+        : settings.data && done === lessons.length && <IssueCertificate order={order.data} product={product.data} />}
       <div className="grid gap-5 lg:grid-cols-[270px_1fr]">
         <nav aria-label="Módulos e aulas" className="space-y-4 rounded-2xl border border-areia-200 bg-white p-4">
           {modules.map((module) => (

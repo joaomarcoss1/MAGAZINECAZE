@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/input";
 import type { CourseModule, CourseLesson } from "@/lib/courses/content";
-import { saveCourseContent } from "./actions";
+import { saveCertificateSettings, saveCourseContent } from "./actions";
 
 export function ModuleForm({ product, module }: { product: string; module?: CourseModule }) {
   const [state, action, pending] = useActionState(saveCourseContent.bind(null, product, "module", module?.id ?? null), {});
@@ -32,6 +32,18 @@ export function LessonForm({ product, moduleId, lesson }: { product: string; mod
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="published" defaultChecked={lesson?.published ?? false} /> Aula publicada</label>
       <Button type="submit" className="justify-self-start" variant="outline" disabled={pending}>{lesson ? "Salvar aula" : "Adicionar aula"}</Button>
       {state.message && <p role="status" className="self-center text-sm">{state.message}</p>}
+    </form>
+  );
+}
+
+export function CertificateSettingsForm({ product, settings }: { product: string; settings?: { issuer: string; workload_hours: number } | null }) {
+  const [state, action, pending] = useActionState(saveCertificateSettings.bind(null, product), {});
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-[1fr_140px_auto] sm:items-end">
+      <Field label="Nome do emissor" name="issuer" defaultValue={settings?.issuer} required maxLength={140} />
+      <Field label="Carga horária (horas)" name="workload_hours" type="number" min={1} max={2000} defaultValue={settings?.workload_hours} required />
+      <Button type="submit" variant="outline" disabled={pending}>Salvar certificado</Button>
+      {state.message && <p role="status" className="text-sm sm:col-span-3">{state.message}</p>}
     </form>
   );
 }

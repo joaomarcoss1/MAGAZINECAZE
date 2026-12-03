@@ -24,6 +24,7 @@ test("aluno vê aulas publicadas, conclui uma aula e perde acesso após reembols
       { module_id: parent.data!.id, title: "Aula em revisão", body: "Conteúdo privado em revisão.", position: 2 },
     ]);
     expect(lessons.error).toBeNull();
+    expect((await db.from("course_certificate_settings").insert({ product_id: id, workload_hours: 12, issuer: "Emissor de teste" })).error).toBeNull();
     expect((await page.request.post("/api/auth/session", { data: { mode: "entrar", email, password } })).status()).toBe(200);
     const sale = await page.request.post("/api/checkout", {
       headers: { "Idempotency-Key": key },
@@ -40,12 +41,22 @@ test("aluno vê aulas publicadas, conclui uma aula e perde acesso após reembols
     await page.getByRole("link", { name: "Acessar", exact: true }).click();
     await expect(page.getByText("Conteúdo exclusivo da aula.")).toBeVisible();
     await expect(page.getByText("Aula em revisão")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Emitir certificado" })).toHaveCount(0);
     await page.getByRole("button", { name: "Marcar aula como concluída" }).click();
     await expect(page.getByText("1 de 1 aulas concluídas")).toBeVisible();
+
+    await page.getByRole("button", { name: "Emitir certificado" }).click();
+    const certificate = page.getByRole("link", { name: "Baixar certificado em PDF" });
+    const certificateUrl = (await certificate.getAttribute("href"))!;
+    expect((await request.get(certificateUrl)).status()).toBe(401);
+    const pdf = await page.request.get(certificateUrl);
+    expect(pdf.headers()["content-type"]).toBe("application/pdf");
+    expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
 
     const payment = await db.from("orders").select("payment_id").eq("id", orderId).single();
     expect((await db.rpc("close_checkout_order", { p_order: orderId, p_status: "refunded", p_payment: payment.data!.payment_id })).data).toBe(true);
     expect((await page.request.get(path)).status()).toBe(404);
+    expect((await page.request.get(certificateUrl)).status()).toBe(404);
   } finally {
     await db.from("orders").delete().eq("checkout_key", key);
     await db.from("products").delete().eq("slug", slug);

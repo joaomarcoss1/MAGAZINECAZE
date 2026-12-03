@@ -7,7 +7,7 @@ export function maskedWatermarkCpf(cpf: string) {
   return digits.length === 11 ? "***.***." + digits.slice(6, 9) + "-**" : "***.***.***-**";
 }
 
-function supportedText(font: PDFFont, text: string) {
+export function supportedText(font: PDFFont, text: string) {
   return Array.from(text.normalize("NFC").replace(/[\p{C}\s]+/gu, " "), (letter) => {
     try { font.encodeText(letter); return letter; }
     catch { return "?"; }
