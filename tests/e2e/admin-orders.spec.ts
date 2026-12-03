@@ -69,7 +69,7 @@ test("painel combina filtros de pedidos e preserva a seleção ao paginar", asyn
     const rejected = await page.request.get("/api/admin/pedidos/exportar" + tampered.search);
     expect(rejected.status()).toBe(422);
     await page.goto(tampered.href);
-    await expect(page.getByRole("alert")).toContainText("buscar novamente");
+    await expect(page.getByRole("alert").filter({ hasText: "buscar novamente" })).toBeVisible();
   } finally {
     await db.from("orders").delete().in("number", numbers);
     await db.auth.admin.deleteUser(staff.data.user!.id);
