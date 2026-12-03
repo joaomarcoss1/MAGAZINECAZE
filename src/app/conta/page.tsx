@@ -42,6 +42,7 @@ export default async function AccountPage() {
           <p className="mt-1 text-sm text-ink-500">{user.email}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/conta/enderecos" className="inline-flex items-center rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">Endereços</Link>
           <Link href="/conta/licencas" className="inline-flex items-center rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">Licenças</Link>
           <Link href="/conta/notas" className="inline-flex items-center rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">Notas fiscais</Link>
           <Link href="/conta/dados" className="inline-flex items-center rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">Meus dados</Link>
