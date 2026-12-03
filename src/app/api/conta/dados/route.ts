@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/lib/auth";
 import { limitRequest } from "@/lib/security/limits";
-import { createAdminClient } from "@/lib/supabase/server";
+import { savedAddressColumns } from "@/lib/account/addresses";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -10,9 +11,13 @@ export async function GET(request: Request) {
 
   const db = createAdminClient();
   if (!db) return new Response(null, { status: 503 });
-  const { data, error } = await db.rpc("export_privacy_data", { p_user: user.id });
-  if (error || !data?.profile) return new Response(null, { status: 503 });
-  return Response.json(data, { headers: {
+  const session = await createClient();
+  const [{ data, error }, addresses] = await Promise.all([
+    db.rpc("export_privacy_data", { p_user: user.id }),
+    session?.from("customer_addresses").select(savedAddressColumns).order("created_at", { ascending: false }),
+  ]);
+  if (error || !data?.profile || !addresses || addresses.error) return new Response(null, { status: 503 });
+  return Response.json({ ...data, saved_addresses: addresses.data }, { headers: {
     "Content-Disposition": 'attachment; filename="meus-dados-magazine-caze.json"',
     "Cache-Control": "private, no-store",
     "X-Content-Type-Options": "nosniff",

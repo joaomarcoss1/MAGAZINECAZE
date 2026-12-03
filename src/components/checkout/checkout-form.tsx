@@ -8,7 +8,8 @@ import { store } from "@/lib/config";
 import { cn, formatBRL, installments, pixPrice } from "@/lib/format";
 import { FreightOptions, type SelectedFreight } from "./freight-options";
 import { shippingFor } from "@/lib/shipping";
-import { Field } from "@/components/ui/input";
+import type { SavedAddress } from "@/lib/account/addresses";
+import { Field, inputClass } from "@/components/ui/input";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ProductCover } from "@/components/product/product-cover";
 import { OrderSummary } from "@/components/cart/order-summary";
@@ -52,6 +53,8 @@ export function CheckoutForm() {
   const [a, setA] = useState({ cep: "", street: "", number: "", complement: "", district: "", city: "", state: "" });
 
   const [signedIn, setSignedIn] = useState(false);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [selectedAddress, setSelectedAddress] = useState("");
   useEffect(() => {
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return;
     const controller = new AbortController();
@@ -60,6 +63,7 @@ export function CheckoutForm() {
       .then((profile) => {
         if (!profile || controller.signal.aborted) return;
         setSignedIn(true);
+        setSavedAddresses(profile.savedAddresses ?? []);
         setC((value) => ({
           name: value.name || profile.name, email: value.email || profile.email,
           cpf: value.cpf || maskCPF(profile.cpf), phone: value.phone || maskPhone(profile.phone),
@@ -166,6 +170,23 @@ export function CheckoutForm() {
 
         {physical && (
           <Step n={2} title="Endereço de entrega" icon={MapPin}>
+            {savedAddresses.length > 0 && (
+              <label className="mb-4 block text-sm font-semibold">
+                Preencher com endereço salvo
+                <select className={inputClass} value={selectedAddress} onChange={(event) => {
+                  setSelectedAddress(event.target.value);
+                  const address = savedAddresses.find((entry) => entry.id === event.target.value);
+                  if (address) {
+                    const { cep, street, number, complement, district, city, state } = address;
+                    setA({ cep: maskCEP(cep), street, number, complement, district, city, state });
+                    setQuoteAttempt((value) => value + 1);
+                  }
+                }}>
+                  <option value="">Selecione um endereço</option>
+                  {savedAddresses.map((address) => <option key={address.id} value={address.id}>{address.label}</option>)}
+                </select>
+              </label>
+            )}
             <div className="grid gap-4 sm:grid-cols-6">
               <Field label="CEP" inputMode="numeric" autoComplete="postal-code" value={a.cep} onChange={(e) => { const v = maskCEP(e.target.value); setA({ ...a, cep: v }); lookupCep(v); }} className="sm:col-span-2" required />
               <Field label="Rua" autoComplete="address-line1" value={a.street} onChange={(e) => setA({ ...a, street: e.target.value })} className="sm:col-span-4" required />
