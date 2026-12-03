@@ -91,3 +91,50 @@ test("edição em lote rejeita preço promocional incompatível sem atualizar o 
     await db.auth.admin.deleteUser(user.data.user!.id);
   }
 });
+
+test("prévia administrativa e duplicação mantêm a cópia como rascunho", async ({ page }) => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  test.skip(!url, "Exige Supabase local");
+  const db = createClient(url!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const key = randomUUID().slice(0, 8);
+  const email = "admin-copia-" + key + "@example.com";
+  const password = "senha-copia-teste-123";
+  const user = await db.auth.admin.createUser({ email, password, email_confirm: true });
+  expect(user.error).toBeNull();
+  const slug = "copia-produto-" + key;
+  try {
+    expect((await db.from("profiles").update({ role: "admin" }).eq("id", user.data.user!.id)).error).toBeNull();
+    const original = await db.from("products").insert({
+      slug, title: "Original " + key, type: "fisico", category_slug: "achadinhos",
+      price_cents: 1200, stock: 7, sku: "ORIG-" + key, subtitle: "Subtítulo da prévia",
+    }).select("id").single();
+    expect(original.error).toBeNull();
+    const id = original.data!.id;
+    expect((await db.from("product_variants").insert({
+      product_id: id, sku: "OPCAO-" + key, options: { modelo: "Modelo A" }, price_cents: 1500, stock: 3,
+    })).error).toBeNull();
+
+    const edit = "/admin/produtos/" + id;
+    expect(new URL((await page.request.get(edit + "/previa")).url()).pathname).not.toBe(edit + "/previa");
+    expect((await page.request.post("/api/auth/session", { data: { mode: "entrar", email, password } })).ok()).toBe(true);
+    await page.goto(edit);
+    await page.getByRole("link", { name: "Abrir prévia" }).click();
+    await expect(page.getByRole("heading", { name: "Original " + key })).toBeVisible();
+    await expect(page.getByText("Subtítulo da prévia")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Opções" })).toContainText("Modelo A");
+    await page.getByRole("link", { name: "Voltar à edição" }).click();
+    await page.getByRole("button", { name: "Duplicar como rascunho" }).click();
+    await expect(page).not.toHaveURL(new RegExp(id + "$"));
+    const copy = await db.from("products").select("id,slug,stock,sku,status,active,publish_at")
+      .like("slug", slug + "-copia-%").single();
+    expect(copy.error).toBeNull();
+    expect(copy.data).toMatchObject({ stock: 0, sku: null, status: "draft", active: false, publish_at: null });
+    const variants = await db.from("product_variants").select("sku,options,stock,price_cents").eq("product_id", copy.data!.id);
+    expect(variants.data).toEqual([{ sku: expect.stringMatching(/^COPIA-/), options: { modelo: "Modelo A" }, stock: 0, price_cents: 1500 }]);
+    expect((await page.request.get("/produto/" + copy.data!.slug)).status()).toBe(404);
+    expect((await db.from("products").select("stock,active").eq("id", id).single()).data).toEqual({ stock: 7, active: true });
+  } finally {
+    await db.from("products").delete().like("slug", slug + "%");
+    await db.auth.admin.deleteUser(user.data.user!.id);
+  }
+});
