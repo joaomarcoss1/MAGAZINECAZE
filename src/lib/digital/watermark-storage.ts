@@ -8,7 +8,7 @@ const pdfBucket = "digital-watermarked";
 const maxPdfBytes = 20 * 1024 * 1024;
 type DB = NonNullable<ReturnType<typeof createAdminClient>>;
 
-export async function prepareWatermark(db: DB, order: Order, productId: string, path: string, downloadName: string) {
+export async function prepareWatermark(db: DB, order: Order, productId: string, path: string, downloadName: string, ttl: number) {
   const original = db.storage.from("digital");
   const cache = db.storage.from(pdfBucket);
   const source = await original.info(path);
@@ -17,7 +17,7 @@ export async function prepareWatermark(db: DB, order: Order, productId: string, 
   if (!fingerprint) throw new Error("Versão do PDF indisponível.");
   const digest = createHash("sha256").update(JSON.stringify(["pdf-v1", path, fingerprint])).digest("hex").slice(0, 32);
   const cachePath = order.id + "/" + productId + "-" + digest + ".pdf";
-  let signed = await cache.createSignedUrl(cachePath, 120, { download: downloadName });
+  let signed = await cache.createSignedUrl(cachePath, ttl, { download: downloadName });
   if (!signed.data) {
     const hold = await db.rpc("hold_watermark_generation", { p_order: order.id, p_email: order.customer.email });
     if (hold.error || !hold.data) throw new Error("Pedido indisponível.");
@@ -25,7 +25,7 @@ export async function prepareWatermark(db: DB, order: Order, productId: string, 
     if (file.error || !file.data || file.data.size > maxPdfBytes) throw new Error("PDF indisponível.");
     const bytes = await watermarkPdf(new Uint8Array(await file.data.arrayBuffer()), order.customer);
     await cache.upload(cachePath, bytes, { contentType: "application/pdf", cacheControl: "0", upsert: false });
-    signed = await cache.createSignedUrl(cachePath, 120, { download: downloadName });
+    signed = await cache.createSignedUrl(cachePath, ttl, { download: downloadName });
   }
   if (!signed.data) throw new Error("Entrega indisponível.");
   return signed.data.signedUrl;

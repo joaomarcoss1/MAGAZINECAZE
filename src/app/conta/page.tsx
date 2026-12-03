@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/config";
 import { listOrders } from "@/lib/orders/store";
+import { createAdminClient } from "@/lib/supabase/server";
 import { Library, OrdersList } from "@/components/account/orders-list";
 import { LocalOrders } from "@/components/account/local-orders";
 
@@ -24,7 +25,11 @@ export default async function AccountPage() {
 
   const user = await getCurrentUser();
   if (!user) redirect("/entrar?next=/conta");
-  const orders = await listOrders({ userId: user.id, email: user.email });
+  const [orders, access] = await Promise.all([
+    listOrders({ userId: user.id, email: user.email }),
+    createAdminClient()?.rpc("customer_access_periods", { p_user: user.id }),
+  ]);
+  const accessPeriods = Array.isArray(access?.data) ? access.data : [];
   const dto = orders.map(({ id, number, status, totalCents, createdAt, items, fulfillmentStatus }) => ({ id, number, status, totalCents, createdAt, items, fulfillmentStatus }));
 
   return (
@@ -51,7 +56,7 @@ export default async function AccountPage() {
       </div>
       <section>
         <h2 className="mb-4 text-xl font-extrabold">Meus produtos</h2>
-        <Library orders={dto} courses />
+        <Library orders={dto} courses accessPeriods={accessPeriods} />
       </section>
       <section>
         <h2 className="mb-4 text-xl font-extrabold">Meus pedidos</h2>

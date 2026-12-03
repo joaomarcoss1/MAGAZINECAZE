@@ -32,6 +32,7 @@ export interface Product {
   specs: Record<string, string>;
   /** Para físicos: estoque. Digitais: null (ilimitado). */
   stock: number | null;
+  accessDays?: number | null;
   weightGrams?: number | null;
   widthMm?: number | null;
   heightMm?: number | null;

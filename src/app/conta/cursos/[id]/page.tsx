@@ -26,12 +26,13 @@ export default async function CoursePage({ params, searchParams }: {
   const access = await db.rpc("course_access", { p_user: user.id, p_order: order.data, p_product: product.data });
   if (access.error || !access.data) notFound();
 
-  const [modules, purchase, progress, certificate, settings] = await Promise.all([
+  const [modules, purchase, progress, certificate, settings, period] = await Promise.all([
     getCourseModules(product.data, true),
     getOrder(order.data),
     db.from("course_progress").select("lesson_id").eq("entitlement_id", access.data),
     db.from("course_certificates").select("id").eq("entitlement_id", access.data).maybeSingle(),
     db.from("course_certificate_settings").select("product_id").eq("product_id", product.data).maybeSingle(),
+    db.from("entitlements").select("expires_at").eq("id", access.data).maybeSingle(),
   ]);
   if (!modules.length) {
     redirect("/api/download/" + product.data + "?pedido=" + order.data);
@@ -41,7 +42,8 @@ export default async function CoursePage({ params, searchParams }: {
   const active = lessons.find((lesson) => lesson.id === query.aula) ?? lessons[0];
   const completed = new Set(progress.data.map(({ lesson_id }) => lesson_id));
   const done = lessons.filter((lesson) => completed.has(lesson.id)).length;
-  const video = bunnyPlayerUrl(active.video_id);
+  if (period.error || !period.data) notFound();
+  const video = bunnyPlayerUrl(active.video_id, process.env, undefined, period.data.expires_at);
   const title = purchase?.items.find((item) => item.productId === product.data)?.title ?? "Área do aluno";
 
   return (

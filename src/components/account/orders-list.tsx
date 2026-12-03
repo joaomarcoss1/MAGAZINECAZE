@@ -22,7 +22,10 @@ const statusTone: Record<OrderStatus, string> = {
   expired: "bg-areia-200 text-ink-500",
 };
 
-export function Library({ orders, courses = false }: { orders: OrderSummaryDTO[]; courses?: boolean }) {
+type AccessPeriod = { order_id: string; product_id: string; expires_at: string | null; expired: boolean };
+
+export function Library({ orders, courses = false, accessPeriods = [] }: { orders: OrderSummaryDTO[]; courses?: boolean; accessPeriods?: AccessPeriod[] }) {
+  const expiresByItem = new Map(accessPeriods.map((entry) => [entry.order_id + "/" + entry.product_id, entry]));
   const items = orders
     .filter((o) => o.status === "paid")
     .flatMap((o) => o.items.filter((i) => i.type !== "fisico").map((i) => ({ ...i, orderId: o.id })));
@@ -38,16 +41,20 @@ export function Library({ orders, courses = false }: { orders: OrderSummaryDTO[]
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((i) => {
         const isCourse = i.type === "curso" || i.type === "preparatorio";
+        const period = expiresByItem.get(i.orderId + "/" + i.productId);
+        const expires = period?.expires_at;
+        const expired = period?.expired;
         return (
           <div key={`${i.orderId}-${i.productId}`} className="flex flex-col rounded-2xl border border-areia-200 bg-white p-5 shadow-[var(--shadow-card)]">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">{isCourse ? "Curso" : i.type === "ebook" ? "E-book" : "Sistema"}</p>
             <p className="mt-1 flex-1 font-bold">{i.title}</p>
+            {expires && <p className="mt-2 text-sm">{expired ? "Acesso expirado em " : "Acesso até "}{formatDate(expires)}</p>}
             <a
-              href={(isCourse && courses ? "/conta/cursos/" : "/api/download/") + i.productId + "?pedido=" + i.orderId}
+              href={expired ? "/produto/" + i.slug : (isCourse && courses ? "/conta/cursos/" : "/api/download/") + i.productId + "?pedido=" + i.orderId}
               className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-mandacaru-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-mandacaru-600"
             >
-              {isCourse ? <PlayCircle className="size-4" /> : <Download className="size-4" />}
-              {isCourse ? "Acessar" : "Baixar"}
+              {!expired && (isCourse ? <PlayCircle className="size-4" /> : <Download className="size-4" />)}
+              {expired ? "Comprar novo acesso" : isCourse ? "Acessar" : "Baixar"}
             </a>
           </div>
         );

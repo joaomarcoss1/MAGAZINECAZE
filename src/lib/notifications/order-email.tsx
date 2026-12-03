@@ -1,8 +1,8 @@
 import { render } from "@react-email/render";
 
-type Props = { title: string; order: string; url: string; linkLabel?: string; accountUrl?: string; pix?: string; tracking?: string };
+type Props = { title: string; order: string; url: string; linkLabel?: string; message?: string; accountUrl?: string; pix?: string; tracking?: string };
 
-function OrderEmail({ title, order, url, linkLabel = "Acompanhar pedido", accountUrl, pix, tracking }: Props) {
+function OrderEmail({ title, order, url, linkLabel = "Acompanhar pedido", message, accountUrl, pix, tracking }: Props) {
   return (
     <html lang="pt-BR">
       <body style={{ backgroundColor: "#f7f5ef", color: "#20262d", fontFamily: "Arial, sans-serif", padding: "24px" }}>
@@ -10,6 +10,7 @@ function OrderEmail({ title, order, url, linkLabel = "Acompanhar pedido", accoun
           <p style={{ color: "#0f4772", fontWeight: 700 }}>Magazine Cazé</p>
           <h1 style={{ color: "#0f4772" }}>{title}</h1>
           <p>Pedido {order}</p>
+          {message && <p>{message}</p>}
           <p><a style={{ color: "#0f4772" }} href={url}>{linkLabel}</a></p>
           {accountUrl && <p><a style={{ color: "#0f4772" }} href={accountUrl}>Acessar meus produtos digitais</a></p>}
           {tracking && <p>Código de rastreio: <strong>{tracking}</strong></p>}

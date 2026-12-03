@@ -5,6 +5,7 @@ import { store } from "@/lib/config";
 import { renderOrderEmail } from "@/lib/notifications/order-email";
 import { sendOrderWhatsApp, whatsappSettings } from "@/lib/notifications/whatsapp";
 import { validCron } from "@/lib/security/cron";
+import { formatDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -19,6 +20,10 @@ export async function GET(request: Request) {
   if (!db || (!emailEnabled && !whatsapp.success) || !process.env.MERCADOPAGO_ACCESS_TOKEN) {
     return Response.json({ error: "Configuração incompleta." }, { status: 503 });
   }
+  if (emailEnabled) {
+    const reminders = await db.rpc("queue_access_expiry_notices");
+    if (reminders.error) return Response.json({ error: "Não foi possível enfileirar avisos de validade." }, { status: 503 });
+  }
   const { data, error } = await db.rpc("claim_order_notifications", { p_email: emailEnabled, p_whatsapp: whatsapp.success });
   if (error || !Array.isArray(data)) return Response.json({ error: "Fila indisponível." }, { status: 503 });
   let failures = 0;
@@ -30,7 +35,12 @@ export async function GET(request: Request) {
       const pending = order.status === "pending";
       const canSendTracking = paid && Boolean(order.trackingCode);
       const fiscal = job.event.startsWith("fiscal_");
-      const orderUrl = new URL(fiscal ? "/conta/notas" : `/pedido/${order.id}`, store.url).href;
+      const accessNotice = job.event.startsWith("access_");
+      const expiry = accessNotice ? await db.from("entitlements").select("expires_at,product_id")
+        .eq("id", job.event.slice(7)).eq("order_id", order.id).gt("expires_at", new Date().toISOString()).maybeSingle() : null;
+      if (expiry?.error) throw expiry.error;
+      const accessItem = expiry?.data && order.items.find((item) => item.productId === expiry.data?.product_id);
+      const orderUrl = new URL(fiscal ? "/conta/notas" : accessNotice ? "/conta" : `/pedido/${order.id}`, store.url).href;
       if (whatsapp.success && job.event.startsWith("whatsapp_") && order.customer.whatsappConsent) {
         const pixDue = pending && order.pix && Date.parse(order.pix.expiresAt) > Date.now();
         if (job.event === "whatsapp_pix" ? pixDue : canSendTracking) {
@@ -42,18 +52,20 @@ export async function GET(request: Request) {
       }
       const trackingLabel = Object.hasOwn(trackingLabels, job.event)
         ? trackingLabels[job.event as keyof typeof trackingLabels] : undefined;
-      const eligible = fiscal ? Boolean(order.customer.email) && (paid || order.status === "refunded") :
+      const eligible = accessNotice ? paid && Boolean(accessItem && order.customer.email) : fiscal ? Boolean(order.customer.email) && (paid || order.status === "refunded") :
         job.event === "created" ? pending : job.event === "paid" || trackingLabel ? paid :
         job.event === "refunded" && order.status === "refunded";
       if (eligible) {
-        const label = fiscal ? "Nota fiscal disponível" : trackingLabel ?? (job.event === "paid" ? "Pagamento aprovado" : job.event === "refunded" ? "Reembolso confirmado" : "Pedido recebido");
-        const linkLabel = fiscal ? "Acessar PDF e XML em Minha conta" : "Acompanhar pedido";
+        const label = accessNotice ? "Acesso digital perto do vencimento" : fiscal ? "Nota fiscal disponível" : trackingLabel ?? (job.event === "paid" ? "Pagamento aprovado" : job.event === "refunded" ? "Reembolso confirmado" : "Pedido recebido");
+        const linkLabel = accessNotice ? "Ver meus produtos" : fiscal ? "Acessar PDF e XML em Minha conta" : "Acompanhar pedido";
         const lines = [`${label} — ${order.number}`, linkLabel + " " + orderUrl];
+        const message = accessItem && expiry?.data?.expires_at ? accessItem.title + " · Acesso até " + formatDate(expiry.data.expires_at) : undefined;
+        if (message) lines.push(message);
         if (job.event === "created" && order.pix) lines.push(`Pix copia e cola: ${order.pix.qrCode}`);
         if (job.event === "paid") lines.push(`Produtos digitais: ${new URL("/conta", store.url).href}`);
         const tracking = trackingLabel ? order.trackingCode ?? undefined : undefined;
         if (tracking) lines.push("Código de rastreio: " + tracking);
-        const html = await renderOrderEmail({ title: label, order: order.number, url: orderUrl, linkLabel,
+        const html = await renderOrderEmail({ title: label, order: order.number, url: orderUrl, linkLabel, message,
           accountUrl: job.event === "paid" ? new URL("/conta", store.url).href : undefined,
           tracking,
           pix: job.event === "created" ? order.pix?.qrCode : undefined });

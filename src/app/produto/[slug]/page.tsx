@@ -118,6 +118,7 @@ export default async function ProductPage({ params }: Props) {
             </div>
             </>}
             <div className="mt-5 grid gap-3">
+              {product.accessDays && <p className="text-sm font-semibold">Acesso por {product.accessDays} dias após a aprovação do pagamento</p>}
               <ProductPurchase product={product} variants={variants} />
             </div>
             {!variants.length && product.stock !== null && product.stock < 30 && (
@@ -145,7 +146,7 @@ export default async function ProductPage({ params }: Props) {
         <section className="rounded-2xl border border-areia-200 bg-white p-6 sm:p-8">
           <h2 className="text-xl font-extrabold">Ficha técnica</h2>
           <dl className="mt-4 divide-y divide-areia-200 text-sm">
-            {Object.entries(product.specs).map(([k, v]) => (
+            {Object.entries(product.specs).filter(([field]) => !product.accessDays || field.toLowerCase() !== "acesso").map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 py-2.5">
                 <dt className="text-ink-500">{k}</dt>
                 <dd className="text-right font-semibold text-ink-900">{v}</dd>
