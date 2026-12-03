@@ -6,7 +6,8 @@ import { CheckCircle2, Clock, Download, PlayCircle, Truck, XCircle } from "lucid
 import { getOrder, getOrderEvents } from "@/lib/orders/store";
 import { fulfillmentLabels, orderEventLabels, orderStatusLabel } from "@/lib/orders/types";
 import { isPaymentSimulated } from "@/lib/payments";
-import { isDemoMode } from "@/lib/config";
+import { isDemoMode, store } from "@/lib/config";
+import { supportWhatsApp } from "@/lib/support";
 import { getCurrentUser } from "@/lib/auth";
 import { formatBRL, formatDate } from "@/lib/format";
 import { PixPanel, SimulateButton } from "@/components/order/pix-panel";
@@ -26,6 +27,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const user = paid && !isDemoMode ? await getCurrentUser() : null;
   const canOpen = isDemoMode || (user && (order.userId ? order.userId === user.id : user.email.toLowerCase() === order.customer.email.toLowerCase()));
   const simulated = isPaymentSimulated();
+  const whatsapp = supportWhatsApp(store.whatsapp, order.number);
   const qrImage =
     pending && order.pix
       ? order.pix.qrCodeBase64
@@ -117,6 +119,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       )}
       {order.shippingService && <p className="mt-6 text-center text-sm">Entrega: {order.shippingService.carrier} · {order.shippingService.name}</p>}
       {order.trackingCode && <p className="mt-6 text-center text-sm">Código de rastreio <strong>{order.trackingCode}</strong></p>}
+      <div className="mt-6 flex flex-wrap justify-center gap-3 text-sm font-semibold">
+        <Link href="/ajuda" className="rounded-xl border border-areia-200 px-4 py-2 underline">Central de ajuda</Link>
+        {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-areia-200 px-4 py-2 underline">Falar no WhatsApp sobre este pedido</a>}
+      </div>
       <p className="mt-6 text-center text-sm text-ink-500">
         Acompanhe seus pedidos e acesse seus produtos em{" "}
         <Link href="/conta" className="font-semibold text-brand-600 hover:underline">Minha conta</Link>.

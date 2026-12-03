@@ -19,7 +19,7 @@ const groups = [
       { href: "/ajuda/trocas-e-reembolso", label: "Trocas e reembolso" },
       { href: "/ajuda/entrega-digital", label: "Como recebo meu produto?" },
       { href: "/conta", label: "Meus pedidos" },
-      { href: "/ajuda/atendimento", label: "Atendimento" },
+      { href: "/ajuda", label: "Central de ajuda" },
     ],
   },
   {
