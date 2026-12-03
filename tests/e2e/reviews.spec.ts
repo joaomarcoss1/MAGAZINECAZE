@@ -69,7 +69,9 @@ test("avaliação paga só aparece após moderação e atualiza a nota do catál
     expect((await db.from("orders").update({ paid_at: old }).eq("id", orderId)).error).toBeNull();
     expect((await recent()).data).toBe(0);
     expect((await db.from("orders").update({ paid_at: new Date().toISOString() }).eq("id", orderId)).error).toBeNull();
-    const refunded = await db.rpc("close_checkout_order", { p_order: orderId, p_status: "refunded" });
+    const charge = await db.from("orders").select("payment_id").eq("id", orderId).single();
+    expect(charge.error).toBeNull();
+    const refunded = await db.rpc("close_checkout_order", { p_order: orderId, p_status: "refunded", p_payment: charge.data!.payment_id });
     expect(refunded.data).toBe(true);
     expect((await recent()).data).toBe(0);
   } finally {
