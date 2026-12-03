@@ -46,11 +46,15 @@ export async function GET(request: Request) {
       const pixReminder = job.event === "pix_expiring";
       const fiscal = job.event.startsWith("fiscal_");
       const accessNotice = job.event.startsWith("access_");
+      const accessResend = job.event.startsWith("resend_access_");
+      const currentAccess = paid && accessResend ? await db.from("entitlements").select("id")
+        .eq("order_id", order.id).or("expires_at.is.null,expires_at.gt." + new Date().toISOString()).limit(1) : null;
+      if (currentAccess?.error) throw currentAccess.error;
       const expiry = accessNotice ? await db.from("entitlements").select("expires_at,product_id")
         .eq("id", job.event.slice(7)).eq("order_id", order.id).gt("expires_at", new Date().toISOString()).maybeSingle() : null;
       if (expiry?.error) throw expiry.error;
       const accessItem = expiry?.data && order.items.find((item) => item.productId === expiry.data?.product_id);
-      const orderUrl = new URL(fiscal ? "/conta/notas" : accessNotice ? "/conta" : `/pedido/${order.id}`, store.url).href;
+      const orderUrl = new URL(fiscal ? "/conta/notas" : accessNotice || accessResend ? "/conta" : `/pedido/${order.id}`, store.url).href;
       if (whatsapp.success && job.event.startsWith("whatsapp_") && order.customer.whatsappConsent) {
         const pixDue = job.event === "whatsapp_pix" && await confirmedPendingPix(order);
         if (job.event === "whatsapp_pix" ? pixDue : canSendTracking) {
@@ -62,12 +66,12 @@ export async function GET(request: Request) {
       }
       const trackingLabel = Object.hasOwn(trackingLabels, job.event)
         ? trackingLabels[job.event as keyof typeof trackingLabels] : undefined;
-      const eligible = pixReminder ? order.customer.pixReminder === true && await confirmedPendingPix(order) : accessNotice ? paid && Boolean(accessItem && order.customer.email) : fiscal ? Boolean(order.customer.email) && (paid || order.status === "refunded") :
+      const eligible = accessResend ? Boolean(currentAccess?.data?.length && order.customer.email) : pixReminder ? order.customer.pixReminder === true && await confirmedPendingPix(order) : accessNotice ? paid && Boolean(accessItem && order.customer.email) : fiscal ? Boolean(order.customer.email) && (paid || order.status === "refunded") :
         job.event === "created" ? pending : job.event === "paid" || trackingLabel ? paid :
         job.event === "refunded" && order.status === "refunded";
       if (eligible) {
-        const label = pixReminder ? "Seu Pix está perto de vencer" : accessNotice ? "Acesso digital perto do vencimento" : fiscal ? "Nota fiscal disponível" : trackingLabel ?? (job.event === "paid" ? "Pagamento aprovado" : job.event === "refunded" ? "Reembolso confirmado" : "Pedido recebido");
-        const linkLabel = pixReminder ? "Ver QR Code e copiar Pix" : accessNotice ? "Ver meus produtos" : fiscal ? "Acessar PDF e XML em Minha conta" : "Acompanhar pedido";
+        const label = accessResend ? "Instruções de acesso do pedido" : pixReminder ? "Seu Pix está perto de vencer" : accessNotice ? "Acesso digital perto do vencimento" : fiscal ? "Nota fiscal disponível" : trackingLabel ?? (job.event === "paid" ? "Pagamento aprovado" : job.event === "refunded" ? "Reembolso confirmado" : "Pedido recebido");
+        const linkLabel = pixReminder ? "Ver QR Code e copiar Pix" : accessNotice || accessResend ? "Ver meus produtos" : fiscal ? "Acessar PDF e XML em Minha conta" : "Acompanhar pedido";
         const lines = [`${label} — ${order.number}`, linkLabel + " " + orderUrl];
         const message = accessItem && expiry?.data?.expires_at ? accessItem.title + " · Acesso até " + formatDate(expiry.data.expires_at) : undefined;
         if (message) lines.push(message);

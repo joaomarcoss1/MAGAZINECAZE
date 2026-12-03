@@ -47,3 +47,47 @@ test("detalhe administrativo acompanha pagamento e etapas de envio", async ({ pa
     await db.auth.admin.deleteUser(staff.data.user!.id);
   }
 });
+
+test("reenvio administrativo usa o destinatário do pedido e evita duplicação", async ({ page }) => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  test.skip(!url, "Exige Supabase local");
+  const db = createClient(url!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const key = randomUUID();
+  const email = "admin-reenvio-" + key + "@example.com";
+  const buyer = "comprador-" + key + "@example.com";
+  const password = "senha-detalhe-teste-123";
+  const staff = await db.auth.admin.createUser({ email, password, email_confirm: true });
+  expect(staff.error).toBeNull();
+  const number = "REENVIO-" + key;
+  try {
+    const product = await db.from("products").select("id,slug,title").eq("slug", "enem-completo-2027").single();
+    expect(product.error).toBeNull();
+    const order = await db.from("orders").insert({
+      number, customer: { name: "Comprador de teste", email: buyer }, status: "paid", paid_at: new Date().toISOString(),
+      subtotal_cents: 1500, total_cents: 1500, payment_method: "pix",
+    }).select("id").single();
+    expect(order.error).toBeNull();
+    const id = order.data!.id;
+    const args = { p_order: id, p_actor: staff.data.user!.id, p_key: key };
+    expect((await db.rpc("queue_order_access_resend", args)).data).toBe("denied");
+    expect((await db.from("profiles").update({ role: "admin" }).eq("id", staff.data.user!.id)).error).toBeNull();
+    expect((await db.rpc("queue_order_access_resend", args)).data).toBe("unavailable");
+    expect((await db.from("order_items").insert({
+      order_id: id, product_id: product.data!.id, slug: product.data!.slug, title: product.data!.title,
+      type: "preparatorio", quantity: 1, unit_price_cents: 1500,
+    })).error).toBeNull();
+    expect((await db.from("entitlements").insert({ email: buyer, product_id: product.data!.id, order_id: id })).error).toBeNull();
+    expect((await page.request.post("/api/auth/session", { data: { mode: "entrar", email, password } })).status()).toBe(200);
+    await page.goto("/admin/pedidos/" + id);
+    await page.getByText("Reenviar instruções de acesso").click();
+    await page.getByRole("checkbox", { name: "Enviar para o e-mail registrado no pedido" }).check();
+    await page.getByRole("button", { name: "Agendar reenvio" }).click();
+    await expect(page.getByText("Reenvio agendado para o e-mail do pedido.")).toBeVisible();
+    expect((await db.rpc("queue_order_access_resend", args)).data).toBe("recent");
+    const jobs = await db.from("order_notifications").select("requested_by").eq("order_id", id).like("event", "resend_access_%");
+    expect(jobs.data).toEqual([{ requested_by: staff.data.user!.id }]);
+  } finally {
+    await db.from("orders").delete().eq("number", number);
+    await db.auth.admin.deleteUser(staff.data.user!.id);
+  }
+});

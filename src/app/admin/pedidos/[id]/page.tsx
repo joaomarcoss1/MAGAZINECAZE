@@ -7,6 +7,7 @@ import { getOrder, getOrderEvents } from "@/lib/orders/store";
 import { fulfillmentLabels, orderEventLabels, orderStatusLabel } from "@/lib/orders/types";
 import { createAdminClient } from "@/lib/supabase/server";
 import { OrderFulfillmentActions } from "@/components/admin/order-fulfillment-actions";
+import { ResendAccessForm } from "@/components/admin/resend-access-form";
 import { RefundForm } from "@/components/admin/refund-form";
 
 export default async function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -15,9 +16,11 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
   const order = await getOrder(id);
   const db = createAdminClient();
   if (!order || !db) notFound();
-  const [fulfillment, refund] = await Promise.all([
+  const [fulfillment, refund, resends] = await Promise.all([
     getOrderEvents(order.id),
     db.from("order_notifications").select("created_at").eq("order_id", order.id).eq("event", "refunded").maybeSingle(),
+    db.from("order_notifications").select("id,created_at,sent_at").eq("order_id", order.id)
+      .like("event", "resend_access_%").order("created_at", { ascending: false }).limit(20),
   ]);
   const timeline = [{ key: "created", label: "Pedido criado", at: order.createdAt }];
   if (order.paidAt) timeline.push({ key: "paid", label: "Pagamento aprovado", at: order.paidAt });
@@ -27,6 +30,10 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
     }
   }
   if (refund.data) timeline.push({ key: "refunded", label: "Reembolso integral registrado", at: refund.data.created_at });
+  for (const resend of resends.data ?? []) {
+    timeline.push({ key: "resend-" + resend.id, label: "Reenvio de acesso solicitado", at: resend.created_at });
+    if (resend.sent_at) timeline.push({ key: "resend-sent-" + resend.id, label: "Reenvio processado", at: resend.sent_at });
+  }
   timeline.sort((first, second) => Date.parse(first.at) - Date.parse(second.at));
   const address = order.shippingAddress;
   const paidOrRefunded = order.status === "paid" || order.status === "refunded";
@@ -60,6 +67,9 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
           {order.trackingCode && <p className="text-sm">Rastreio <strong>{order.trackingCode}</strong></p>}
           <OrderFulfillmentActions order={order} />
           {paidOrRefunded && <Link href={"/admin/fiscal/" + order.id} className="inline-block font-semibold underline">Notas fiscais do pedido</Link>}
+          {order.status === "paid" && order.items.some((item) => item.type !== "fisico") && (
+            <ResendAccessForm orderId={order.id} requestKey={randomUUID()} />
+          )}
           {order.status === "paid" && order.paymentId && /^\d+$/.test(order.paymentId) && <RefundForm orderId={order.id} requestKey={randomUUID()} />}
         </section>
       </div>
@@ -84,7 +94,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
 
       <section className="space-y-3 rounded-xl border border-areia-200 bg-white p-5">
         <h2 className="text-lg font-bold">Linha do tempo</h2>
-        {refund.error && <p role="alert">Não foi possível consultar o momento do reembolso.</p>}
+        {(refund.error || resends.error) && <p role="alert">Alguns eventos não puderam ser consultados.</p>}
         <ol className="space-y-2 text-sm">
           {timeline.map((entry) => <li key={entry.key}>{entry.label} · <time dateTime={entry.at}>{formatDate(entry.at)}</time></li>)}
         </ol>
