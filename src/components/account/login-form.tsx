@@ -20,7 +20,7 @@ export function LoginForm({ next }: { next: string }) {
 
   function selectMode(value: typeof mode) {
     setMode(value);
-    setPassword("");
+    if (value === "link" || value === "recuperar") setPassword("");
     setMsg(null);
   }
 
