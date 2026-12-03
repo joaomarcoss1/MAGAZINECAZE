@@ -29,7 +29,8 @@ export async function GET(request: Request) {
       const paid = order.status === "paid";
       const pending = order.status === "pending";
       const canSendTracking = paid && Boolean(order.trackingCode);
-      const orderUrl = new URL(`/pedido/${order.id}`, store.url).href;
+      const fiscal = job.event.startsWith("fiscal_");
+      const orderUrl = new URL(fiscal ? "/conta/notas" : `/pedido/${order.id}`, store.url).href;
       if (whatsapp.success && job.event.startsWith("whatsapp_") && order.customer.whatsappConsent) {
         const pixDue = pending && order.pix && Date.parse(order.pix.expiresAt) > Date.now();
         if (job.event === "whatsapp_pix" ? pixDue : canSendTracking) {
@@ -41,16 +42,18 @@ export async function GET(request: Request) {
       }
       const trackingLabel = Object.hasOwn(trackingLabels, job.event)
         ? trackingLabels[job.event as keyof typeof trackingLabels] : undefined;
-      const eligible = job.event === "created" ? pending : job.event === "paid" || trackingLabel ? paid :
+      const eligible = fiscal ? Boolean(order.customer.email) && (paid || order.status === "refunded") :
+        job.event === "created" ? pending : job.event === "paid" || trackingLabel ? paid :
         job.event === "refunded" && order.status === "refunded";
       if (eligible) {
-        const label = trackingLabel ?? (job.event === "paid" ? "Pagamento aprovado" : job.event === "refunded" ? "Reembolso confirmado" : "Pedido recebido");
-        const lines = [`${label} — ${order.number}`, `Acompanhe o pedido: ${orderUrl}`];
+        const label = fiscal ? "Nota fiscal disponível" : trackingLabel ?? (job.event === "paid" ? "Pagamento aprovado" : job.event === "refunded" ? "Reembolso confirmado" : "Pedido recebido");
+        const linkLabel = fiscal ? "Acessar PDF e XML em Minha conta" : "Acompanhar pedido";
+        const lines = [`${label} — ${order.number}`, linkLabel + " " + orderUrl];
         if (job.event === "created" && order.pix) lines.push(`Pix copia e cola: ${order.pix.qrCode}`);
         if (job.event === "paid") lines.push(`Produtos digitais: ${new URL("/conta", store.url).href}`);
         const tracking = trackingLabel ? order.trackingCode ?? undefined : undefined;
         if (tracking) lines.push("Código de rastreio: " + tracking);
-        const html = await renderOrderEmail({ title: label, order: order.number, url: orderUrl,
+        const html = await renderOrderEmail({ title: label, order: order.number, url: orderUrl, linkLabel,
           accountUrl: job.event === "paid" ? new URL("/conta", store.url).href : undefined,
           tracking,
           pix: job.event === "created" ? order.pix?.qrCode : undefined });

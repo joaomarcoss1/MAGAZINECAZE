@@ -6,6 +6,6 @@ Configure `FOCUS_NFE_HOMOLOG_TOKEN` e `FOCUS_NFE_HOMOLOG_CNPJ` com a conta de te
 
 O worker consulta a referência antes de reenviar e usa exclusivamente o domínio de homologação. Documentos autorizados em teste ficam no painel. Um reembolso impede novas submissões para o pedido; documentos já enviados podem ser consultados para revisão.
 
-Para emissão real ainda são necessários os parâmetros tributários por produto e operação, credenciais de produção e aprovação do contador. O cancelamento fiscal efetivo e a entrega de PDF/XML ao cliente dependem de uma etapa posterior.
+Para emissão real ainda são necessários os parâmetros tributários por produto e operação, credenciais de produção e aprovação do contador. O cancelamento fiscal efetivo depende das regras de cada operação. [Publicação de PDF e XML oficiais](FASE-4F-NOTAS.md)
 
 [Referências na Focus NFe](https://doc.focusnfe.com.br/reference/referencia) · [NF-e](https://doc.focusnfe.com.br/reference/emitir_nfe) · [NFS-e municipal](https://doc.focusnfe.com.br/reference/emitir_nfse) · [NFS-e Nacional](https://doc.focusnfe.com.br/reference/emitir_dps_nacional)
