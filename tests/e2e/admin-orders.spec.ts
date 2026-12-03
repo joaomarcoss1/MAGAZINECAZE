@@ -16,7 +16,8 @@ test("painel combina filtros de pedidos e preserva a seleção ao paginar", asyn
   try {
     expect((await db.from("profiles").update({ role: "admin" }).eq("id", staff.data.user!.id)).error).toBeNull();
     const inserted = await db.from("orders").insert(numbers.map((number, i) => ({
-      number, customer: { name: "Cliente do filtro", email }, subtotal_cents: 1000, total_cents: 1000,
+      number, customer: { name: "Cliente do filtro", email: i === 0 ? "comprador-" + email : email,
+        cpf: i === 0 ? "529.982.247-25" : undefined }, subtotal_cents: 1000, total_cents: 1000,
       status: i === 31 ? "pending" : "paid", payment_method: i === 32 ? "card" : "pix",
       created_at: "2021-10-10T12:00:00Z",
     })));
@@ -39,6 +40,23 @@ test("painel combina filtros de pedidos e preserva a seleção ao paginar", asyn
     await expect(page.getByLabel("Status do pedido")).toHaveValue("paid");
     await expect(page.getByLabel("Método de pagamento")).toHaveValue("pix");
     await expect(page.getByRole("link", { name: "Anterior" })).toBeVisible();
+
+    const search = page.getByRole("searchbox", { name: "Número, e-mail ou CPF" });
+    for (const value of [numbers[0].toLowerCase(), "COMPRADOR-" + email.toUpperCase(), "52998224725"]) {
+      await search.fill(value);
+      await page.getByRole("button", { name: "Filtrar pedidos" }).click();
+      await expect(page.getByRole("link", { name: numbers[0], exact: true })).toBeVisible();
+      await expect(rows).toHaveCount(1);
+      const filtered = new URL(page.url());
+      expect(filtered.searchParams.has("consulta")).toBe(true);
+      expect(filtered.searchParams.has("busca")).toBe(false);
+      expect(filtered.search).not.toContain(encodeURIComponent(value));
+    }
+    const tampered = new URL(page.url());
+    const token = tampered.searchParams.get("consulta")!;
+    tampered.searchParams.set("consulta", (token[0] === "A" ? "B" : "A") + token.slice(1));
+    await page.goto(tampered.href);
+    await expect(page.getByRole("alert").filter({ hasText: "buscar novamente" })).toBeVisible();
   } finally {
     await db.from("orders").delete().in("number", numbers);
     await db.auth.admin.deleteUser(staff.data.user!.id);
