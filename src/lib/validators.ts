@@ -21,6 +21,7 @@ export const customerSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("E-mail inválido")),
   cpf: z.string().refine(isValidCPF, "CPF inválido").transform(onlyDigits),
   whatsappConsent: z.boolean().optional(),
+  pixReminder: z.boolean().optional(),
   phone: z
     .string()
     .transform(onlyDigits)
