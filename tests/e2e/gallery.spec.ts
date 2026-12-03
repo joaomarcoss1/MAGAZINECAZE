@@ -13,7 +13,8 @@ test("admin envia imagens e cliente navega pela galeria ordenada", async ({ page
   expect(admin.error).toBeNull();
   const adminId = admin.data.user!.id;
   const created = await db.from("products").insert({
-    title: "Produto da galeria", slug: "fixture-galeria", category_slug: "ebooks", type: "ebook", price_cents: 1000,
+    title: "Produto da galeria", slug: "fixture-galeria",
+    subtitle: "Produto de teste", description: "Descrição de teste para a edição do produto.", category_slug: "ebooks", type: "ebook", price_cents: 1000,
   }).select("id").single();
   expect(created.error).toBeNull();
   const productId = created.data!.id;
