@@ -54,6 +54,27 @@ test("admin envia imagens e cliente navega pela galeria ordenada", async ({ page
     const second = page.getByRole("img", { name: "Vista laranja" });
     await expect(second).toBeVisible();
     await expect.poll(() => second.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+
+    await page.goto("/admin/produtos/" + productId);
+    await page.getByLabel("Apresentação no YouTube").fill("https://youtu.be/7cjVj1ZyzyE");
+    await page.getByLabel(/Perguntas frequentes/).fill("Tem suporte? | Sim, pelo atendimento da loja.");
+    await page.getByRole("button", { name: "Salvar produto" }).click();
+    await expect(page).toHaveURL(/\/admin\/produtos$/);
+    const storedContent = await db.from("products").select("slug,presentation_video_id,faq").eq("id", productId).single();
+    expect(storedContent.data).toMatchObject({
+      presentation_video_id: "7cjVj1ZyzyE",
+      faq: [{ question: "Tem suporte?", answer: "Sim, pelo atendimento da loja." }],
+    });
+    const video = "https://www.youtube-nocookie.com/embed/7cjVj1ZyzyE";
+    await page.route(video, (route) => route.fulfill({ contentType: "text/html", body: "<p>Player de teste</p>" }));
+    await page.goto("/produto/" + storedContent.data!.slug);
+    await page.getByText("Tem suporte?", { exact: true }).click();
+    await expect(page.getByText("Sim, pelo atendimento da loja.")).toBeVisible();
+    const player = page.getByTitle("Apresentação de Produto da galeria");
+    await expect(player).toHaveCount(0);
+    await page.getByRole("button", { name: "Carregar vídeo do YouTube" }).click();
+    await expect(player).toHaveAttribute("src", video);
+    await expect(player.contentFrame().getByText("Player de teste")).toBeVisible();
   } finally {
     const objects = await db.storage.from("produtos").list(productId);
     if (objects.data?.length) await db.storage.from("produtos").remove(objects.data.map((file) => `${productId}/${file.name}`));

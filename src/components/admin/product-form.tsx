@@ -91,6 +91,12 @@ export function ProductForm({ product, categories, readOnly }: { product: Produc
           <input name="imageUrl" type="url" defaultValue={product?.imageUrl ?? ""} className={inputClass} onChange={(e) => setPreview({ ...preview, imageUrl: e.target.value || null })} />
         </L>
         <L label="Destaques (um por linha)"><textarea name="highlights" rows={4} defaultValue={product?.highlights.join("\n")} className={`${inputClass} h-auto py-3`} /></L>
+        <L label="Apresentação no YouTube" className="sm:col-span-2">
+          <input name="presentationVideo" defaultValue={product?.presentationVideoId ?? ""} maxLength={2048} placeholder="Link do vídeo ou ID" className={inputClass} />
+        </L>
+        <L label="Perguntas frequentes (Pergunta | Resposta, uma por linha)" className="sm:col-span-2">
+          <textarea name="faq" rows={5} maxLength={14500} defaultValue={product?.faq?.map(({ question, answer }) => question + " | " + answer).join("\n")} className={inputClass + " h-auto py-3"} />
+        </L>
         <L label="Ficha técnica (Campo: valor, um por linha)">
           <textarea name="specs" rows={4} defaultValue={Object.entries(product?.specs ?? {}).map(([k, v]) => `${k}: ${v}`).join("\n")} className={`${inputClass} h-auto py-3`} />
         </L>

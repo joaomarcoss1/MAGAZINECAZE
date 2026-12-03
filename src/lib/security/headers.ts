@@ -16,7 +16,7 @@ export function securityHeaders(env: NodeJS.ProcessEnv, card = false) {
     [ "img-src 'self' data: blob:", localCatalogImageOrigin(env.NEXT_PUBLIC_SUPABASE_URL) ].filter(Boolean).join(" "),
     "font-src 'self'",
     `connect-src 'self' ${turnstile} ${analytics} https://viacep.com.br https://api.mercadopago.com ${supabase}${card ? " https://*.mercadopago.com https://*.mercadolibre.com https://*.mlstatic.com" : ""}`.trim(),
-    `frame-src ${turnstile} https://www.mercadopago.com.br${bunny}${card ? " https:" : ""}`,
+    `frame-src ${turnstile} https://www.mercadopago.com.br https://www.youtube-nocookie.com${bunny}${card ? " https:" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
