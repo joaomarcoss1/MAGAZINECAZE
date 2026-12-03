@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { affiliateCode } from "@/lib/affiliate";
 import { Button } from "@/components/ui/button";
 import { cookieConsentKey, onlyEssential, readConsent, storeConsent, type ConsentChoice } from "@/lib/cookie-consent";
 
@@ -30,6 +32,17 @@ function persist(choice: ConsentChoice) {
 export function CookiePreferences() {
   const raw = useSyncExternalStore(subscribe, snapshot, () => undefined);
   const saved = readConsent(raw);
+  const marketing = Boolean(saved?.marketing);
+  const path = usePathname();
+
+  useEffect(() => {
+    if (!marketing || !process.env.NEXT_PUBLIC_SUPABASE_URL) return;
+    const code = affiliateCode.safeParse(new URLSearchParams(window.location.search).get("ref"));
+    if (!code.success) return;
+    void fetch("/api/afiliados/atribuir", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code.data }), keepalive: true,
+    }).catch(() => {});
+  }, [marketing, path]);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<ConsentChoice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -69,7 +82,7 @@ export function CookiePreferences() {
         <section aria-label="Preferências de cookies"
           className="fixed bottom-3 left-3 right-3 z-50 max-w-lg space-y-3 rounded-2xl border border-areia-200 bg-white p-4 text-sm text-ink-900 shadow-xl sm:right-auto">
           <h2 className="text-lg font-bold">Preferências de cookies</h2>
-          <p>Usamos cookies necessários para login, carrinho e segurança. Você pode escolher os opcionais e mudar de ideia pelo rodapé.</p>
+          <p>Usamos cookies necessários para login, carrinho e segurança. Cookies de marketing registram indicações de afiliados. Você pode ajustar a escolha pelo rodapé.</p>
           <Link href="/ajuda/privacidade" className="font-semibold text-brand-700 underline">Como usamos seus dados</Link>
           {draft && (
             <fieldset disabled={busy} className="grid gap-2 rounded-xl border border-areia-200 p-3">

@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getProductVariants, getProductsByIds } from "@/lib/catalog/repository";
+import { checkoutAffiliate } from "@/lib/affiliate-server";
 import { store } from "@/lib/config";
 import { pixPrice } from "@/lib/format";
 import { getCurrentUser } from "@/lib/auth";
@@ -18,7 +19,7 @@ import { verifyCheckoutChallenge } from "@/lib/security/turnstile";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   const parsed = checkoutSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
@@ -102,7 +103,7 @@ export async function POST(req: Request) {
       shippingService,
       totalCents: total,
       paymentMethod: input.method,
-    }, key.data, digest, input.coupon);
+    }, key.data, digest, input.coupon, await checkoutAffiliate(req));
     return await paymentFor(order, input.cardBrick);
   } catch (err) {
     if (err instanceof FreightError) return NextResponse.json({ error: "Não foi possível confirmar o frete. " + err.message }, { status: 409 });
