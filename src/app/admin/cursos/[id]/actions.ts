@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 
 const position = z.string().regex(/^\d{1,4}$/).transform(Number);
@@ -14,7 +14,7 @@ const lessonSchema = moduleSchema.extend({
 }).refine((data) => Boolean(data.body || data.video_id));
 
 export async function saveCourseContent(productId: string, category: "module" | "lesson", id: string | null, _state: { message?: string }, form: FormData): Promise<{ message?: string }> {
-  if ((await getCurrentUser())?.role !== "admin" || !z.uuid().safeParse(productId).success || (id && !z.uuid().safeParse(id).success)) {
+  if (!canAccessArea(await getCurrentUser(), "catalogo") || !z.uuid().safeParse(productId).success || (id && !z.uuid().safeParse(id).success)) {
     return { message: "Acesso negado." };
   }
 
@@ -47,7 +47,7 @@ export async function saveCourseContent(productId: string, category: "module" | 
 }
 
 export async function saveCertificateSettings(productId: string, _state: { message?: string }, form: FormData): Promise<{ message?: string }> {
-  if ((await getCurrentUser())?.role !== "admin" || !z.uuid().safeParse(productId).success) return { message: "Acesso negado." };
+  if (!canAccessArea(await getCurrentUser(), "catalogo") || !z.uuid().safeParse(productId).success) return { message: "Acesso negado." };
   const parsed = z.object({
     issuer: z.string().trim().min(2).max(140),
     workload_hours: z.coerce.number().int().min(1).max(2000),

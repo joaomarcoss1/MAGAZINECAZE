@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { invalidateProduct } from "@/lib/catalog/invalidate";
 import { pageSize } from "@/lib/catalog/pagination";
@@ -15,7 +15,7 @@ const brl = z.string().trim().regex(/^\d{1,8}(?:[.,]\d{1,2})?$/).transform((valu
   .pipe(z.number().int().min(1).max(2147483647));
 
 export async function bulkEditProducts(_previous: string, form: FormData) {
-  if ((await getCurrentUser())?.role !== "admin") return "Acesso negado.";
+  if (!canAccessArea(await getCurrentUser(), "catalogo")) return "Acesso negado.";
   const input = inputs.safeParse({ ids: [...new Set(form.getAll("produto"))], field: form.get("alteracao") });
   if (!input.success) return "Selecione os produtos e o campo que deseja alterar.";
   const { field, ids } = input.data;

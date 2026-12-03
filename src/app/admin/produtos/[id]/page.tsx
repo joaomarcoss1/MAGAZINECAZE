@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { getCategories, rowToProduct } from "@/lib/catalog/repository";
 import { products as seedProducts } from "@/lib/catalog/seed";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -20,12 +20,13 @@ async function load(id: string): Promise<Product | null> {
 }
 
 export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
-  if (!isDemoMode && (await getCurrentUser())?.role !== "admin") notFound();
+  const user = await getCurrentUser();
+  if (!isDemoMode && !canAccessArea(user, "catalogo")) notFound();
   const { id } = await params;
   const product = id === "novo" ? null : await load(id);
   if (id !== "novo" && !product) notFound();
 
-  const db = product?.type === "fisico" ? createAdminClient() : null;
+  const db = user?.role === "admin" && product?.type === "fisico" ? createAdminClient() : null;
   const [categories, suppliers, linked] = await Promise.all([
     getCategories(),
     db?.from("suppliers").select("id,name,active").order("name").returns<Pick<Supplier, "id" | "name" | "active">[]>(),
@@ -36,7 +37,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
       <h1 className="mb-6 text-3xl font-extrabold">{product ? "Editar produto" : "Novo produto"}</h1>
       {!isDemoMode && product && ["curso", "preparatorio"].includes(product.type) &&
         <Link href={"/admin/cursos/" + product.id} className="mb-5 inline-block font-semibold underline">Gerenciar módulos e aulas</Link>}
-      {!isDemoMode && product && <Link href={"/admin/avaliacoes/" + product.id} className="mb-5 mr-4 inline-block font-semibold underline">Moderar avaliações</Link>}
+      {user?.role === "admin" && product && <Link href={"/admin/avaliacoes/" + product.id} className="mb-5 mr-4 inline-block font-semibold underline">Moderar avaliações</Link>}
       {!isDemoMode && product && (
         <div className="mb-6 space-y-3">
           <Link href={"/admin/produtos/" + product.id + "/previa"} className="font-semibold text-brand-700 underline">Abrir prévia</Link>

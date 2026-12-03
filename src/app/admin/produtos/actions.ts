@@ -2,7 +2,7 @@
 import { invalidateProduct } from "@/lib/catalog/invalidate";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { presentationVideoId, productFaq } from "@/lib/catalog/product-content";
 import { productToRow } from "@/lib/catalog/repository";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -57,9 +57,9 @@ export type SaveState = { error?: string };
 
 export async function saveProduct(_prev: SaveState, form: FormData): Promise<SaveState> {
   const user = await getCurrentUser();
-  const db = createAdminClient(user?.role === "admin" ? user.id : undefined);
+  const db = createAdminClient(canAccessArea(user, "catalogo") ? user.id : undefined);
   if (!db) return { error: "Modo demonstração: configure o Supabase para editar produtos." };
-  if (user?.role !== "admin") return { error: "Acesso negado." };
+  if (!canAccessArea(user, "catalogo")) return { error: "Acesso negado." };
 
   const parsed = schema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: "Revise os campos obrigatórios." };

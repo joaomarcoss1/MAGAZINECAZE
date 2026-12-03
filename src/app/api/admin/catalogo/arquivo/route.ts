@@ -1,5 +1,5 @@
 import { csvCell, type CsvCell } from "@/lib/csv";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { importColumns } from "@/lib/catalog/import-file";
 import { z } from "zod";
@@ -19,7 +19,7 @@ async function file(rows: CsvCell[][], name: string, xlsx = false) {
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
-  if (user?.role !== "admin") return new Response(null, { status: 403 });
+  if (!canAccessArea(user, "catalogo")) return new Response(null, { status: 403 });
   const db = createAdminClient();
   if (!db) return new Response(null, { status: 503 });
   const params = new URL(request.url).searchParams;

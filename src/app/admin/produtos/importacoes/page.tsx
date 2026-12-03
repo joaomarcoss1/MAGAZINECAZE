@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { z } from "zod";
 import { notFound } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { CatalogImportForm } from "@/components/admin/catalog-import-form";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ const states = { draft: "Prévia", queued: "Na fila", done: "Concluído" } as co
 
 export default async function ImportPage({ searchParams }: { searchParams: Promise<{ lote?: string }> }) {
   const user = await getCurrentUser();
-  if (user?.role !== "admin") notFound();
+  if (!canAccessArea(user, "catalogo")) notFound();
   const db = createAdminClient();
   if (!db) notFound();
   const requested = z.guid().safeParse((await searchParams).lote);

@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { getCourseModules } from "@/lib/courses/content";
 import { createAdminClient } from "@/lib/supabase/server";
 import { CertificateSettingsForm, LessonForm, ModuleForm } from "./forms";
 
 export default async function CourseAdmin({ params }: { params: Promise<{ id: string }> }) {
   const id = z.uuid().safeParse((await params).id);
-  if (!id.success || (await getCurrentUser())?.role !== "admin") notFound();
+  if (!id.success || !canAccessArea(await getCurrentUser(), "catalogo")) notFound();
   const db = createAdminClient();
   const product = await db?.from("products").select("title").eq("id", id.data).in("type", ["curso", "preparatorio"]).maybeSingle();
   if (!product?.data) notFound();
