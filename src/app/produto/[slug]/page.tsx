@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck, Users } from "lucide-react";
 import { getCategory, getKitSummary, getProductVariants, getProductBySlug, getProductImages, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
 import { isDigital, productTypeLabel } from "@/lib/catalog/types";
-import { store } from "@/lib/config";
+import { isDemoMode, store } from "@/lib/config";
+import { WishlistButton } from "@/components/product/wishlist-button";
 import { formatBRL, pixPrice } from "@/lib/format";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductPurchase } from "@/components/product/product-purchase";
@@ -120,6 +121,7 @@ export default async function ProductPage({ params }: Props) {
             <div className="mt-5 grid gap-3">
               {product.accessDays && <p className="text-sm font-semibold">Acesso por {product.accessDays} dias após a aprovação do pagamento</p>}
               <ProductPurchase product={product} variants={variants} />
+              {!isDemoMode && <WishlistButton key={product.id} productId={product.id} returnPath={"/produto/" + product.slug} />}
             </div>
             {!variants.length && product.stock !== null && product.stock < 30 && (
               <p className="mt-3 text-center text-sm font-semibold text-coral-600">
