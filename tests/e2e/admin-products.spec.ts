@@ -44,3 +44,50 @@ test("admin encontra rascunho por nome e por SKU de variação", async ({ page }
     await db.auth.admin.deleteUser(user.data.user!.id);
   }
 });
+
+test("edição em lote rejeita preço promocional incompatível sem atualizar o restante", async ({ page }) => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  test.skip(!url, "Exige Supabase local");
+  const db = createClient(url!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const key = randomUUID().slice(0, 8);
+  const email = "admin-lote-" + key + "@example.com";
+  const password = "senha-lote-teste-123";
+  const user = await db.auth.admin.createUser({ email, password, email_confirm: true });
+  expect(user.error).toBeNull();
+  const slugs = ["lote-" + key + "-a", "lote-" + key + "-b"];
+
+  try {
+    expect((await db.from("profiles").update({ role: "admin" }).eq("id", user.data.user!.id)).error).toBeNull();
+    const products = await db.from("products").insert(slugs.map((slug, i) => ({
+      slug, title: "Produto Lote " + key + " " + i, category_slug: "ebooks", type: "ebook", price_cents: i ? 3000 : 2000,
+      promo_price_cents: i ? 1500 : null, promo_starts_at: i ? "2026-01-01" : null, promo_ends_at: i ? "2099-01-01" : null,
+    })));
+    expect(products.error).toBeNull();
+    expect((await page.request.post("/api/auth/session", { data: { mode: "entrar", email, password } })).ok()).toBe(true);
+    await page.goto("/admin/produtos?q=lote+" + key);
+    await expect(page.getByText("2 produtos", { exact: true })).toBeVisible();
+    const selectAll = page.getByRole("button", { name: "Selecionar página" });
+    const apply = page.getByRole("button", { name: "Aplicar aos selecionados" });
+    const updatePrice = async (amount: string) => {
+      await selectAll.click();
+      await page.getByLabel("Novo preço base (R$)").fill(amount);
+      await apply.click();
+    };
+    const state = () => db.from("products").select("price_cents,status,active").in("slug", slugs).order("slug");
+    await updatePrice("10,00");
+    await expect(page.getByText(/maior que o preço promocional/)).toBeVisible();
+    expect((await state()).data?.map((row) => row.price_cents)).toEqual([2000, 3000]);
+    await updatePrice("24,99");
+    await expect(page.getByText("2 produtos atualizados.")).toBeVisible();
+    expect((await state()).data?.map((row) => row.price_cents)).toEqual([2499, 2499]);
+
+    await page.getByLabel("Alterar", { exact: true }).selectOption("status");
+    await page.getByLabel("Nova situação").selectOption("archived");
+    await selectAll.click();
+    await apply.click();
+    await expect.poll(async () => (await state()).data?.every((row) => row.status === "archived" && !row.active)).toBe(true);
+  } finally {
+    await db.from("products").delete().in("slug", slugs);
+    await db.auth.admin.deleteUser(user.data.user!.id);
+  }
+});
