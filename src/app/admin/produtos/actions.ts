@@ -83,7 +83,7 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
     categorySlug: f.categorySlug,
     priceCents,
     compareAtCents: compare && compare > priceCents ? compare : null,
-    rating: 5,
+    rating: 0,
     reviewsCount: 0,
     soldCount: 0,
     badge: f.badge || null,

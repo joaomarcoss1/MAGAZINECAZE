@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck, Users } from "lucide-react";
-import { getCategory, getKitSummary, getProductVariants, getProductBySlug, getProductImages, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
+import { getCategory, getKitSummary, getProductVariants, getProductBySlug, getProductImages, getProductReviews, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
 import { isDigital, productTypeLabel } from "@/lib/catalog/types";
 import { isDemoMode, store } from "@/lib/config";
 import { WishlistButton } from "@/components/product/wishlist-button";
-import { formatBRL, pixPrice } from "@/lib/format";
+import { formatBRL, formatDate, pixPrice } from "@/lib/format";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductPurchase } from "@/components/product/product-purchase";
 import { ProductRail } from "@/components/product/product-card";
@@ -34,12 +34,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
-  const [category, related, images, kit, variants] = await Promise.all([
+  const [category, related, images, kit, variants, reviews] = await Promise.all([
     getCategory(product.categorySlug),
     getRelatedProducts(product),
     getProductImages(product.id),
     product.type === "fisico" ? getKitSummary(product.id) : [],
     product.type === "fisico" ? getProductVariants([product.id]) : [],
+    getProductReviews(product.id),
   ]);
   const digital = isDigital(product);
 
@@ -48,7 +49,7 @@ export default async function ProductPage({ params }: Props) {
     "@type": "Product",
     name: product.title,
     description: product.subtitle,
-    aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewsCount },
+    ...(product.reviewsCount > 0 && { aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewsCount } }),
     offers: {
       "@type": "Offer",
       priceCurrency: "BRL",
@@ -140,6 +141,26 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </div>
 
+      {!isDemoMode && (
+        <section className="mt-10 space-y-4 rounded-2xl border border-areia-200 bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-extrabold">Avaliações</h2>
+            <Link href={"/conta/avaliar/" + product.id} className="text-sm font-semibold underline">Avaliar produto</Link>
+          </div>
+          {reviews.length === 0 ? <p className="text-sm">Ainda não há avaliações publicadas.</p> : (
+            <ul className="divide-y divide-areia-200">
+              {reviews.map((review) => (
+                <li key={review.id} className="space-y-2 py-4">
+                  <Rating value={review.score} />
+                  <p className="text-sm font-semibold">Compra verificada · {formatDate(review.created_at)}</p>
+                  <p className="whitespace-pre-wrap">{review.body}</p>
+                  {review.reply && <p className="whitespace-pre-wrap rounded-lg bg-areia-100 p-3 text-sm"><strong>Resposta da loja</strong><br />{review.reply}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <div className="mt-14 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
         <section className="rounded-2xl border border-areia-200 bg-white p-6 sm:p-8">
           <h2 className="text-xl font-extrabold">Sobre este produto</h2>

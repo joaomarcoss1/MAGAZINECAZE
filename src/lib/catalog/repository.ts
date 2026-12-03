@@ -303,6 +303,17 @@ export async function getProductsByIds(ids: string[]): Promise<Product[]> {
   return ((data ?? []) as Omit<ProductRow, "delivery_path">[]).map((row) => rowToProduct({ ...row, delivery_path: null }));
 }
 
+export async function getProductReviews(id: string) {
+  if (isDemoMode) return [];
+  return unstable_cache(async () => {
+    const db = createPublicClient();
+    if (!db) return [];
+    const result = await db.from("product_reviews").select("id,score,body,reply,created_at")
+      .eq("product_id", id).order("created_at", { ascending: false }).order("id").limit(10);
+    return result.data ?? [];
+  }, ["product-reviews", id], { tags: [productTag(id)], revalidate: catalogLifetime })();
+}
+
 export async function getProductImages(id: string): Promise<ProductImage[]> {
   if (isDemoMode) return [];
   return unstable_cache(fetchProductImages, ["product-images", id], {
