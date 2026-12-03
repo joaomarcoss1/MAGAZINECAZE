@@ -33,8 +33,8 @@ export async function saveCourseContent(productId: string, category: "module" | 
   } else {
     const parsed = lessonSchema.safeParse(fields);
     if (!parsed.success) return { message: "Confira a posição, o texto e o ID do vídeo." };
-    const module = await db.from("course_modules").select("id").eq("id", parsed.data.module_id).eq("product_id", productId).maybeSingle();
-    if (module.error || !module.data) return { message: "Módulo indisponível." };
+    const parent = await db.from("course_modules").select("id").eq("id", parsed.data.module_id).eq("product_id", productId).maybeSingle();
+    if (parent.error || !parent.data) return { message: "Módulo indisponível." };
     const row = { ...parsed.data, published: form.get("published") === "on" };
     const result = id
       ? await db.from("course_lessons").update(row).eq("id", id).eq("module_id", row.module_id).select("id").single()

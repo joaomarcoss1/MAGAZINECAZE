@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export async function completeLesson(order: string, product: string, lesson: string, _state: { message?: string }): Promise<{ message?: string }> {
+  void _state;
   const user = await getCurrentUser();
   if (!user || !z.tuple([z.uuid(), z.uuid(), z.uuid()]).safeParse([order, product, lesson]).success) {
     return { message: "O acesso à aula está indisponível." };

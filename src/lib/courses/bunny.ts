@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 
-export function bunnyPlayerUrl(id: string | null, env: NodeJS.ProcessEnv = process.env, now = Date.now()) {
+export function bunnyPlayerUrl(id: string | null, env: Record<string, string | undefined> = process.env, now = Date.now()) {
   const library = env.BUNNY_STREAM_LIBRARY_ID?.trim();
   const key = env.BUNNY_STREAM_EMBED_KEY?.trim();
   if (!library || !/^\d+$/.test(library) || !key || !z.uuid().safeParse(id).success) return null;

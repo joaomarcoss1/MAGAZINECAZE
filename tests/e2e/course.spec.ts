@@ -17,11 +17,11 @@ test("aluno vê aulas publicadas, conclui uma aula e perde acesso após reembols
       category_slug: "profissionalizantes", price_cents: 5000 }).select("id").single();
     expect(product.error).toBeNull();
     const id = product.data!.id;
-    const module = await db.from("course_modules").insert({ product_id: id, product_type: "curso", title: "Introdução", position: 1 }).select("id").single();
-    expect(module.error).toBeNull();
+    const parent = await db.from("course_modules").insert({ product_id: id, product_type: "curso", title: "Introdução", position: 1 }).select("id").single();
+    expect(parent.error).toBeNull();
     const lessons = await db.from("course_lessons").insert([
-      { module_id: module.data!.id, title: "Primeira aula", body: "Conteúdo exclusivo da aula.", position: 1, published: true },
-      { module_id: module.data!.id, title: "Aula em revisão", body: "Conteúdo privado em revisão.", position: 2 },
+      { module_id: parent.data!.id, title: "Primeira aula", body: "Conteúdo exclusivo da aula.", position: 1, published: true },
+      { module_id: parent.data!.id, title: "Aula em revisão", body: "Conteúdo privado em revisão.", position: 2 },
     ]);
     expect(lessons.error).toBeNull();
     expect((await page.request.post("/api/auth/session", { data: { mode: "entrar", email, password } })).status()).toBe(200);
