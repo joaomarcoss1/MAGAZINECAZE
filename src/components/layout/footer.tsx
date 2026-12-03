@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Lock, ShieldCheck } from "lucide-react";
 import { store } from "@/lib/config";
 import { Logo } from "./logo";
+import { CookiePreferences } from "./cookie-preferences";
 
 const groups = [
   {
@@ -18,6 +19,7 @@ const groups = [
       { href: "/ajuda/trocas-e-reembolso", label: "Trocas e reembolso" },
       { href: "/ajuda/entrega-digital", label: "Como recebo meu produto?" },
       { href: "/conta", label: "Meus pedidos" },
+      { href: "/ajuda", label: "Central de ajuda" },
     ],
   },
   {
@@ -27,6 +29,8 @@ const groups = [
       { href: "/categoria/concursos", label: "Concursos" },
       { href: "/categoria/profissionalizantes", label: "Profissionalizantes" },
       { href: "/categoria/ebooks", label: "E-books" },
+      { href: "/categoria/livros", label: "Livros" },
+      { href: "/categoria/achadinhos", label: "Achadinhos" },
     ],
   },
 ];
@@ -64,16 +68,19 @@ export function Footer() {
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col gap-3 py-6 text-xs text-brand-300 md:flex-row md:items-center md:justify-between">
           <p>
-            © {new Date().getFullYear()} {store.name} · CNPJ {store.cnpj} · {store.city}
+            © {new Date().getFullYear()} {store.name}
+            {store.legalName && <span className="mt-1 block">{store.legalName}{store.cnpj && " · CNPJ " + store.cnpj}</span>}
+            {store.legalAddress && <span className="block">{store.legalAddress}</span>}
           </p>
-          <p className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <CookiePreferences />
             <span className="flex items-center gap-1.5">
               <Lock className="size-3.5" /> Site seguro (SSL)
             </span>
             <span className="flex items-center gap-1.5">
               <ShieldCheck className="size-3.5" /> 7 dias de garantia
             </span>
-          </p>
+          </div>
         </div>
       </div>
     </footer>

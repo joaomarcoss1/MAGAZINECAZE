@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { cartHasPhysical, cartSavings, cartSubtotal, useCart } from "@/store/cart";
+import { cartLineKey, cartHasPhysical, cartSavings, cartSubtotal, useCart } from "@/store/cart";
 import { productTypeLabel } from "@/lib/catalog/types";
 import { formatBRL } from "@/lib/format";
+import { FreightPreview } from "@/components/checkout/freight-options";
 import { shippingFor } from "@/lib/shipping";
 import { ProductCover } from "@/components/product/product-cover";
 import { ButtonLink } from "@/components/ui/button";
@@ -36,7 +37,7 @@ export function CartView() {
     <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
       <ul className="space-y-3">
         {items.map((i) => (
-          <li key={i.id} className="flex gap-4 rounded-2xl border border-areia-200 bg-white p-4">
+          <li key={cartLineKey(i)} className="flex gap-4 rounded-2xl border border-areia-200 bg-white p-4">
             <Link href={`/produto/${i.slug}`} className="shrink-0">
               <ProductCover product={i} size="thumb" className="size-20 rounded-xl sm:size-24" />
             </Link>
@@ -48,11 +49,11 @@ export function CartView() {
               <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-2">
                 {i.type === "fisico" ? (
                   <div className="flex items-center rounded-lg border border-ink-200">
-                    <button aria-label="Diminuir" className="p-2 hover:bg-areia-100" onClick={() => setQuantity(i.id, i.quantity - 1)}>
+                    <button aria-label="Diminuir" className="p-2 hover:bg-areia-100" onClick={() => setQuantity(cartLineKey(i), i.quantity - 1)}>
                       <Minus className="size-3.5" />
                     </button>
                     <span className="w-8 text-center text-sm font-semibold">{i.quantity}</span>
-                    <button aria-label="Aumentar" className="p-2 hover:bg-areia-100" onClick={() => setQuantity(i.id, i.quantity + 1)}>
+                    <button aria-label="Aumentar" className="p-2 hover:bg-areia-100" onClick={() => setQuantity(cartLineKey(i), i.quantity + 1)}>
                       <Plus className="size-3.5" />
                     </button>
                   </div>
@@ -61,7 +62,7 @@ export function CartView() {
                 )}
                 <div className="flex items-center gap-3">
                   <span className="font-display text-lg font-extrabold">{formatBRL(i.priceCents * i.quantity)}</span>
-                  <button aria-label="Remover" onClick={() => remove(i.id)} className="rounded-lg p-2 text-ink-400 hover:bg-coral-50 hover:text-coral-600">
+                  <button aria-label="Remover" onClick={() => remove(cartLineKey(i))} className="rounded-lg p-2 text-ink-400 hover:bg-coral-50 hover:text-coral-600">
                     <Trash2 className="size-4" />
                   </button>
                 </div>
@@ -71,10 +72,11 @@ export function CartView() {
         ))}
       </ul>
       <aside className="lg:sticky lg:top-40 lg:self-start">
-        <OrderSummary
+        {cartHasPhysical(items) && process.env.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio" && <FreightPreview items={items.map(({ id, variantId, quantity }) => ({ id, variantId, quantity }))} />}
+      <OrderSummary
           subtotal={subtotal}
           savings={cartSavings(items)}
-          shipping={cartHasPhysical(items) ? shippingFor(subtotal) : null}
+          shipping={cartHasPhysical(items) && process.env.NEXT_PUBLIC_FREIGHT_MODE !== "melhor-envio" ? shippingFor(subtotal) : null}
         >
           <ButtonLink href="/checkout" variant="buy" size="lg" className="w-full">
             Finalizar compra

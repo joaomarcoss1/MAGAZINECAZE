@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { SearchX } from "lucide-react";
-import { getCategories, getProducts } from "@/lib/catalog/repository";
-import type { ProductType, SortOption } from "@/lib/catalog/types";
+import { getCategories, getProductPage, getCatalogFacets } from "@/lib/catalog/repository";
+import type { ProductType } from "@/lib/catalog/types";
 import { productTypeLabel } from "@/lib/catalog/types";
 import { cn, formatBRL } from "@/lib/format";
-import { ProductGrid } from "./product-card";
+import { CatalogGrid } from "./catalog-grid";
+import { catalogQuery, pageSize, priceRanges, type CatalogParams } from "@/lib/catalog/pagination";
 import { SortSelect } from "./sort-select";
 
-export type CatalogParams = { q?: string; categoria?: string; tipo?: string; ordem?: string; ate?: string };
-
-const priceRanges = [5000, 10000, 20000, 50000];
+export type { CatalogParams } from "@/lib/catalog/pagination";
 
 export async function CatalogView({
   params,
@@ -22,23 +21,25 @@ export async function CatalogView({
   title: string;
   description?: string;
 }) {
-  const type = params.tipo && params.tipo in productTypeLabel ? (params.tipo as ProductType) : undefined;
-  const maxPrice = params.ate ? Number(params.ate) || undefined : undefined;
-  const [categories, products] = await Promise.all([
-    getCategories(),
-    getProducts({
-      q: params.q,
-      category: params.categoria,
-      type,
-      maxPrice,
-      sort: (params.ordem as SortOption) ?? "relevancia",
-    }),
+  const query = catalogQuery(params);
+  const { type, maxPrice, page = 1 } = query;
+  const filters = {
+    q: query.q, categoria: query.category, tipo: type, ordem: query.sort,
+    atributo: query.attribute?.name, valor: query.attribute?.value,
+    ate: maxPrice === undefined ? undefined : String(maxPrice),
+  };
+  const [categories, { products, total }, facets] = await Promise.all([
+    getCategories(), getProductPage(query), getCatalogFacets(query),
   ]);
 
+  const counts = new Map(facets.map((facet) => [`${facet.kind}:${facet.facet}`, facet.total]));
+  const count = (kind: string, facet: string) => counts.get(`${kind}:${facet}`) ?? 0;
+  const attributes = facets.filter((facet) => facet.kind === "attribute");
+
   const href = (patch: Partial<CatalogParams>) => {
-    const merged = { ...params, ...patch };
+    const merged = { ...filters, ...patch };
     const sp = new URLSearchParams();
-    for (const [k, v] of Object.entries(merged)) if (v) sp.set(k, v);
+    for (const [k, v] of Object.entries(merged)) if (typeof v === "string" && v && !(k === "pagina" && v === "1")) sp.set(k, v);
     // A categoria já está no caminho em /categoria/[slug]
     if (basePath.startsWith("/categoria")) sp.delete("categoria");
     const s = sp.toString();
@@ -62,10 +63,10 @@ export async function CatalogView({
           <h1 className="text-3xl font-extrabold text-ink-900">{title}</h1>
           <p className="mt-1 text-sm text-ink-500">
             {description ? `${description} · ` : ""}
-            {products.length} {products.length === 1 ? "produto" : "produtos"}
+            {total} {total === 1 ? "produto" : "produtos"}
           </p>
         </div>
-        <SortSelect value={params.ordem ?? "relevancia"} />
+        <SortSelect value={query.sort ?? "relevancia"} />
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
@@ -74,12 +75,12 @@ export async function CatalogView({
             <div>
               <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-400">Categorias</h2>
               <div className="scrollbar-none flex gap-1 overflow-x-auto lg:block lg:space-y-0.5">
-                <Link href={href({ categoria: undefined })} className={cn(chip(!params.categoria), "shrink-0")}>
+                <Link href={href({ categoria: undefined })} className={cn(chip(!query.category), "shrink-0")}>
                   Todas
                 </Link>
                 {categories.map((c) => (
                   <Link key={c.slug} href={href({ categoria: c.slug })} className={cn(chip(params.categoria === c.slug), "shrink-0")}>
-                    {c.name}
+                    {c.parentSlug ? "↳ " : ""}{c.name} ({count("category", c.slug)})
                   </Link>
                 ))}
               </div>
@@ -91,7 +92,7 @@ export async function CatalogView({
               <Link href={href({ tipo: undefined })} className={cn(chip(!type), "shrink-0")}>Todos</Link>
               {(Object.keys(productTypeLabel) as ProductType[]).map((t) => (
                 <Link key={t} href={href({ tipo: t })} className={cn(chip(type === t), "shrink-0")}>
-                  {productTypeLabel[t]}
+                  {productTypeLabel[t]} ({count("type", t)})
                 </Link>
               ))}
             </div>
@@ -102,21 +103,34 @@ export async function CatalogView({
               <Link href={href({ ate: undefined })} className={cn(chip(!maxPrice), "shrink-0")}>Qualquer valor</Link>
               {priceRanges.map((p) => (
                 <Link key={p} href={href({ ate: String(p) })} className={cn(chip(maxPrice === p), "shrink-0")}>
-                  Até {formatBRL(p)}
+                  Até {formatBRL(p)} ({count("price", String(p))})
                 </Link>
               ))}
             </div>
           </div>
+          {(attributes.length > 0 || query.attribute) && (
+            <div>
+              <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-400">Atributos</h2>
+              <Link href={href({ atributo: undefined, valor: undefined })} className={chip(!query.attribute)}>Todos os atributos</Link>
+              {attributes.map((option) => (
+                <Link key={JSON.stringify([option.facet, option.label])}
+                  href={href({ atributo: option.facet, valor: option.label })}
+                  className={chip(query.attribute?.name === option.facet && query.attribute.value === option.label)}>
+                  {option.facet}: {option.label} ({option.total})
+                </Link>
+              ))}
+            </div>
+          )}
         </aside>
 
         <div>
-          {params.q && (
+          {query.q && (
             <p className="mb-4 text-sm text-ink-500">
-              Resultados para <strong className="text-ink-900">“{params.q}”</strong>
+              Resultados para <strong className="text-ink-900">“{query.q}”</strong>
             </p>
           )}
           {products.length ? (
-            <ProductGrid products={products} />
+            <CatalogGrid key={href({ pagina: String(page) })} page={page} total={total} filters={filters} initial={products} />
           ) : (
             <div className="flex flex-col items-center rounded-2xl border border-dashed border-areia-300 bg-white py-16 text-center">
               <SearchX className="size-12 text-ink-200" />
@@ -126,6 +140,13 @@ export async function CatalogView({
                 Limpar filtros
               </Link>
             </div>
+          )}
+          {(page > 1 || page * pageSize < total) && (
+            <nav aria-label="Paginação do catálogo" className="mt-6 flex items-center justify-center gap-5 text-sm">
+              {page > 1 && <Link href={href({ pagina: String(page - 1) })}>Anterior</Link>}
+              <span>Página {page}</span>
+              {page * pageSize < total && <Link className="hidden sm:inline" href={href({ pagina: String(page + 1) })}>Próxima</Link>}
+            </nav>
           )}
         </div>
       </div>

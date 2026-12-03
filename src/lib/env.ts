@@ -1,0 +1,91 @@
+import { z } from "zod";
+
+const url = z.url({ protocol: /^https?$/ });
+const https = z.url({ protocol: /^https$/ });
+const key = z.string().trim().min(1);
+const publicSchema = z.object({
+  NEXT_PUBLIC_SITE_URL: url,
+  NEXT_PUBLIC_SUPABASE_URL: url,
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: key,
+});
+const companySchema = z.object({
+  NEXT_PUBLIC_COMPANY_LEGAL_NAME: key,
+  NEXT_PUBLIC_COMPANY_CNPJ: z.string().trim().transform((value) => value.replace(/[./\s-]/g, "").toUpperCase())
+    .pipe(z.string().regex(/^[A-Z0-9]{12}\d{2}$/)).refine((value) => !/^(\d)\1{13}$/.test(value)),
+  NEXT_PUBLIC_COMPANY_ADDRESS: key,
+  NEXT_PUBLIC_SUPPORT_EMAIL: z.email(),
+  NEXT_PUBLIC_SUPPORT_WHATSAPP: z.string().regex(/^55\d{10,11}$/).optional(),
+});
+const protectionSchema = z.object({
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: key,
+  TURNSTILE_SECRET_KEY: key,
+  UPSTASH_REDIS_REST_URL: https,
+  UPSTASH_REDIS_REST_TOKEN: key,
+});
+
+const serverSchema = z.object({
+  SUPABASE_SERVICE_ROLE_KEY: key,
+  MERCADOPAGO_ACCESS_TOKEN: key,
+  MERCADOPAGO_WEBHOOK_SECRET: key,
+});
+
+export function isProduction(env: NodeJS.ProcessEnv) {
+  return env.VERCEL_ENV === "production" || env.APP_ENV === "production";
+}
+
+export function validateEnv(env: NodeJS.ProcessEnv) {
+  const production = isProduction(env);
+  const values = Object.fromEntries(
+    Object.entries(env).filter(([, value]) => value?.trim()),
+  );
+  const database = Boolean(values.NEXT_PUBLIC_SUPABASE_URL ||
+    values.NEXT_PUBLIC_SUPABASE_ANON_KEY || values.SUPABASE_SERVICE_ROLE_KEY);
+  const payment = Boolean(values.MERCADOPAGO_ACCESS_TOKEN || values.MERCADOPAGO_WEBHOOK_SECRET);
+  const publicResult = (production
+    ? publicSchema.extend({ NEXT_PUBLIC_SITE_URL: https, NEXT_PUBLIC_SUPABASE_URL: https })
+    : database ? publicSchema.partial({ NEXT_PUBLIC_SITE_URL: true }) : publicSchema.partial()
+  ).safeParse(values);
+  const serverResult = (production
+    ? serverSchema
+    : serverSchema.extend({
+      SUPABASE_SERVICE_ROLE_KEY: database ? key : key.optional(),
+      MERCADOPAGO_ACCESS_TOKEN: payment ? key : key.optional(),
+      MERCADOPAGO_WEBHOOK_SECRET: payment ? key : key.optional(),
+    })
+  ).safeParse(values);
+  const protection = production || env.APP_ENV === "staging" ||
+    Object.keys(protectionSchema.shape).some((name) => values[name]);
+  const protectionResult = (protection ? protectionSchema : protectionSchema.partial()).safeParse(values);
+  const companyResult = (production ? companySchema : companySchema.partial()).safeParse(values);
+  const invalid = [publicResult, serverResult, protectionResult, companyResult].flatMap((result) =>
+    result.success ? [] : result.error.issues.map(({ path }) => path.join(".")),
+  );
+  if (protection && !values.NEXT_PUBLIC_SITE_URL && !invalid.includes("NEXT_PUBLIC_SITE_URL")) {
+    invalid.push("NEXT_PUBLIC_SITE_URL");
+  }
+  if (!production && payment && !database) invalid.push("NEXT_PUBLIC_SUPABASE_URL");
+  if (!production && database && !payment && publicResult.success) {
+    const host = new URL(publicResult.data.NEXT_PUBLIC_SUPABASE_URL!).hostname;
+    if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) {
+      invalid.push("MERCADOPAGO_ACCESS_TOKEN", "MERCADOPAGO_WEBHOOK_SECRET");
+    }
+  }
+  if (values.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio") {
+    const carrier = z.object({
+      MELHOR_ENVIO_TOKEN: key,
+      MELHOR_ENVIO_USER_AGENT: key,
+      MELHOR_ENVIO_ORIGIN_CEP: z.string().regex(/^\d{8}$/),
+      MELHOR_ENVIO_SANDBOX: z.enum(["0", "1"]).optional(),
+    }).safeParse(values);
+    if (!carrier.success) invalid.push(...carrier.error.issues.map(({ path }) => path.join(".")));
+  }
+  if (values.NEXT_PUBLIC_PRIVACY_OFFICER_NAME || values.NEXT_PUBLIC_PRIVACY_OFFICER_EMAIL) {
+    if (!values.NEXT_PUBLIC_PRIVACY_OFFICER_NAME) invalid.push("NEXT_PUBLIC_PRIVACY_OFFICER_NAME");
+    if (!z.email().safeParse(values.NEXT_PUBLIC_PRIVACY_OFFICER_EMAIL).success) invalid.push("NEXT_PUBLIC_PRIVACY_OFFICER_EMAIL");
+  }
+  if (values.BUNNY_STREAM_LIBRARY_ID || values.BUNNY_STREAM_EMBED_KEY) {
+    if (!z.string().regex(/^\d+$/).safeParse(values.BUNNY_STREAM_LIBRARY_ID).success) invalid.push("BUNNY_STREAM_LIBRARY_ID");
+    if (!values.BUNNY_STREAM_EMBED_KEY) invalid.push("BUNNY_STREAM_EMBED_KEY");
+  }
+  if (invalid.length) throw new Error(`Configuração inválida: ${invalid.join(", ")}`);
+}
