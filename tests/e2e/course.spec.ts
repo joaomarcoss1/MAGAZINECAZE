@@ -21,7 +21,7 @@ test("aluno vê aulas publicadas, conclui uma aula e perde acesso após reembols
     expect(parent.error).toBeNull();
     const lessons = await db.from("course_lessons").insert([
       { module_id: parent.data!.id, title: "Primeira aula", body: "Conteúdo exclusivo da aula.", position: 1, published: true },
-      { module_id: parent.data!.id, title: "Aula em revisão", body: "Conteúdo privado em revisão.", position: 2 },
+      { module_id: parent.data!.id, title: "Aula em revisão", body: "Conteúdo privado em revisão.", position: 2, published: false },
     ]);
     expect(lessons.error).toBeNull();
     expect((await page.request.post("/api/auth/session", { data: { mode: "entrar", email, password } })).status()).toBe(200);
