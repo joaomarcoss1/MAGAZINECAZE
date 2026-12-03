@@ -17,7 +17,7 @@ export async function uploadProductImage(productId: string, _state: { error?: st
     !(file instanceof File) || file.size === 0 || file.size > maxImageBytes) {
     return { error: "Escolha uma imagem de até 2 MB e informe o texto alternativo." };
   }
-  const db = createAdminClient();
+  const db = createAdminClient(user.id);
   if (!db) return { error: "Armazenamento indisponível." };
   const { data: product, error: lookupError } = await db.from("products").select("slug").eq("id", productId).maybeSingle();
   if (lookupError || !product) return { error: "Não foi possível localizar o produto." };
