@@ -44,6 +44,13 @@ export default async function ProductPage({ params }: Props) {
     product.type === "fisico" ? getProductVariants([product.id]) : [],
     getProductReviews(product.id),
   ]);
+  const companionVariants = await getProductVariants(related.products.filter((item) => item.type === "fisico").map(({ id }) => id)).catch(() => null);
+  const companionProduct = related.products.find((item) => {
+    if (!companionVariants && item.type === "fisico") return false;
+    const options = (companionVariants ?? []).filter((variant) => variant.product_id === item.id);
+    return options.length ? options.some((variant) => variant.stock > 0) : (item.stock ?? 1) > 0;
+  });
+  const companion = companionProduct && { product: companionProduct, variants: (companionVariants ?? []).filter((variant) => variant.product_id === companionProduct.id) };
   const digital = isDigital(product);
 
   const jsonLd = {
@@ -122,7 +129,7 @@ export default async function ProductPage({ params }: Props) {
             </>}
             <div className="mt-5 grid gap-3">
               {product.accessDays && <p className="text-sm font-semibold">Acesso por {product.accessDays} dias após a aprovação do pagamento</p>}
-              <ProductPurchase product={product} variants={variants} />
+              <ProductPurchase key={product.id} product={product} variants={variants} companion={companion} />
               {!isDemoMode && <WishlistButton key={product.id} productId={product.id} returnPath={"/produto/" + product.slug} />}
             </div>
             {!variants.length && product.stock !== null && product.stock < 30 && (

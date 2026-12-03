@@ -1,16 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCart } from "@/store/cart";
+import { formatBRL } from "@/lib/format";
+import { Button } from "@/components/ui/button";
 import { AddToCartButton } from "./add-to-cart-button";
 import { FreightPreview } from "@/components/checkout/freight-options";
 import { Price } from "@/components/ui/price";
 import type { Product, ProductVariant } from "@/lib/catalog/types";
 
-export function ProductPurchase({ product, variants }: { product: Product; variants: ProductVariant[] }) {
+function chooseProduct(product: Product, variant?: ProductVariant) {
+  return variant ? { ...product, variantId: variant.id, priceCents: variant.price_cents,
+    compareAtCents: null, title: product.title + " — " + variant.label, stock: variant.stock } : product;
+}
+
+export function ProductPurchase({ product, variants, companion }: {
+  product: Product;
+  variants: ProductVariant[];
+  companion?: { product: Product; variants: ProductVariant[] };
+}) {
+  const router = useRouter();
+  const addTogether = useCart((state) => state.addTogether);
+  const companionSelect = useId();
+  const [cartFull, setCartFull] = useState(false);
+  const [pairedId, setPairedId] = useState(() => companion?.variants.find((option) => option.stock > 0)?.id ?? "");
   const [id, setId] = useState(() => variants.find((variant) => variant.stock > 0)?.id ?? "");
   const variant = variants.find((row) => row.id === id);
-  const chosen = variant ? { ...product, variantId: variant.id, priceCents: variant.price_cents,
-    compareAtCents: null, title: `${product.title} — ${variant.label}`, stock: variant.stock } : product;
+  const chosen = chooseProduct(product, variant);
+  const paired = companion && chooseProduct(companion.product, companion.variants.find((option) => option.id === pairedId));
   const available = variants.length ? Boolean(variant && variant.stock > 0) : (product.stock ?? 1) > 0;
   return (
     <div className="grid gap-2">
@@ -30,6 +49,29 @@ export function ProductPurchase({ product, variants }: { product: Product; varia
         <AddToCartButton product={chosen} buyNow size="lg" className="w-full" />
         <AddToCartButton product={chosen} size="lg" className="w-full" />
       </> : <p className="text-sm text-ink-500">Produto ou opção indisponível.</p>}
+      {available && companion && paired && (
+        <section className="mt-3 space-y-3 rounded-xl border border-areia-200 bg-areia-50 p-4">
+          <h2 className="font-extrabold">Compre junto</h2>
+          <p className="text-sm">
+            {product.title} + <Link href={"/produto/" + companion.product.slug} className="font-semibold underline">{companion.product.title}</Link>
+          </p>
+          {companion.variants.length > 0 && (
+            <label className="grid gap-1 text-sm font-semibold" htmlFor={companionSelect}>Opção do produto complementar
+              <select id={companionSelect} value={pairedId} onChange={(event) => setPairedId(event.target.value)} className="rounded-lg border border-areia-200 p-2">
+                {companion.variants.map((option) => (
+                  <option key={option.id} value={option.id} disabled={option.stock <= 0}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <p className="text-sm font-bold">Subtotal dos dois {formatBRL(chosen.priceCents + paired.priceCents)}</p>
+          <Button type="button" variant="outline" onClick={() => {
+            if (addTogether(chosen, paired)) router.push("/carrinho");
+            else setCartFull(true);
+          }}>Adicionar os dois ao carrinho</Button>
+          {cartFull && <p role="alert" className="text-sm">O carrinho comporta até 30 itens diferentes.</p>}
+        </section>
+      )}
     </div>
   );
 }
