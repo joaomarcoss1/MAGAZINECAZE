@@ -13,6 +13,7 @@ const nav = [
   { href: "/admin", label: "Visão geral", icon: LayoutDashboard },
   { href: "/admin/pedidos", area: "pedidos" as StaffArea, label: "Pedidos", icon: ShoppingBag },
   { href: "/admin/produtos", area: "catalogo" as StaffArea, label: "Produtos", icon: Package },
+  { href: "/admin/clientes", label: "Clientes", icon: UsersRound },
   { href: "/admin/frete", label: "Frete grátis", icon: Truck },
   { href: "/admin/fornecedores", label: "Fornecedores", icon: Warehouse },
   { href: "/admin/afiliados", label: "Afiliados", icon: UsersRound },
