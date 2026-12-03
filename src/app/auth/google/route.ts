@@ -1,27 +1,26 @@
-import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeReturnPath } from "@/lib/security/return-path";
+import { authenticationOrigin } from "@/lib/security/authentication-origin";
 import { limitRequest } from "@/lib/security/limits";
 import { store } from "@/lib/config";
 
+const headers = { "Cache-Control": "private, no-store" };
+
 export async function POST(request: Request) {
-  const url = new URL(request.url);
-  if (request.headers.get("origin") !== url.origin || process.env.AUTH_GOOGLE_ENABLED !== "1") return new Response(null, { status: 403 });
+  const origin = authenticationOrigin(request);
+  if (!origin || process.env.AUTH_GOOGLE_ENABLED !== "1") return new Response(null, { status: 403, headers });
   const limited = await limitRequest(request, "login");
   if (limited) return limited;
 
-  const form = await request.formData().catch(() => null);
-  const next = safeReturnPath(form?.get("next"));
-  const callback = new URL("/auth/callback", process.env.NEXT_PUBLIC_SITE_URL ? store.url : url.origin);
+  const body = await request.json().catch(() => null);
+  const next = safeReturnPath(body?.next);
+  const callback = new URL("/auth/callback", process.env.NEXT_PUBLIC_SITE_URL ? store.url : origin);
   callback.searchParams.set("next", next);
   const supabase = await createClient();
   const result = await supabase?.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: callback.toString(), skipBrowserRedirect: true },
   });
-  if (result?.data.url) return NextResponse.redirect(result.data.url, 303);
-  const login = new URL("/entrar", url.origin);
-  login.searchParams.set("next", next);
-  login.searchParams.set("erro", "login");
-  return NextResponse.redirect(login, 303);
+  if (!result?.data.url) return new Response(null, { status: 503, headers });
+  return Response.json({ url: result.data.url }, { headers });
 }

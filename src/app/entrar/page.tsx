@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GoogleLogin } from "@/components/account/google-login";
 import { LoginForm } from "@/components/account/login-form";
 import { isDemoMode } from "@/lib/config";
 import { LogoMark } from "@/components/layout/logo";
@@ -27,12 +28,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             {erro && <p role="alert" className="mt-5 text-sm text-coral-600">Não foi possível confirmar o acesso. Tente entrar ou solicite outro link.</p>}
             {senha === "alterada" && <p role="status" className="mt-5 text-sm">Senha alterada. Entre com a nova senha.</p>}
             <LoginForm next={safeNext} />
-            {process.env.AUTH_GOOGLE_ENABLED === "1" && (
-              <form action="/auth/google" method="post" className="mt-4">
-                <input type="hidden" name="next" value={safeNext} />
-                <button className="w-full rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">Continuar com Google</button>
-              </form>
-            )}
+            {process.env.AUTH_GOOGLE_ENABLED === "1" && <GoogleLogin next={safeNext} />}
           </>
         )}
       </div>
