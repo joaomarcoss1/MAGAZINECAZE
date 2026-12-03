@@ -35,6 +35,7 @@ type ProductRow = {
   stock: number | null;
   access_days?: number | null;
   renewal_percent?: number | null;
+  license_device_limit?: number | null;
   weight_grams?: number | null;
   width_mm?: number | null;
   height_mm?: number | null;
@@ -76,6 +77,7 @@ export function rowToProduct(r: ProductRow): Product {
     stock: r.stock,
     accessDays: r.access_days,
     renewalPercent: r.renewal_percent,
+    licenseDeviceLimit: r.license_device_limit,
     weightGrams: r.weight_grams,
     widthMm: r.width_mm,
     heightMm: r.height_mm,

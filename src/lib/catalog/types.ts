@@ -34,6 +34,7 @@ export interface Product {
   stock: number | null;
   accessDays?: number | null;
   renewalPercent?: number | null;
+  licenseDeviceLimit?: number | null;
   weightGrams?: number | null;
   widthMm?: number | null;
   heightMm?: number | null;
