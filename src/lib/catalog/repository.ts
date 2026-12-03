@@ -5,6 +5,7 @@ import { catalogLifetime, catalogTag, productSlugTag, productTag } from "./cache
 import { sitemapBlockSize, sitemapIds } from "./sitemap-blocks";
 import { createClient, createPublicClient } from "@/lib/supabase/server";
 import { categories as seedCategories, products as seedProducts } from "./seed";
+import type { AdminCatalogQuery } from "./admin-query";
 import { pageSize, priceRanges } from "./pagination";
 import type { Category, Product, ProductImage, ProductQuery, ProductVariant } from "./types";
 
@@ -165,11 +166,17 @@ export async function getProductPage(query: ProductQuery = {}) {
   return !isDemoMode && standard ? cachedProductPage(query, true) : fetchProducts(query, true);
 }
 
-export async function getAdminProductPage(page: number) {
+export async function getAdminProductPage(query: AdminCatalogQuery) {
   const db = await createClient();
-  if (!db) return getProductPage({ sort: "novidades", page });
-  const from = (page - 1) * pageSize;
-  const result = await db.from("products").select(`${columns},status,publish_at`, { count: "exact" })
+  if (!db) {
+    if (query.status && query.status !== "active") return { products: [], total: 0 };
+    return getProductPage({ ...query, sort: "novidades" });
+  }
+  const from = ((query.page ?? 1) - 1) * pageSize;
+  const request = db.rpc("admin_catalog_matches", {
+    p_term: query.q || null, p_category: query.category || null, p_type: query.type ?? null, p_status: query.status ?? null,
+  }, { count: "exact" });
+  const result = await request.select(`${columns},status,publish_at,sku`)
     .order("created_at", { ascending: false }).order("id").range(from, from + pageSize - 1);
   if (result.error && result.status !== 416) throw new Error("Não foi possível carregar os produtos.");
   const products = ((result.data ?? []) as Omit<ProductRow, "delivery_path">[])
