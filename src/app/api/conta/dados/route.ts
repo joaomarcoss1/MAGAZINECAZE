@@ -12,14 +12,15 @@ export async function GET(request: Request) {
   const db = createAdminClient();
   if (!db) return new Response(null, { status: 503 });
   const session = await createClient();
-  const [{ data, error }, addresses, wishlist, reviews] = await Promise.all([
+  const [{ data, error }, addresses, wishlist, reviews, reminder] = await Promise.all([
     db.rpc("export_privacy_data", { p_user: user.id }),
     session?.from("customer_addresses").select(savedAddressColumns).order("created_at", { ascending: false }),
     db.rpc("customer_wishlist_for_export", { p_user: user.id }),
     db.from("product_reviews").select("product_id,score,body,status,reply,created_at").eq("user_id", user.id),
+    db.from("cart_recovery_preferences").select("email,email_enabled,email_consented_at,changed_at").eq("user_id", user.id).maybeSingle(),
   ]);
-  if (error || !data?.profile || !addresses || addresses.error || wishlist.error || reviews.error) return new Response(null, { status: 503 });
-  return Response.json({ ...data, saved_addresses: addresses.data, wishlist: wishlist.data, product_reviews: reviews.data }, { headers: {
+  if (error || !data?.profile || !addresses || addresses.error || wishlist.error || reviews.error || reminder.error) return new Response(null, { status: 503 });
+  return Response.json({ ...data, saved_addresses: addresses.data, wishlist: wishlist.data, product_reviews: reviews.data, cart_reminder: reminder.data }, { headers: {
     "Content-Disposition": 'attachment; filename="meus-dados-magazine-caze.json"',
     "Cache-Control": "private, no-store",
     "X-Content-Type-Options": "nosniff",

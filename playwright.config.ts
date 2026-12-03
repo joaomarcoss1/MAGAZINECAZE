@@ -29,6 +29,7 @@ export default defineConfig({
       MELHOR_ENVIO_WEBHOOK_SECRET: "melhor-envio-webhook-e2e",
       MELHOR_ENVIO_SANDBOX: "1",
       PRIVACY_ACCOUNT_DELETION_ENABLED: "1",
+      CART_RECOVERY_EMAIL_ENABLED: "1",
     },
   },
 });
