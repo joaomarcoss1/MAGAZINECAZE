@@ -32,7 +32,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ productI
       (order.userId ? order.userId !== user.id : !guestEmail || guestEmail !== order.customer.email.toLowerCase()) ||
       !order.items.some((item) => item.productId === productId && item.type !== "fisico")) return denied();
 
-    const { data: product, error: lookupError } = await db.from("products").select("delivery_path").eq("id", productId).maybeSingle();
+    const [lookup, access] = await Promise.all([
+      db.from("products").select("delivery_path").eq("id", productId).maybeSingle(),
+      db.from("entitlements").select("expires_at").eq("order_id", orderId).eq("product_id", productId).maybeSingle(),
+    ]);
+    const { data: product, error: lookupError } = lookup;
+    if (access.error) return unavailable(503);
+    if (!access.data) return denied();
+    const ttl = access.data.expires_at ? Math.min(120, Math.floor((Date.parse(access.data.expires_at) - Date.now()) / 1000)) : 120;
+    if (!Number.isFinite(ttl) || ttl < 1) return denied();
     if (lookupError) return unavailable(503);
     if (!product?.delivery_path) return unavailable(404);
     const asset = product.delivery_path as string;
@@ -45,12 +53,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ productI
     } else if (/\.pdf$/i.test(asset)) {
       try {
         const item = order.items.find((line) => line.productId === productId);
-        destination = await prepareWatermark(db, order, productId, asset, (item?.slug ?? "arquivo") + ".pdf");
+        destination = await prepareWatermark(db, order, productId, asset, (item?.slug ?? "arquivo") + ".pdf", ttl);
       } catch {
         return unavailable(503);
       }
     } else {
-      const { data, error } = await db.storage.from("digital").createSignedUrl(product.delivery_path, 120, { download: true });
+      const { data, error } = await db.storage.from("digital").createSignedUrl(product.delivery_path, ttl, { download: true });
       if (error || !data) return unavailable(error?.message.toLowerCase().includes("not found") ? 404 : 503);
       destination = data.signedUrl;
     }

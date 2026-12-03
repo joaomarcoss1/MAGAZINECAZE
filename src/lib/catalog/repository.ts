@@ -33,6 +33,7 @@ type ProductRow = {
   highlights: string[];
   specs: Record<string, string>;
   stock: number | null;
+  access_days?: number | null;
   weight_grams?: number | null;
   width_mm?: number | null;
   height_mm?: number | null;
@@ -72,6 +73,7 @@ export function rowToProduct(r: ProductRow): Product {
     highlights: r.highlights ?? [],
     specs: r.specs ?? {},
     stock: r.stock,
+    accessDays: r.access_days,
     weightGrams: r.weight_grams,
     widthMm: r.width_mm,
     heightMm: r.height_mm,
@@ -146,7 +148,7 @@ function applyQuery(list: Product[], q: ProductQuery): Product[] {
   return out.sort((a, b) => sort(a, b) || a.id.localeCompare(b.id));
 }
 
-const columns = "id,slug,title,subtitle,description,type,category_slug,price_cents,compare_at_cents,rating,reviews_count,sold_count,badge,cover_theme,cover_icon,image_url,highlights,specs,stock,featured,active,created_at";
+const columns = "id,slug,title,subtitle,description,type,category_slug,price_cents,compare_at_cents,rating,reviews_count,sold_count,badge,cover_theme,cover_icon,image_url,highlights,specs,stock,featured,active,created_at,access_days";
 
 export async function getProductPage(query: ProductQuery = {}) {
   const standard = !query.q && !query.category && !query.attribute && query.maxPrice === undefined && !query.type && (query.page ?? 1) <= 250;

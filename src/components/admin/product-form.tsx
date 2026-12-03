@@ -68,6 +68,9 @@ export function ProductForm({ product, categories, readOnly }: { product: Produc
             <L label="Comprimento (mm)"><input name="lengthMm" type="number" min={1} max={999999} defaultValue={product?.lengthMm ?? ""} className={inputClass} /></L>
           </fieldset>
         )}
+        {preview.type !== "fisico" && <L label="Validade do acesso em dias">
+          <input name="accessDays" type="number" min={1} max={3650} defaultValue={product?.accessDays ?? ""} placeholder="Sem prazo definido" className={inputClass} />
+        </L>}
         <L label="Tema da capa">
           <select name="coverTheme" defaultValue={preview.coverTheme} className={inputClass} onChange={(e) => setPreview({ ...preview, coverTheme: e.target.value as CoverTheme })}>
             {themes.map((t) => <option key={t} value={t}>{t}</option>)}
