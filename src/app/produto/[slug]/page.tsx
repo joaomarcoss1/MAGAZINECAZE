@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck, Users } from "lucide-react";
-import { getCategory, getKitSummary, getProductVariants, getProductBySlug, getProductImages, getProductReviews, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
+import { getCategory, getKitSummary, getProductVariants, getProductBySlug, getProductImages, getProductRecentPurchases, getProductReviews, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
 import { isDigital, productTypeLabel } from "@/lib/catalog/types";
 import { isDemoMode, store } from "@/lib/config";
 import { WishlistButton } from "@/components/product/wishlist-button";
@@ -34,13 +34,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
-  const [category, related, images, kit, variants, reviews] = await Promise.all([
+  const [category, related, images, kit, variants, reviews, recentPurchases] = await Promise.all([
     getCategory(product.categorySlug),
     getRelatedProducts(product),
     getProductImages(product.id),
     product.type === "fisico" ? getKitSummary(product.id) : [],
     product.type === "fisico" ? getProductVariants([product.id]) : [],
     getProductReviews(product.id),
+    getProductRecentPurchases(product.id),
   ]);
   const digital = isDigital(product);
 
@@ -103,9 +104,12 @@ export default async function ProductPage({ params }: Props) {
           <p className="mt-2 text-lg text-ink-500">{product.subtitle}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
             <Rating value={product.rating} count={product.reviewsCount} size="md" />
-            <span className="flex items-center gap-1 text-sm text-ink-500">
-              <Users className="size-4" /> {product.soldCount.toLocaleString("pt-BR")} vendidos
-            </span>
+            {recentPurchases > 0 && (
+              <span className="flex items-center gap-1 text-sm text-ink-500">
+                <Users className="size-4" aria-hidden />
+                Comprado {recentPurchases.toLocaleString("pt-BR")} {recentPurchases === 1 ? "vez" : "vezes"} nas últimas 24 horas
+              </span>
+            )}
           </div>
 
           <div className="mt-6 rounded-2xl border border-areia-200 bg-white p-6 shadow-[var(--shadow-card)]">
