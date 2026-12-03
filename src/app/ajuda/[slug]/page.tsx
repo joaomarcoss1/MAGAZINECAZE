@@ -27,6 +27,8 @@ const pages: Record<string, { title: string; body: string[] }> = {
     body: [
       "O cadastro e o checkout coletam dados para identificar o titular, processar o pedido, entregar os produtos e atender obrigações fiscais aplicáveis.",
       "Os pagamentos são processados pelo Mercado Pago. Não armazenamos dados de cartão de crédito.",
+      "Usamos armazenamento local para lembrar o carrinho e a sua escolha de cookies. Cookies necessários mantêm a sessão e ajudam a proteger o checkout.",
+      "O menu Gerenciar cookies, no rodapé, permite revisar ou retirar a permissão para métricas e marketing. Registramos a decisão e a versão do aviso.",
       `Você pode pedir acesso, correção ou exclusão dos seus dados a qualquer momento pelo e-mail ${store.supportEmail}.`,
     ],
   },
@@ -73,6 +75,8 @@ export default async function HelpPage({ params }: Props) {
         {["termos", "privacidade", "trocas-e-reembolso"].includes(slug) &&
           <p className="text-sm font-semibold text-ink-600">Texto de referência em revisão.</p>}
         {page.body.map((p, i) => <p key={i}>{p}</p>)}
+        {slug === "privacidade" && store.privacyOfficer && store.privacyEmail &&
+          <p>Encarregado de dados pessoais {store.privacyOfficer} · <a href={"mailto:" + store.privacyEmail} className="underline">{store.privacyEmail}</a></p>}
         <p className="border-t border-areia-200 pt-5 text-sm text-ink-500">
           Dúvidas? Fale com a gente: <a href={`mailto:${store.supportEmail}`} className="font-semibold text-brand-600">{store.supportEmail}</a>
         </p>

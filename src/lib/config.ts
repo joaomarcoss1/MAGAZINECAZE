@@ -11,6 +11,8 @@ export const store = {
   legalName: process.env.NEXT_PUBLIC_COMPANY_LEGAL_NAME?.trim(),
   cnpj: process.env.NEXT_PUBLIC_COMPANY_CNPJ?.trim(),
   legalAddress: process.env.NEXT_PUBLIC_COMPANY_ADDRESS?.trim(),
+  privacyOfficer: process.env.NEXT_PUBLIC_PRIVACY_OFFICER_NAME?.trim(),
+  privacyEmail: process.env.NEXT_PUBLIC_PRIVACY_OFFICER_EMAIL?.trim(),
   maxInstallments: installmentLimit(process.env.NEXT_PUBLIC_CARD_MAX_INSTALLMENTS, 12),
   interestFreeInstallments: installmentLimit(process.env.NEXT_PUBLIC_CARD_INTEREST_FREE_LIMIT, 1),
   /** Valor mínimo por parcela em centavos. */
