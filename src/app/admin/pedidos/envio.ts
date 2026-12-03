@@ -15,6 +15,7 @@ export async function markShipped(form: FormData) {
   if (error || !data) throw new Error("Não foi possível marcar o pedido como enviado. Confira o pagamento e os itens de fornecedor ainda sem postagem.");
   revalidatePath("/admin/pedidos");
   revalidatePath(`/pedido/${id.data}`);
+  revalidatePath(`/admin/pedidos/${id.data}`);
 }
 export async function updateFulfillment(form: FormData) {
   if ((await getCurrentUser())?.role !== "admin") return;
@@ -28,4 +29,5 @@ export async function updateFulfillment(form: FormData) {
   if (error || !data) throw new Error("O pedido mudou ou a etapa não é permitida.");
   revalidatePath("/admin/pedidos");
   revalidatePath(`/pedido/${id}`);
+  revalidatePath(`/admin/pedidos/${id}`);
 }

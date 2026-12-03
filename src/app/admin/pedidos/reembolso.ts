@@ -34,6 +34,9 @@ export async function refundOrder(orderId: string, returnCaseId: string | undefi
     if (!approved && !received) return { ...state, message: "Confirme a aprovação do cancelamento ou o recebimento da devolução antes de reembolsar." };
   }
   const refresh = () => {
+    revalidatePath("/admin/pedidos");
+    revalidatePath("/admin/pedidos/" + orderId);
+    revalidatePath("/pedido/" + orderId);
     if (returnCaseId) {
       revalidatePath("/admin/devolucoes");
       revalidatePath("/conta/devolucoes/" + orderId);
