@@ -358,6 +358,19 @@ export async function getCategory(slug: string): Promise<Category | null> {
     description: data.description, icon: data.icon, theme: data.theme } : null;
 }
 
+export async function getProductRecommendations(product: Product) {
+  return unstable_cache(async () => {
+    const db = createPublicClient();
+    const result = await db?.rpc("product_recommendations", { p_product: product.id });
+    const ids: string[] = (result?.data ?? []).map((row: { product_id: string }) => row.product_id);
+    const indexed = new Map((await getProductsByIds(ids)).map((item) => [item.id, item]));
+    const recommendations = ids.flatMap((id) => indexed.get(id) ?? []);
+    return recommendations.length
+      ? { products: recommendations, purchaseBased: true }
+      : { products: await getRelatedProducts(product), purchaseBased: false };
+  }, ["product-recommendations", product.id], { tags: [catalogTag], revalidate: catalogLifetime })();
+}
+
 export async function getRelatedProducts(product: Product, limit = 4): Promise<Product[]> {
   const all = await getProducts({ category: product.categorySlug, sort: "mais-vendidos", limit: limit + 1 });
   const related = all.filter((p) => p.id !== product.id);
