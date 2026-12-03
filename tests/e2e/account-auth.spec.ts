@@ -24,7 +24,9 @@ test("link por e-mail autentica e a recuperação troca a senha após confirmaç
       headers: { Origin: "https://example.com" }, form: { type: "email", token_hash: token },
     })).status()).toBe(403);
     await page.goto(login);
+    const confirmed = page.waitForResponse((response) => response.url().endsWith("/auth/email/confirmar"));
     await page.getByRole("button", { name: "Entrar na minha conta" }).click();
+    expect((await confirmed).status()).toBe(303);
     await expect(page).toHaveURL(/\/conta$/);
 
     await page.goto("/redefinir-senha");
