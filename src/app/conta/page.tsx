@@ -26,10 +26,11 @@ export default async function AccountPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/entrar?next=/conta");
   const db = createAdminClient();
-  const [orders, access, renewal] = await Promise.all([
+  const [orders, access, renewal, affiliate] = await Promise.all([
     listOrders({ userId: user.id, email: user.email }),
     db?.rpc("customer_access_periods", { p_user: user.id }),
     db?.rpc("customer_renewal_offers", { p_user: user.id }),
+    db?.from("affiliates").select("code").eq("user_id", user.id).eq("active", true).maybeSingle(),
   ]);
   const accessPeriods = Array.isArray(access?.data) ? access.data : [];
   const dto = orders.map(({ id, number, status, totalCents, createdAt, items, fulfillmentStatus }) => ({ id, number, status, totalCents, createdAt, items, fulfillmentStatus }));
@@ -42,6 +43,7 @@ export default async function AccountPage() {
           <p className="mt-1 text-sm text-ink-500">{user.email}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {affiliate?.data && <Link href="/conta/afiliados" className="inline-flex items-center rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">Minhas indicações</Link>}
           <Link href="/conta/desejos" className="inline-flex items-center rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">Lista de desejos</Link>
           <Link href="/conta/enderecos" className="inline-flex items-center rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">Endereços</Link>
           <Link href="/conta/licencas" className="inline-flex items-center rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">Licenças</Link>

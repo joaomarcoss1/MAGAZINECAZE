@@ -92,7 +92,7 @@ function rowToOrder(r: OrderRow): Order {
 
 export async function createOrder(
   data: Omit<Order, "id" | "number" | "createdAt" | "paidAt" | "status" | "paymentId" | "pix" | "checkoutUrl" | "reservationEndsAt">,
-  key: string, digest: string, coupon?: string,
+  key: string, digest: string, coupon?: string, affiliate?: string | null,
 ): Promise<Order> {
   const db = createAdminClient();
   if (!db) {
@@ -126,7 +126,7 @@ export async function createOrder(
       number: newOrderNumber(), user_id: data.userId, customer: data.customer,
       shipping_address: data.shippingAddress, subtotal_cents: data.subtotalCents,
       discount_cents: data.discountCents, shipping_cents: data.shippingCents, shipping_service: data.shippingService,
-      total_cents: data.totalCents, payment_method: data.paymentMethod,
+      total_cents: data.totalCents, payment_method: data.paymentMethod, affiliate_code: affiliate,
     },
     p_items: data.items.map((i) => ({
       product_id: i.productId, variant_id: i.variantId, variant_sku: i.variantSku, slug: i.slug, title: i.title,

@@ -3,11 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/config";
-import { consentChoice, consentMaxAgeSeconds, cookiePolicyVersion } from "@/lib/cookie-consent";
+import { consentChoice, consentMaxAgeSeconds, cookiePolicyVersion, visitorCookie } from "@/lib/cookie-consent";
 import { limitRequest } from "@/lib/security/limits";
 import { createAdminClient } from "@/lib/supabase/server";
 
-const visitorCookie = "caze-cookie-visitor";
+import { affiliateCookie } from "@/lib/affiliate";
 
 export async function POST(request: NextRequest) {
   const origin = z.url({ protocol: /^https?$/ }).safeParse(request.headers.get("origin"));
@@ -35,6 +35,7 @@ export async function POST(request: NextRequest) {
     response.cookies.set(visitorCookie, visitor, {
       httpOnly: true, sameSite: "lax", secure: source.protocol === "https:", path: "/", maxAge: consentMaxAgeSeconds,
     });
+    if (!parsed.data.marketing) response.cookies.set(affiliateCookie, "", { path: "/", maxAge: 0 });
     return response;
   } catch {
     return NextResponse.json({ error: "Registro indisponível." }, { status: 503 });
