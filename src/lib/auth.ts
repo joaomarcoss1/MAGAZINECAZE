@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { isStaffRole, type StaffArea, type UserRole } from "@/lib/staff-roles";
+import { isStaffRole, roleHasArea, type StaffArea, type UserRole } from "@/lib/staff-roles";
 
 export type SessionUser = { id: string; email: string; name: string | null; role: UserRole };
 
@@ -21,5 +21,5 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
 }
 
 export function canAccessArea(user: SessionUser | null, area: StaffArea): user is SessionUser {
-  return user?.role === "admin" || (user?.role === "conteudo" && area === "catalogo");
+  return roleHasArea(user?.role, area);
 }

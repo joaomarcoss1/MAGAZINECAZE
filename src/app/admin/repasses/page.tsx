@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/config";
 import { formatDate } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -10,8 +10,9 @@ import { SupplierItemForm } from "./item-form";
 
 export default async function Dispatches({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
   const user = await getCurrentUser();
-  if (!isDemoMode && user?.role !== "admin") notFound();
-  const db = user?.role === "admin" ? createAdminClient() : null;
+  const allowed = canAccessArea(user, "pedidos");
+  if (!isDemoMode && !allowed) notFound();
+  const db = allowed ? createAdminClient() : null;
   const now = new Date().toISOString();
   const { filtro } = await searchParams;
   const items = db?.from("supplier_order_items")
@@ -44,7 +45,7 @@ export default async function Dispatches({ searchParams }: { searchParams: Promi
           <ul className="space-y-3">
             {result.data.map((item) => (
               <li key={item.order_item_id} className="rounded-xl border border-areia-200 bg-white p-4">
-                <Link href={"/pedido/" + item.order_id} className="font-semibold underline">{item.orders.number}</Link>
+                <Link href={"/admin/pedidos/" + item.order_id} className="font-semibold underline">{item.orders.number}</Link>
                 <p>{item.supplier_name} · {dispatchChannels[item.channel]} · {item.supplier_sku} × {item.quantity}</p>
                 {item.variant_sku && <p className="text-sm">Variação {item.variant_sku}</p>}
                 <p className="text-sm">{supplierItemLabels[item.status]} · Prazo {formatDate(item.due_at)}{item.tracking_code && " · " + item.tracking_code}</p>

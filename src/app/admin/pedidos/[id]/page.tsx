@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { formatBRL, formatDate } from "@/lib/format";
 import { getOrder, getOrderEvents } from "@/lib/orders/store";
 import { fulfillmentLabels, orderEventLabels, orderStatusLabel } from "@/lib/orders/types";
@@ -11,7 +11,9 @@ import { ResendAccessForm } from "@/components/admin/resend-access-form";
 import { RefundForm } from "@/components/admin/refund-form";
 
 export default async function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }) {
-  if ((await getCurrentUser())?.role !== "admin") notFound();
+  const user = await getCurrentUser();
+  if (!canAccessArea(user, "pedidos")) notFound();
+  const admin = user.role === "admin";
   const { id } = await params;
   const order = await getOrder(id);
   const db = createAdminClient();
@@ -44,7 +46,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
       <div>
         <h1 className="text-3xl font-extrabold">Pedido {order.number}</h1>
         <p className="mt-1 text-sm">{orderStatusLabel[order.status]} · {order.paymentMethod === "pix" ? "Pix" : "Cartão"}</p>
-        <Link href={"/pedido/" + order.id} className="mt-2 inline-block text-sm font-semibold underline">Ver página do cliente</Link>
+        {admin && <Link href={"/pedido/" + order.id} className="mt-2 inline-block text-sm font-semibold underline">Ver página do cliente</Link>}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -66,11 +68,11 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
           {order.shippingService && <p className="text-sm">{order.shippingService.carrier} · {order.shippingService.name}</p>}
           {order.trackingCode && <p className="text-sm">Rastreio <strong>{order.trackingCode}</strong></p>}
           <OrderFulfillmentActions order={order} />
-          {paidOrRefunded && <Link href={"/admin/fiscal/" + order.id} className="inline-block font-semibold underline">Notas fiscais do pedido</Link>}
+          {admin && paidOrRefunded && <Link href={"/admin/fiscal/" + order.id} className="inline-block font-semibold underline">Notas fiscais do pedido</Link>}
           {order.status === "paid" && order.items.some((item) => item.type !== "fisico") && (
             <ResendAccessForm orderId={order.id} requestKey={randomUUID()} />
           )}
-          {order.status === "paid" && order.paymentId && /^\d+$/.test(order.paymentId) && <RefundForm orderId={order.id} requestKey={randomUUID()} />}
+          {admin && order.status === "paid" && order.paymentId && /^\d+$/.test(order.paymentId) && <RefundForm orderId={order.id} requestKey={randomUUID()} />}
         </section>
       </div>
 

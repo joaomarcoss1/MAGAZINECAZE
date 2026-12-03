@@ -2,13 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { fiscalKind, focusSandboxSettings, reviewedFiscalPayload } from "@/lib/fiscal/focus";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export async function queueFiscalDocument(id: string, _state: { message?: string }, form: FormData): Promise<{ message?: string }> {
   const user = await getCurrentUser();
-  if (user?.role !== "admin" || !z.uuid().safeParse(id).success) return { message: "Acesso negado." };
+  if (!canAccessArea(user, "fiscal") || !z.uuid().safeParse(id).success) return { message: "Acesso negado." };
   if (form.get("confirm") !== "on") return { message: "Confirme a revisão do documento de teste." };
   const settings = focusSandboxSettings();
   const db = createAdminClient();

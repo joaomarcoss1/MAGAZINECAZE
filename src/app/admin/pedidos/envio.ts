@@ -1,11 +1,11 @@
 "use server";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export async function markShipped(form: FormData) {
-  if ((await getCurrentUser())?.role !== "admin") return;
+  if (!canAccessArea(await getCurrentUser(), "pedidos")) return;
   const id = z.guid().safeParse(form.get("id"));
   const tracking = z.string().trim().regex(/^[A-Za-z0-9-]{5,48}$/).safeParse(form.get("tracking"));
   if (!id.success || !tracking.success) throw new Error("Rastreamento inválido.");
@@ -18,7 +18,7 @@ export async function markShipped(form: FormData) {
   revalidatePath(`/admin/pedidos/${id.data}`);
 }
 export async function updateFulfillment(form: FormData) {
-  if ((await getCurrentUser())?.role !== "admin") return;
+  if (!canAccessArea(await getCurrentUser(), "pedidos")) return;
   const parsed = z.object({ id: z.guid(), status: z.enum(["separating", "delivered", "returned"]) })
     .safeParse({ id: form.get("id"), status: form.get("status") });
   if (!parsed.success) throw new Error("Etapa inválida.");

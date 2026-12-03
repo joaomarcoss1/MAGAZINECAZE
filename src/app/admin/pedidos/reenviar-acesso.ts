@@ -3,12 +3,12 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export async function resendOrderAccess(orderId: string, state: { key: string; message: string }, form: FormData) {
   const staff = await getCurrentUser();
-  if (staff?.role !== "admin") return { ...state, message: "Acesso negado." };
+  if (!canAccessArea(staff, "pedidos")) return { ...state, message: "Acesso negado." };
   if (form.get("confirmar") !== "on" || !z.uuid().safeParse(orderId).success || !z.uuid().safeParse(state.key).success) {
     return { ...state, message: "Confirme o reenvio para continuar." };
   }
