@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/server";
 import { products as seedProducts } from "@/lib/catalog/seed";
-import type { Order, OrderItem } from "./types";
+import type { Order, OrderItem, OrderStatus, PaymentMethod } from "./types";
 
 /**
  * Persistência de pedidos.
@@ -195,17 +195,29 @@ export async function getOrder(id: string): Promise<Order | null> {
   return data ? rowToOrder(data as OrderRow) : null;
 }
 
-export async function listOrders(opts: { userId?: string; email?: string; limit?: number } = {}): Promise<Order[]> {
+export async function listOrders(opts: {
+  userId?: string; email?: string; limit?: number; offset?: number;
+  status?: OrderStatus; method?: PaymentMethod; from?: string; before?: string;
+} = {}): Promise<Order[]> {
   const db = createAdminClient();
+  const offset = opts.offset ?? 0;
+  const limit = opts.limit ?? 100;
   if (!db) {
     return [...mem.orders.values()]
-      .filter((o) => (!opts.email || o.customer.email === opts.email))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, opts.limit ?? 100);
+      .filter((o) => (!opts.email || o.customer.email === opts.email)
+        && (!opts.status || o.status === opts.status) && (!opts.method || o.paymentMethod === opts.method)
+        && (!opts.from || o.createdAt >= opts.from) && (!opts.before || o.createdAt < opts.before))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+      .slice(offset, offset + limit);
   }
-  let q = db.from("orders").select("*, order_items(*)").order("created_at", { ascending: false }).limit(opts.limit ?? 100);
+  let q = db.from("orders").select("*, order_items(*)").order("created_at", { ascending: false })
+    .order("id", { ascending: false }).range(offset, offset + limit - 1);
   if (opts.userId && opts.email) q = q.or(`user_id.eq.${opts.userId},customer->>email.eq.${opts.email}`);
   else if (opts.userId) q = q.eq("user_id", opts.userId);
+  if (opts.status) q = q.eq("status", opts.status);
+  if (opts.method) q = q.eq("payment_method", opts.method);
+  if (opts.from) q = q.gte("created_at", opts.from);
+  if (opts.before) q = q.lt("created_at", opts.before);
   const { data } = await q;
   return ((data ?? []) as OrderRow[]).map(rowToOrder);
 }
