@@ -41,6 +41,7 @@ export function CheckoutForm() {
   const [captchaToken, setCaptchaToken] = useState<string>();
   const [cardBrick, setCardBrick] = useState(false);
   const [whatsappConsent, setWhatsappConsent] = useState(false);
+  const [pixReminder, setPixReminder] = useState(false);
   const [freight, setFreight] = useState<{ key: string; option: SelectedFreight }>();
   const [quoteAttempt, setQuoteAttempt] = useState(0);
   const [coupon, setCoupon] = useState("");
@@ -117,7 +118,7 @@ export function CheckoutForm() {
     setErrors({});
     try {
       const payload = { items: items.map((i) => ({ id: i.id, variantId: i.variantId, quantity: i.quantity })),
-        customer: { ...c, whatsappConsent }, freight: carrier && selected ? { id: selected.id, priceCents: selected.priceCents } : undefined, address: physical ? a : undefined, method, cardBrick: method === "card" && cardBrick ? true : undefined, coupon: coupon.trim() || undefined };
+        customer: { ...c, whatsappConsent, pixReminder: method === "pix" && pixReminder ? true : undefined }, freight: carrier && selected ? { id: selected.id, priceCents: selected.priceCents } : undefined, address: physical ? a : undefined, method, cardBrick: method === "card" && cardBrick ? true : undefined, coupon: coupon.trim() || undefined };
       const snapshot = JSON.stringify(payload);
       if (request.current?.payload !== snapshot) request.current = { payload: snapshot, key: crypto.randomUUID() };
       const res = await fetch("/api/checkout", {
@@ -249,6 +250,10 @@ export function CheckoutForm() {
               Pagar com cartão sem sair da loja
             </label>
           )}
+          {method === "pix" && process.env.NEXT_PUBLIC_SUPABASE_URL && <label className="flex gap-2 text-sm">
+            <input type="checkbox" checked={pixReminder} onChange={(event) => setPixReminder(event.target.checked)} />
+            Receber um lembrete por e-mail antes de o Pix vencer.
+          </label>}
           {process.env.NEXT_PUBLIC_ORDER_WHATSAPP_ENABLED === "1" && <label className="flex gap-2 text-sm">
             <input type="checkbox" checked={whatsappConsent} onChange={(event) => setWhatsappConsent(event.target.checked)} />
             Receber lembrete do Pix e atualizações de envio deste pedido por WhatsApp.

@@ -5,7 +5,7 @@ for (const method of ["Pix", "Cartão"] as const) {
     await page.goto("/produto/enem-completo-2027");
     await page.getByRole("button", { name: "Comprar agora" }).first().click();
     await page.getByLabel("Nome completo").fill("Cliente de Teste");
-    await page.getByLabel("E-mail").fill("comprador@example.com");
+    await page.getByRole("textbox", { name: /^E-mail/ }).fill("comprador@example.com");
     await page.getByLabel("Celular (WhatsApp)").fill("85912345678");
     await page.getByLabel("CPF").fill("52998224725");
     if (method === "Cartão") await page.getByText("Cartão de crédito", { exact: true }).click();
