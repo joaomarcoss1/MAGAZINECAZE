@@ -83,7 +83,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                   </span>
                 ) : canOpen ? (
                   <a
-                    href={`/api/download/${i.productId}?pedido=${order.id}`}
+                    href={(!isDemoMode && ["curso", "preparatorio"].includes(i.type) ? "/conta/cursos/" : "/api/download/") + i.productId + "?pedido=" + order.id}
                     className="inline-flex items-center gap-2 rounded-xl bg-mandacaru-500 px-4 py-2 text-sm font-semibold text-white hover:bg-mandacaru-600"
                   >
                     {i.type === "curso" || i.type === "preparatorio" ? <PlayCircle className="size-4" /> : <Download className="size-4" />}

@@ -22,7 +22,7 @@ const statusTone: Record<OrderStatus, string> = {
   expired: "bg-areia-200 text-ink-500",
 };
 
-export function Library({ orders }: { orders: OrderSummaryDTO[] }) {
+export function Library({ orders, courses = false }: { orders: OrderSummaryDTO[]; courses?: boolean }) {
   const items = orders
     .filter((o) => o.status === "paid")
     .flatMap((o) => o.items.filter((i) => i.type !== "fisico").map((i) => ({ ...i, orderId: o.id })));
@@ -43,7 +43,7 @@ export function Library({ orders }: { orders: OrderSummaryDTO[] }) {
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">{isCourse ? "Curso" : i.type === "ebook" ? "E-book" : "Sistema"}</p>
             <p className="mt-1 flex-1 font-bold">{i.title}</p>
             <a
-              href={`/api/download/${i.productId}?pedido=${i.orderId}`}
+              href={(isCourse && courses ? "/conta/cursos/" : "/api/download/") + i.productId + "?pedido=" + i.orderId}
               className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-mandacaru-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-mandacaru-600"
             >
               {isCourse ? <PlayCircle className="size-4" /> : <Download className="size-4" />}

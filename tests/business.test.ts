@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
+import { bunnyPlayerUrl } from "../src/lib/courses/bunny";
 import { test } from "node:test";
 import { isValidCPF } from "../src/lib/validators";
 import { installments, pixPrice } from "../src/lib/format";
@@ -59,4 +60,15 @@ test("valida o canal do fornecedor e converte as condições comerciais", () => 
     supplier_id: terms.supplier_id, supplier_sku: "ABC-10", unit_cost_cents: 2875, dispatch_days: 3, target_margin_bps: 2550,
   });
   assert.equal(productSupplierSchema.safeParse({ ...terms, target_margin_bps: "100,01" }).success, false);
+});
+
+test("assina somente IDs de vídeo válidos no domínio do Bunny Stream", () => {
+  const id = "905bc3c6-4ddc-4a88-adc6-060761418a5f";
+  const env = { BUNNY_STREAM_LIBRARY_ID: "123", BUNNY_STREAM_EMBED_KEY: "chave-ficticia" };
+  const video = new URL(bunnyPlayerUrl(id, env, 1_000_000)!);
+  assert.equal(video.origin, "https://player.mediadelivery.net");
+  assert.equal(video.pathname, "/embed/123/" + id);
+  assert.equal(video.searchParams.get("expires"), "1900");
+  assert.equal(video.searchParams.get("token"), createHash("sha256").update("chave-ficticia" + id + "1900").digest("hex"));
+  assert.equal(bunnyPlayerUrl("inválido", env), null);
 });

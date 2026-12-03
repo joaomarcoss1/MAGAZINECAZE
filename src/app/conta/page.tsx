@@ -51,7 +51,7 @@ export default async function AccountPage() {
       </div>
       <section>
         <h2 className="mb-4 text-xl font-extrabold">Meus produtos</h2>
-        <Library orders={dto} />
+        <Library orders={dto} courses />
       </section>
       <section>
         <h2 className="mb-4 text-xl font-extrabold">Meus pedidos</h2>
