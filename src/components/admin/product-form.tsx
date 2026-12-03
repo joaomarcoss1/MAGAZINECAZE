@@ -77,6 +77,9 @@ export function ProductForm({ product, categories, readOnly }: { product: Produc
         {preview.type === "sistema" && <L label="Limite de dispositivos por licença">
           <input name="licenseDeviceLimit" type="number" min={1} max={50} defaultValue={product?.licenseDeviceLimit ?? ""} placeholder="Sem emissão de licença" className={inputClass} />
         </L>}
+        <L label="Comissão de afiliado (%)">
+          <input name="affiliateCommission" type="number" min={0} max={100} step="0.01" defaultValue={product?.affiliateCommissionBps ? product.affiliateCommissionBps / 100 : ""} placeholder="Sem comissão" className={inputClass} />
+        </L>
         <L label="Tema da capa">
           <select name="coverTheme" defaultValue={preview.coverTheme} className={inputClass} onChange={(e) => setPreview({ ...preview, coverTheme: e.target.value as CoverTheme })}>
             {themes.map((t) => <option key={t} value={t}>{t}</option>)}
