@@ -15,6 +15,7 @@ export default async function sitemap({ id }: { id: Promise<string> }): Promise<
   if (name === "paginas") return [
     { url: new URL("/", store.url).href, priority: 1 },
     { url: new URL("/produtos", store.url).href, priority: 0.8 },
+    { url: new URL("/ajuda", store.url).href },
   ];
   const block = sitemapBlock(name);
   if (!block || !(await getCatalogSitemapIds()).includes(name)) notFound();
