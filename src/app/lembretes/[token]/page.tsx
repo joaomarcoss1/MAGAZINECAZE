@@ -6,8 +6,13 @@ import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Lembretes do carrinho", robots: { index: false }, referrer: "no-referrer" };
 
-export default async function UnsubscribePage({ params }: { params: Promise<{ token: string }> }) {
+export default async function UnsubscribePage({ params, searchParams }: {
+  params: Promise<{ token: string }>; searchParams: Promise<{ canal?: string }>;
+}) {
   const { token } = await params;
+  const whatsapp = (await searchParams).canal === "whatsapp";
+  const channel = whatsapp ? "WhatsApp" : "e-mail";
+  const submit = "/api/lembretes/cancelar/" + token + (whatsapp ? "?canal=whatsapp" : "");
   if (token !== "cancelados" && !z.uuid().safeParse(token).success) notFound();
 
   return (
@@ -16,9 +21,9 @@ export default async function UnsubscribePage({ params }: { params: Promise<{ to
       {token === "cancelados" ? (
         <p>Preferência atualizada. Você pode conferir seus lembretes em <Link href="/conta/dados" className="underline">Meus dados</Link>.</p>
       ) : (
-        <form action={"/api/lembretes/cancelar/" + token} method="post" className="space-y-4">
-          <p>Confirme para cancelar os lembretes por e-mail de compras em aberto.</p>
-          <Button type="submit" name="confirm" value="yes">Cancelar lembretes por e-mail</Button>
+        <form action={submit} method="post" className="space-y-4">
+          <p>Confirme para cancelar os lembretes por {channel} de compras em aberto.</p>
+          <Button type="submit" name="confirm" value="yes">Cancelar lembretes por {channel}</Button>
         </form>
       )}
     </div>
