@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck, Users } from "lucide-react";
-import { getCategory, getKitSummary, getProductVariants, getProductBySlug, getProductImages, getProductRecentPurchases, getProductReviews, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
+import { getCategory, getKitSummary, getProductVariants, getProductBySlug, getProductImages, getProductRecentPurchases, getProductReviews, getProducts, getProductRecommendations } from "@/lib/catalog/repository";
 import { isDigital, productTypeLabel } from "@/lib/catalog/types";
 import { isDemoMode, store } from "@/lib/config";
 import { WishlistButton } from "@/components/product/wishlist-button";
@@ -37,7 +37,7 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
   const [category, related, images, kit, variants, reviews, recentPurchases] = await Promise.all([
     getCategory(product.categorySlug),
-    getRelatedProducts(product),
+    getProductRecommendations(product),
     getProductImages(product.id),
     product.type === "fisico" ? getKitSummary(product.id) : [],
     product.type === "fisico" ? getProductVariants([product.id]) : [],
@@ -202,10 +202,10 @@ export default async function ProductPage({ params }: Props) {
           ))}
         </section>
       )}
-      {related.length > 0 && (
+      {related.products.length > 0 && (
         <section className="mt-16">
-          <SectionTitle title="Quem viu este, também comprou" />
-          <ProductRail products={related} />
+          <SectionTitle title={related.purchaseBased ? "Quem comprou também comprou" : "Produtos relacionados"} />
+          <ProductRail products={related.products} />
         </section>
       )}
     </div>
