@@ -17,16 +17,16 @@ $$;
 
 create function public.set_cart_recovery_whatsapp(p_user uuid,p_enabled boolean) returns boolean
 language plpgsql security definer set search_path = '' as $$
-declare phone text;
+declare selected_phone text;
 begin
   if not p_enabled then
     update public.cart_recovery_preferences set whatsapp_enabled = false, changed_at = now() where user_id = p_user and whatsapp_enabled;
     return true;
   end if;
-  phone := public.cart_recovery_previous_phone(p_user);
-  if phone is null then return false; end if;
+  selected_phone := public.cart_recovery_previous_phone(p_user);
+  if selected_phone is null then return false; end if;
   insert into public.cart_recovery_preferences(user_id,email,whatsapp_enabled,whatsapp_phone,whatsapp_consented_at)
-  select u.id,lower(u.email),true,phone,now() from auth.users u where u.id = p_user and u.email_confirmed_at is not null and u.email is not null
+  select u.id,lower(u.email),true,selected_phone,now() from auth.users u where u.id = p_user and u.email_confirmed_at is not null and u.email is not null
   on conflict(user_id) do update set whatsapp_enabled = true, whatsapp_phone = excluded.whatsapp_phone,
     whatsapp_consented_at = now(), changed_at = now(), whatsapp_token = gen_random_uuid()
     where not cart_recovery_preferences.whatsapp_enabled or cart_recovery_preferences.whatsapp_phone <> excluded.whatsapp_phone;
