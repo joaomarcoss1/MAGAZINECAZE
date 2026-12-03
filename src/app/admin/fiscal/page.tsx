@@ -29,6 +29,7 @@ export default async function FiscalAdmin() {
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-extrabold">Fiscal</h1>
+      {allowed && <Link href="/admin/fiscal/relatorios" className="inline-block font-semibold text-brand-700 underline">Relatório de vendas</Link>}
       <p className="text-sm text-ink-600">Revise os pedidos pagos, os reembolsos e o processamento na homologação da Focus NFe.</p>
       {!focusSandboxSettings() && <p className="text-sm">Configure as credenciais de homologação para enfileirar documentos de teste.</p>}
       {result?.error && <p role="alert">Não foi possível consultar a fila fiscal.</p>}
