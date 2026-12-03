@@ -6,10 +6,11 @@ export const store = {
   description:
     "Cursos preparatórios para ENEM e concursos, cursos profissionalizantes, e-books, sistemas e achadinhos com entrega rápida. Pague com Pix ou em até 12x.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-  supportEmail: "contato@magazinecaze.com.br",
-  whatsapp: "5585999999999",
-  cnpj: "00.000.000/0001-00",
-  city: "Fortaleza – CE",
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "contato@magazinecaze.com.br",
+  whatsapp: process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP?.trim() || "",
+  legalName: process.env.NEXT_PUBLIC_COMPANY_LEGAL_NAME?.trim(),
+  cnpj: process.env.NEXT_PUBLIC_COMPANY_CNPJ?.trim(),
+  legalAddress: process.env.NEXT_PUBLIC_COMPANY_ADDRESS?.trim(),
   maxInstallments: installmentLimit(process.env.NEXT_PUBLIC_CARD_MAX_INSTALLMENTS, 12),
   interestFreeInstallments: installmentLimit(process.env.NEXT_PUBLIC_CARD_INTEREST_FREE_LIMIT, 1),
   /** Valor mínimo por parcela em centavos. */

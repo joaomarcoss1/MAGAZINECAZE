@@ -25,17 +25,20 @@ const pages: Record<string, { title: string; body: string[] }> = {
   privacidade: {
     title: "Política de privacidade (LGPD)",
     body: [
-      "Coletamos apenas os dados necessários para processar o seu pedido, emitir a nota fiscal e liberar o acesso aos produtos: nome, e-mail, CPF, telefone e, para produtos físicos, o endereço de entrega.",
+      "O cadastro e o checkout coletam dados para identificar o titular, processar o pedido, entregar os produtos e atender obrigações fiscais aplicáveis.",
       "Os pagamentos são processados pelo Mercado Pago. Não armazenamos dados de cartão de crédito.",
       `Você pode pedir acesso, correção ou exclusão dos seus dados a qualquer momento pelo e-mail ${store.supportEmail}.`,
     ],
   },
+  atendimento: {
+    title: "Atendimento",
+    body: ["Envie o número do pedido e descreva como podemos ajudar. Para acompanhar uma solicitação, use Minha conta."],
+  },
   "trocas-e-reembolso": {
     title: "Trocas e reembolso",
     body: [
-      "Você tem 7 dias corridos a partir da compra para desistir e receber o reembolso integral, como garante o art. 49 do Código de Defesa do Consumidor.",
-      "Pagamentos via Pix são reembolsados na mesma conta de origem. No cartão, o estorno aparece em uma ou duas faturas, conforme o banco.",
-      "Produtos físicos devem ser devolvidos na embalagem original; o frete de devolução fica por nossa conta.",
+      "Em Minha conta, abra o menu de atendimento do pedido para solicitar cancelamento, troca ou devolução.",
+      "O pedido mostra o protocolo, a situação da solicitação e o código de postagem, quando disponível. Para dúvidas ou atendimento fora desse fluxo, fale com a loja.",
     ],
   },
   "entrega-digital": {
@@ -43,7 +46,7 @@ const pages: Record<string, { title: string; body: string[] }> = {
     body: [
       "Pagou com Pix? O acesso é liberado em segundos. No cartão, assim que a operadora aprova.",
       "Os links de download e de acesso aos cursos aparecem na página do pedido e em Minha conta → Meus produtos.",
-      "Produtos físicos são enviados com código de rastreio em até 2 dias úteis após a aprovação do pagamento.",
+      "Para produtos físicos, consulte o prazo no checkout e acompanhe a postagem em Meus pedidos.",
     ],
   },
 };
@@ -60,12 +63,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function HelpPage({ params }: Props) {
-  const page = pages[(await params).slug];
+  const { slug } = await params;
+  const page = pages[slug];
   if (!page) notFound();
   return (
     <div className="container-page max-w-3xl py-12">
       <h1 className="text-4xl font-extrabold">{page.title}</h1>
       <div className="mt-8 space-y-5 rounded-3xl border border-areia-200 bg-white p-8 leading-relaxed text-ink-700">
+        {["termos", "privacidade", "trocas-e-reembolso"].includes(slug) &&
+          <p className="text-sm font-semibold text-ink-600">Texto de referência em revisão.</p>}
         {page.body.map((p, i) => <p key={i}>{p}</p>)}
         <p className="border-t border-areia-200 pt-5 text-sm text-ink-500">
           Dúvidas? Fale com a gente: <a href={`mailto:${store.supportEmail}`} className="font-semibold text-brand-600">{store.supportEmail}</a>

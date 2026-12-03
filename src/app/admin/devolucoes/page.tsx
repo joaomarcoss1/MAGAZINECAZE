@@ -19,7 +19,7 @@ export default async function AdminReturns() {
     .select("*,orders(number,status,payment_id,order_items(type))").order("requested_at", { ascending: false }).limit(100).returns<Row[]>();
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-extrabold">Trocas e devoluções</h1>
+      <h1 className="text-3xl font-extrabold">Trocas, devoluções e cancelamentos</h1>
       {result?.error && <p role="alert">Não foi possível carregar as solicitações.</p>}
       {result?.data?.length === 0 && <p>Nenhuma solicitação.</p>}
       <ul className="space-y-3">
@@ -27,12 +27,12 @@ export default async function AdminReturns() {
           <li key={request.id} className="space-y-2 rounded-xl border border-areia-200 bg-white p-4">
             <Link href={"/pedido/" + request.order_id} className="font-semibold underline">{request.orders.number}</Link>
             <p>{returnKinds[request.kind]} · {request.orders.status === "refunded" ? "Reembolso confirmado" : returnStates[request.status]} · {formatDate(request.requested_at)}</p>
-            <p className="whitespace-pre-wrap break-words text-sm">{request.reason}</p>
+            {request.reason && <p className="whitespace-pre-wrap break-words text-sm">{request.reason}</p>}
             {request.return_code && <p className="text-sm">Código de postagem {request.return_code}</p>}
             {request.orders.status === "paid" && <>
               <ManageReturnForm request={request} reverseEnabled={labelsEnabled()} />
-              {request.status === "received" && request.kind === "return" &&
-                (request.orders.order_items.every((item) => item.type === "fisico") && /^\d+$/.test(request.orders.payment_id ?? "")
+              {((request.status === "received" && request.kind === "return") || (request.status === "approved" && request.kind === "cancel")) &&
+                ((request.kind === "cancel" || request.orders.order_items.every((item) => item.type === "fisico")) && /^\d+$/.test(request.orders.payment_id ?? "")
                   ? <RefundForm orderId={request.order_id} requestKey={request.id} returnCaseId={request.id} />
                   : <p className="text-sm">Confira o pagamento e trate o reembolso pelo painel de pedidos.</p>)}
             </>}

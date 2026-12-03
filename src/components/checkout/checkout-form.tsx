@@ -210,7 +210,8 @@ export function CheckoutForm() {
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-40 lg:self-start">
-        <OrderSummary subtotal={subtotal} savings={cartSavings(items)} shipping={physical && (!carrier || selected) ? shipping : null}>
+        <OrderSummary subtotal={subtotal} savings={cartSavings(items)} shipping={physical && (!carrier || selected) ? shipping : null}
+          paymentMethod={method} shippingPending={carrier && !selected}>
           <ul className="mb-5 space-y-3 border-b border-areia-200 pb-5">
             {items.map((i) => (
               <li key={cartLineKey(i)} className="flex items-center gap-3 text-sm">

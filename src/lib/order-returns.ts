@@ -1,7 +1,7 @@
-export const returnKinds = { exchange: "Troca", return: "Devolução" } as const;
+export const returnKinds = { exchange: "Troca", return: "Devolução", cancel: "Cancelamento" } as const;
 
 export const returnStates = {
-  requested: "Em análise", authorized: "Postagem autorizada", received: "Produto recebido pela loja", exchanged: "Troca concluída",
+  requested: "Em análise", approved: "Cancelamento aprovado", authorized: "Postagem autorizada", received: "Produto recebido pela loja", exchanged: "Troca concluída",
 } as const;
 
 export type OrderReturn = {
