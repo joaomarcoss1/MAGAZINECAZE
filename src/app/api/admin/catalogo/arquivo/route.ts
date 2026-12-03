@@ -1,3 +1,4 @@
+import { csvCell, type CsvCell } from "@/lib/csv";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { importColumns } from "@/lib/catalog/import-file";
@@ -5,15 +6,7 @@ import { z } from "zod";
 import writeXlsxFile from "write-excel-file/node";
 
 const columns = ["sku", "title", "subtitle", "description", "type", "category_slug", "price_cents", "stock", "status", "image_url"] as const;
-type Cell = string | number | null;
-
-function csvCell(value: Cell) {
-  const text = String(value ?? "");
-  const escaped = typeof value === "string" && /^[\s]*[=+@-]/.test(text) ? "'" + text : text;
-  return '"' + escaped.replaceAll('"', '""') + '"';
-}
-
-async function file(rows: Cell[][], name: string, xlsx = false) {
+async function file(rows: CsvCell[][], name: string, xlsx = false) {
   const format = xlsx ? "xlsx" : "csv";
   const bytes = xlsx ? new Uint8Array(await writeXlsxFile(rows).toBuffer())
     : "\ufeff" + rows.map((row) => row.map(csvCell).join(";")).join("\r\n");
@@ -37,7 +30,7 @@ export async function GET(request: Request) {
     const job = await db.from("catalog_imports").select("id").eq("id", id.data).eq("created_by", user.id).maybeSingle();
     if (job.error) return new Response(null, { status: 503 });
     if (!job.data) return new Response(null, { status: 404 });
-    const rows: Cell[][] = [["linha", "sku", "status", "mensagem"]];
+    const rows: CsvCell[][] = [["linha", "sku", "status", "mensagem"]];
     for (let from = 0; from < 5000; from += 500) {
       const result = await db.from("catalog_import_rows").select("line,sku,status,message")
         .eq("import_id", id.data).order("line").range(from, from + 499);
@@ -49,7 +42,7 @@ export async function GET(request: Request) {
     return file(rows, "relatorio-importacao");
   }
 
-  const rows: Cell[][] = [[...importColumns]];
+  const rows: CsvCell[][] = [[...importColumns]];
   if (params.get("tipo") === "modelo") return file(rows, "modelo-catalogo", params.get("formato") === "xlsx");
   let cursor: string | undefined;
   while (true) {
@@ -58,7 +51,7 @@ export async function GET(request: Request) {
     const result = await batch;
     if (result.error) return new Response(null, { status: 503 });
     for (const raw of result.data) {
-      const row = raw as unknown as Record<typeof columns[number] | "id", Cell>;
+      const row = raw as unknown as Record<typeof columns[number] | "id", CsvCell>;
       rows.push(columns.map((column) => row[column]));
       cursor = String(row.id);
     }

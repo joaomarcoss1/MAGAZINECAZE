@@ -34,6 +34,7 @@ export interface Product {
   stock: number | null;
   presentationVideoId?: string | null;
   faq?: { question: string; answer: string }[];
+  affiliateCommissionBps?: number | null;
   accessDays?: number | null;
   renewalPercent?: number | null;
   licenseDeviceLimit?: number | null;

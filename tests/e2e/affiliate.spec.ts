@@ -12,6 +12,7 @@ test("atribui o pedido apenas com consentimento e rejeita autoindicações", asy
   const affiliate = await db.auth.admin.createUser({ email, password: "senha-afiliado-teste-123", email_confirm: true });
   expect(affiliate.error).toBeNull();
   const user = affiliate.data.user!.id;
+  const slug = "produto-afiliado-" + keys[0];
   try {
     const setup = await db.rpc("set_affiliate", { p_email: email, p_code: code, p_active: true });
     expect(setup.error).toBeNull();
@@ -30,7 +31,11 @@ test("atribui o pedido apenas com consentimento e rejeita autoindicações", asy
     expect(expiresInDays).toBeGreaterThan(29.9);
     expect(expiresInDays).toBeLessThan(30.1);
 
-    const product = await db.from("products").select("id").eq("slug", "enem-completo-2027").single();
+    const product = await db.from("products").insert({
+      slug, title: "Produto afiliado para teste", type: "curso", category_slug: "profissionalizantes",
+      price_cents: 5000, affiliate_commission_bps: 1250,
+    }).select("id").single();
+    expect(product.error).toBeNull();
     async function buy(key: string, purchaser: string) {
       const result = await page.request.post("/api/checkout", {
         headers: { "Idempotency-Key": key },
@@ -46,6 +51,27 @@ test("atribui o pedido apenas com consentimento e rejeita autoindicações", asy
     }
 
     expect(await buy(keys[0], "cliente-" + email)).toBe(user);
+    const bought = await db.from("orders").select("id,payment_id").eq("checkout_key", keys[0]).single();
+    expect(bought.error).toBeNull();
+    const order = bought.data!;
+    const commission = () => db.from("affiliate_commissions")
+      .select("id,base_cents,commission_cents,rate_bps,voided_at").eq("order_id", order.id).maybeSingle();
+    expect((await commission()).data).toBeNull();
+    expect((await db.from("products").update({ affiliate_commission_bps: 3000 }).eq("id", product.data!.id)).error).toBeNull();
+    expect((await page.request.post("/api/pedidos/" + order.id + "/simular")).ok()).toBe(true);
+    const recorded = await commission();
+    expect(recorded.error).toBeNull();
+    expect(recorded.data).toMatchObject({ base_cents: 4750, commission_cents: 594, rate_bps: 1250, voided_at: null });
+
+    const report = () => db.rpc("affiliate_commission_report", {
+      p_from: new Date(Date.now() - 60_000).toISOString(), p_before: new Date(Date.now() + 60_000).toISOString(),
+      p_after: recorded.data!.id - 1, p_through: recorded.data!.id,
+    });
+    expect((await report()).data).toEqual([expect.objectContaining({ email, commission_cents: 594 })]);
+    const refund = await db.rpc("close_checkout_order", { p_order: order.id, p_status: "refunded", p_payment: order.payment_id });
+    expect(refund.data).toBe(true);
+    expect((await commission()).data?.voided_at).toBeTruthy();
+    expect((await report()).data).toEqual([]);
     expect(await buy(keys[1], email)).toBeNull();
     const revoked = page.waitForResponse((response) => response.url().endsWith("/api/preferencias/cookies"));
     await page.getByRole("button", { name: "Gerenciar cookies" }).click();
@@ -56,6 +82,7 @@ test("atribui o pedido apenas com consentimento e rejeita autoindicações", asy
     expect(await buy(keys[2], "outro-" + email)).toBeNull();
   } finally {
     await db.from("orders").delete().in("checkout_key", keys);
+    await db.from("products").delete().eq("slug", slug);
     await db.auth.admin.deleteUser(user);
   }
 });

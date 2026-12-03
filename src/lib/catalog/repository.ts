@@ -35,6 +35,7 @@ type ProductRow = {
   stock: number | null;
   presentation_video_id?: string | null;
   faq?: Product["faq"];
+  affiliate_commission_bps?: number | null;
   access_days?: number | null;
   renewal_percent?: number | null;
   license_device_limit?: number | null;
@@ -79,6 +80,7 @@ export function rowToProduct(r: ProductRow): Product {
     stock: r.stock,
     presentationVideoId: r.presentation_video_id,
     faq: r.faq,
+    affiliateCommissionBps: r.affiliate_commission_bps,
     accessDays: r.access_days,
     renewalPercent: r.renewal_percent,
     licenseDeviceLimit: r.license_device_limit,

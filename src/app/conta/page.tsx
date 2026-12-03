@@ -30,7 +30,7 @@ export default async function AccountPage() {
     listOrders({ userId: user.id, email: user.email }),
     db?.rpc("customer_access_periods", { p_user: user.id }),
     db?.rpc("customer_renewal_offers", { p_user: user.id }),
-    db?.from("affiliates").select("code").eq("user_id", user.id).eq("active", true).maybeSingle(),
+    db?.from("affiliates").select("code").eq("user_id", user.id).maybeSingle(),
   ]);
   const accessPeriods = Array.isArray(access?.data) ? access.data : [];
   const dto = orders.map(({ id, number, status, totalCents, createdAt, items, fulfillmentStatus }) => ({ id, number, status, totalCents, createdAt, items, fulfillmentStatus }));
