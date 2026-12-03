@@ -6,8 +6,10 @@ import { getOrder } from "@/lib/orders/store";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isDemoMode, store } from "@/lib/config";
 import { isProduction } from "@/lib/env";
+import { prepareWatermark } from "@/lib/digital/watermark-storage";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
 const uuid = z.guid();
 const denied = () => NextResponse.json({ error: "Acesso não autorizado." }, { status: 403, headers });
@@ -33,9 +35,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ productI
     const { data: product, error: lookupError } = await db.from("products").select("delivery_path").eq("id", productId).maybeSingle();
     if (lookupError) return unavailable(503);
     if (!product?.delivery_path) return unavailable(404);
+    const asset = product.delivery_path as string;
+    const remote = /^https?:\/\//i.test(asset);
     let destination: string;
-    if (/^https?:\/\//i.test(product.delivery_path)) {
-      destination = product.delivery_path;
+    if (remote) {
+      if (!URL.canParse(asset)) return unavailable(404);
+      if (/\.pdf$/i.test(new URL(asset).pathname)) return unavailable(503);
+      destination = asset;
+    } else if (/\.pdf$/i.test(asset)) {
+      try {
+        const item = order.items.find((line) => line.productId === productId);
+        destination = await prepareWatermark(db, order, productId, asset, (item?.slug ?? "arquivo") + ".pdf");
+      } catch {
+        return unavailable(503);
+      }
     } else {
       const { data, error } = await db.storage.from("digital").createSignedUrl(product.delivery_path, 120, { download: true });
       if (error || !data) return unavailable(error?.message.toLowerCase().includes("not found") ? 404 : 503);
