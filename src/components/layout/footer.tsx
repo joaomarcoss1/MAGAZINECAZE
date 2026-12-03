@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Lock, ShieldCheck } from "lucide-react";
 import { store } from "@/lib/config";
 import { Logo } from "./logo";
+import { CookiePreferences } from "./cookie-preferences";
 
 const groups = [
   {
@@ -69,14 +70,15 @@ export function Footer() {
             {store.legalName && <span className="mt-1 block">{store.legalName}{store.cnpj && " · CNPJ " + store.cnpj}</span>}
             {store.legalAddress && <span className="block">{store.legalAddress}</span>}
           </p>
-          <p className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <CookiePreferences />
             <span className="flex items-center gap-1.5">
               <Lock className="size-3.5" /> Site seguro (SSL)
             </span>
             <span className="flex items-center gap-1.5">
               <ShieldCheck className="size-3.5" /> 7 dias de garantia
             </span>
-          </p>
+          </div>
         </div>
       </div>
     </footer>

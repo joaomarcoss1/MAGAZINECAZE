@@ -79,5 +79,9 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
     }).safeParse(values);
     if (!carrier.success) invalid.push(...carrier.error.issues.map(({ path }) => path.join(".")));
   }
+  if (values.NEXT_PUBLIC_PRIVACY_OFFICER_NAME || values.NEXT_PUBLIC_PRIVACY_OFFICER_EMAIL) {
+    if (!values.NEXT_PUBLIC_PRIVACY_OFFICER_NAME) invalid.push("NEXT_PUBLIC_PRIVACY_OFFICER_NAME");
+    if (!z.email().safeParse(values.NEXT_PUBLIC_PRIVACY_OFFICER_EMAIL).success) invalid.push("NEXT_PUBLIC_PRIVACY_OFFICER_EMAIL");
+  }
   if (invalid.length) throw new Error(`Configuração inválida: ${invalid.join(", ")}`);
 }
