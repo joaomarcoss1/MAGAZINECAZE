@@ -8,8 +8,8 @@ import { safeReturnPath } from "@/lib/security/return-path";
 
 export const metadata: Metadata = { title: "Entrar" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; erro?: string; senha?: string }> }) {
+  const { next, erro, senha } = await searchParams;
   const safeNext = safeReturnPath(next);
   return (
     <div className="container-page flex justify-center py-14">
@@ -23,7 +23,17 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             salvos neste navegador em <Link href="/conta" className="font-semibold text-brand-700 underline">Minha conta</Link>.
           </p>
         ) : (
-          <LoginForm next={safeNext} />
+          <>
+            {erro && <p role="alert" className="mt-5 text-sm text-coral-600">Não foi possível confirmar o acesso. Tente entrar ou solicite outro link.</p>}
+            {senha === "alterada" && <p role="status" className="mt-5 text-sm">Senha alterada. Entre com a nova senha.</p>}
+            <LoginForm next={safeNext} />
+            {process.env.AUTH_GOOGLE_ENABLED === "1" && (
+              <form action="/auth/google" method="post" className="mt-4">
+                <input type="hidden" name="next" value={safeNext} />
+                <button className="w-full rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">Continuar com Google</button>
+              </form>
+            )}
+          </>
         )}
       </div>
     </div>
