@@ -41,6 +41,13 @@ export const categories: Category[] = [
     theme: "mandacaru",
   },
   {
+    slug: "livros",
+    name: "Livros e Estudo",
+    description: "Livros físicos e materiais de estudo das melhores lojas do Brasil.",
+    icon: "library",
+    theme: "atlantico",
+  },
+  {
     slug: "achadinhos",
     name: "Achadinhos",
     description: "Produtos físicos selecionados, com rastreio do envio até sua casa.",
@@ -51,8 +58,10 @@ export const categories: Category[] = [
 
 const d = (daysAgo: number) => new Date(Date.UTC(2026, 10, 16) - daysAgo * 864e5).toISOString();
 
-type SeedProduct = Omit<Product, "id" | "active" | "imageUrl" | "deliveryPath" | "createdAt"> & {
+type SeedProduct = Omit<Product, "id" | "active" | "imageUrl" | "deliveryPath" | "createdAt" | "externalUrl" | "externalStore"> & {
   ageDays: number;
+  externalUrl?: string;
+  externalStore?: Product["externalStore"];
 };
 
 const seed: SeedProduct[] = [
@@ -415,11 +424,234 @@ const seed: SeedProduct[] = [
   },
 ];
 
-export const products: Product[] = seed.map(({ ageDays, ...p }, i) => ({
+/**
+ * Produtos REAIS de lojas parceiras (modelo de afiliados).
+ * Os links levam à busca oficial de cada loja — sempre válidos, mesmo quando um anúncio específico sai do ar.
+ * Preço, avaliações e vendas NÃO são exibidos: valem os da loja parceira.
+ * Para ganhar comissão, troque pelos seus links de afiliado (Amazon Associados, Mercado Livre Afiliados etc.).
+ */
+const amazon = (q: string) => `https://www.amazon.com.br/s?k=${encodeURIComponent(q)}`;
+const mercadoLivre = (q: string) =>
+  `https://lista.mercadolivre.com.br/${q.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+const shopee = (q: string) => `https://shopee.com.br/search?keyword=${encodeURIComponent(q)}`;
+const magalu = (q: string) => `https://www.magazineluiza.com.br/busca/${encodeURIComponent(q)}/`;
+
+type PartnerSeed = Pick<
+  SeedProduct,
+  "slug" | "title" | "subtitle" | "description" | "categorySlug" | "coverTheme" | "coverIcon" | "highlights" | "specs" | "badge"
+> & { externalUrl: string; externalStore: NonNullable<Product["externalStore"]> };
+
+const partners: PartnerSeed[] = [
+  {
+    slug: "kindle-11-geracao",
+    title: "Kindle 11ª Geração",
+    subtitle: "Leitor de livros digitais com tela antirreflexo de 300 ppi",
+    description: "O Kindle mais leve e compacto da Amazon, com tela de 6 polegadas de alta resolução, luz frontal ajustável e carregamento por USB-C. Ideal para ler os e-books da Cazé em qualquer lugar.",
+    categorySlug: "achadinhos",
+    coverTheme: "noite",
+    coverIcon: "tablet",
+    highlights: ["Tela de 6\" com 300 ppi", "Luz frontal ajustável", "Carregamento USB-C"],
+    specs: { Marca: "Amazon", Tela: "6 polegadas", Conexão: "Wi-Fi" },
+    badge: "Amazon",
+    externalStore: "amazon",
+    externalUrl: amazon("Kindle 11ª geração"),
+  },
+  {
+    slug: "echo-dot-5-geracao",
+    title: "Echo Dot 5ª Geração",
+    subtitle: "Smart speaker com Alexa",
+    description: "Caixa de som inteligente com Alexa: toque músicas, crie lembretes de estudo, controle dispositivos da casa e use o timer Pomodoro por voz.",
+    categorySlug: "achadinhos",
+    coverTheme: "atlantico",
+    coverIcon: "speaker",
+    highlights: ["Assistente Alexa em português", "Som mais potente que a geração anterior", "Controle de casa inteligente"],
+    specs: { Marca: "Amazon", Assistente: "Alexa", Conexão: "Wi-Fi e Bluetooth" },
+    badge: "Amazon",
+    externalStore: "amazon",
+    externalUrl: amazon("Echo Dot 5ª geração"),
+  },
+  {
+    slug: "fone-jbl-tune-520bt",
+    title: "Fone JBL Tune 520BT",
+    subtitle: "Headphone Bluetooth com som JBL Pure Bass",
+    description: "Fone on-ear sem fio da JBL, leve e dobrável, com bateria de longa duração e microfone para chamadas e aulas online.",
+    categorySlug: "achadinhos",
+    coverTheme: "coral",
+    coverIcon: "headphones",
+    highlights: ["Som JBL Pure Bass", "Bluetooth 5.3", "Dobrável e leve"],
+    specs: { Marca: "JBL", Conexão: "Bluetooth 5.3", Tipo: "On-ear" },
+    badge: "Mercado Livre",
+    externalStore: "mercadolivre",
+    externalUrl: mercadoLivre("fone jbl tune 520bt"),
+  },
+  {
+    slug: "calculadora-casio-fx-82ms",
+    title: "Calculadora Científica Casio fx-82MS",
+    subtitle: "A clássica para vestibulares, faculdade e concursos",
+    description: "Calculadora científica com 240 funções, visor de duas linhas e alimentação por pilha. Aceita em muitas provas que permitem calculadora científica não programável.",
+    categorySlug: "achadinhos",
+    coverTheme: "mandacaru",
+    coverIcon: "calculator",
+    highlights: ["240 funções", "Visor de 2 linhas", "Não programável"],
+    specs: { Marca: "Casio", Modelo: "fx-82MS", Alimentação: "Pilha" },
+    badge: "Mercado Livre",
+    externalStore: "mercadolivre",
+    externalUrl: mercadoLivre("calculadora casio fx-82ms"),
+  },
+  {
+    slug: "mouse-logitech-m170",
+    title: "Mouse sem Fio Logitech M170",
+    subtitle: "Conexão plug-and-play com receptor USB",
+    description: "Mouse sem fio compacto e confortável para estudo e trabalho, com receptor USB e alimentação por pilha.",
+    categorySlug: "achadinhos",
+    coverTheme: "noite",
+    coverIcon: "mouse",
+    highlights: ["Receptor USB sem fio", "Ambidestro e compacto", "Plug-and-play"],
+    specs: { Marca: "Logitech", Modelo: "M170", Conexão: "Sem fio 2,4 GHz" },
+    badge: "Magalu",
+    externalStore: "magalu",
+    externalUrl: magalu("mouse logitech m170"),
+  },
+  {
+    slug: "copo-termico-stanley",
+    title: "Copo Térmico Stanley Quencher",
+    subtitle: "Mantém a bebida gelada por horas",
+    description: "Copo térmico de aço inox com alça, tampa e canudo. Companheiro para longas sessões de estudo.",
+    categorySlug: "achadinhos",
+    coverTheme: "caja",
+    coverIcon: "cup-soda",
+    highlights: ["Aço inox com parede dupla", "Alça e canudo", "Cabe no porta-copos"],
+    specs: { Marca: "Stanley", Material: "Aço inox" },
+    badge: "Shopee",
+    externalStore: "shopee",
+    externalUrl: shopee("copo stanley quencher"),
+  },
+  {
+    slug: "luminaria-mesa-led",
+    title: "Luminária de Mesa LED",
+    subtitle: "Luz ajustável para estudar à noite sem cansar a vista",
+    description: "Luminárias de mesa de LED com braço articulado e ajuste de intensidade, em vários modelos e preços.",
+    categorySlug: "achadinhos",
+    coverTheme: "sol",
+    coverIcon: "lamp-desk",
+    highlights: ["Braço articulado", "Ajuste de intensidade", "Baixo consumo"],
+    specs: { Tipo: "LED", Uso: "Mesa de estudo" },
+    badge: "Shopee",
+    externalStore: "shopee",
+    externalUrl: shopee("luminaria de mesa led"),
+  },
+  {
+    slug: "livro-habitos-atomicos",
+    title: "Hábitos Atômicos — James Clear",
+    subtitle: "Um método fácil e comprovado de criar bons hábitos",
+    description: "Best-seller mundial sobre como pequenas mudanças diárias geram resultados extraordinários. Leitura obrigatória para montar uma rotina de estudos consistente.",
+    categorySlug: "livros",
+    coverTheme: "sol",
+    coverIcon: "book-open",
+    highlights: ["Best-seller mundial", "Editora Alta Books", "Ideal para rotina de estudos"],
+    specs: { Autor: "James Clear", Editora: "Alta Books", Formato: "Livro físico" },
+    badge: "Amazon",
+    externalStore: "amazon",
+    externalUrl: amazon("Hábitos Atômicos James Clear"),
+  },
+  {
+    slug: "livro-mindset",
+    title: "Mindset — Carol S. Dweck",
+    subtitle: "A nova psicologia do sucesso",
+    description: "A psicóloga de Stanford explica a diferença entre a mentalidade fixa e a de crescimento, e como ela muda o desempenho nos estudos e no trabalho.",
+    categorySlug: "livros",
+    coverTheme: "atlantico",
+    coverIcon: "brain",
+    highlights: ["Pesquisa de Stanford", "Editora Objetiva", "Mentalidade de crescimento"],
+    specs: { Autora: "Carol S. Dweck", Editora: "Objetiva", Formato: "Livro físico" },
+    badge: "Amazon",
+    externalStore: "amazon",
+    externalUrl: amazon("Mindset Carol Dweck"),
+  },
+  {
+    slug: "livro-o-poder-do-habito",
+    title: "O Poder do Hábito — Charles Duhigg",
+    subtitle: "Por que fazemos o que fazemos na vida e nos negócios",
+    description: "Como os hábitos funcionam e como transformá-los, com histórias reais de pessoas e empresas.",
+    categorySlug: "livros",
+    coverTheme: "mandacaru",
+    coverIcon: "book-open",
+    highlights: ["Best-seller do New York Times", "Editora Objetiva"],
+    specs: { Autor: "Charles Duhigg", Editora: "Objetiva", Formato: "Livro físico" },
+    badge: "Amazon",
+    externalStore: "amazon",
+    externalUrl: amazon("O Poder do Hábito Charles Duhigg"),
+  },
+  {
+    slug: "livro-pai-rico-pai-pobre",
+    title: "Pai Rico, Pai Pobre — Robert Kiyosaki",
+    subtitle: "O que os ricos ensinam a seus filhos sobre dinheiro",
+    description: "Um dos livros de finanças pessoais mais vendidos do mundo, com lições sobre ativos, passivos e educação financeira.",
+    categorySlug: "livros",
+    coverTheme: "caja",
+    coverIcon: "piggy-bank",
+    highlights: ["Clássico de educação financeira", "Editora Alta Books"],
+    specs: { Autor: "Robert T. Kiyosaki", Editora: "Alta Books", Formato: "Livro físico" },
+    badge: "Mercado Livre",
+    externalStore: "mercadolivre",
+    externalUrl: mercadoLivre("livro pai rico pai pobre"),
+  },
+  {
+    slug: "vade-mecum-saraiva",
+    title: "Vade Mecum Saraiva",
+    subtitle: "A legislação essencial para concursos e OAB",
+    description: "Compilação da Constituição, códigos e principais leis, atualizada anualmente. Material de consulta indispensável para concurseiros.",
+    categorySlug: "livros",
+    coverTheme: "noite",
+    coverIcon: "scale",
+    highlights: ["Constituição e códigos", "Edição anual", "Para concursos e OAB"],
+    specs: { Editora: "Saraiva Jur", Formato: "Livro físico" },
+    badge: "Magalu",
+    externalStore: "magalu",
+    externalUrl: magalu("vade mecum saraiva"),
+  },
+  {
+    slug: "minidicionario-aurelio",
+    title: "Minidicionário Aurélio",
+    subtitle: "Dicionário da língua portuguesa de bolso",
+    description: "O dicionário de referência da língua portuguesa em formato compacto, de acordo com o Acordo Ortográfico.",
+    categorySlug: "livros",
+    coverTheme: "coral",
+    coverIcon: "languages",
+    highlights: ["Conforme o Acordo Ortográfico", "Formato de bolso"],
+    specs: { Autor: "Aurélio Buarque de Holanda", Formato: "Livro físico" },
+    badge: "Amazon",
+    externalStore: "amazon",
+    externalUrl: amazon("Minidicionário Aurélio"),
+  },
+];
+
+const own: Product[] = seed.map(({ ageDays, externalUrl, externalStore, ...p }, i) => ({
   ...p,
   id: `demo-${String(i + 1).padStart(3, "0")}`,
   active: true,
   imageUrl: null,
   deliveryPath: p.type === "fisico" ? null : `demo/${p.slug}`,
+  externalUrl: externalUrl ?? null,
+  externalStore: externalStore ?? null,
   createdAt: d(ageDays),
 }));
+
+const partnerProducts: Product[] = partners.map((p, i) => ({
+  ...p,
+  id: `parceiro-${String(i + 1).padStart(3, "0")}`,
+  type: "fisico",
+  priceCents: 0,
+  compareAtCents: null,
+  rating: 0,
+  reviewsCount: 0,
+  soldCount: 0,
+  stock: null,
+  featured: false,
+  active: true,
+  imageUrl: null,
+  deliveryPath: null,
+  createdAt: d(1 + i),
+}));
+
+export const products: Product[] = [...own, ...partnerProducts];

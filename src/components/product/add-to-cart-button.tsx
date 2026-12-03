@@ -1,25 +1,53 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, ShoppingCart } from "lucide-react";
+import { Check, ExternalLink, ShoppingCart, Zap } from "lucide-react";
 import type { Product } from "@/lib/catalog/types";
+import { externalStoreLabel } from "@/lib/catalog/types";
 import { useCart } from "@/store/cart";
-import { Button } from "@/components/ui/button";
+import { useUI } from "@/store/ui";
+import { Button, buttonClass } from "@/components/ui/button";
+import { cn } from "@/lib/format";
+
+/** Link para a loja parceira (produtos de afiliados). */
+export function PartnerLink({ product, className, size = "md" }: { product: Product; className?: string; size?: "sm" | "md" | "lg" }) {
+  if (!product.externalUrl) return null;
+  const store = product.externalStore ? externalStoreLabel[product.externalStore] : "loja parceira";
+  return (
+    <a
+      href={product.externalUrl}
+      target="_blank"
+      rel="noopener noreferrer sponsored"
+      className={buttonClass("primary", size, className)}
+      onClick={(e) => e.stopPropagation()}
+    >
+      Ver na {store} <ExternalLink className="size-4" />
+    </a>
+  );
+}
 
 export function AddToCartButton({
   product,
   className,
   size = "md",
   buyNow = false,
+  quantity = 1,
+  compact = false,
 }: {
   product: Product;
   className?: string;
   size?: "sm" | "md" | "lg";
   buyNow?: boolean;
+  quantity?: number;
+  /** Botão redondo só com ícone (cards no celular). */
+  compact?: boolean;
 }) {
   const add = useCart((s) => s.add);
+  const { openCart, toast } = useUI();
   const router = useRouter();
   const [added, setAdded] = useState(false);
+
+  if (product.externalUrl) return <PartnerLink product={product} className={className} size={size} />;
 
   if (buyNow) {
     return (
@@ -28,27 +56,45 @@ export function AddToCartButton({
         size={size}
         className={className}
         onClick={() => {
-          add(product);
+          add(product, quantity);
           router.push("/checkout");
         }}
       >
-        Comprar agora
+        <Zap className="size-4 fill-current" /> Comprar agora
       </Button>
     );
   }
 
+  const onAdd = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    add(product, quantity);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1600);
+    if (compact) toast({ title: "Adicionado ao carrinho", description: product.title });
+    else openCart();
+  };
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={onAdd}
+        aria-label={`Adicionar ${product.title} ao carrinho`}
+        className={cn(
+          "flex size-10 items-center justify-center rounded-full shadow-md transition-all duration-200 active:scale-90",
+          added ? "bg-mandacaru-500 text-white" : "bg-sol-500 text-white hover:bg-sol-600 hover:shadow-lg",
+          className,
+        )}
+      >
+        {added ? <Check className="size-4.5 animate-pop" /> : <ShoppingCart className="size-4.5" />}
+      </button>
+    );
+  }
+
   return (
-    <Button
-      variant={added ? "pix" : "outline"}
-      size={size}
-      className={className}
-      onClick={() => {
-        add(product);
-        setAdded(true);
-        setTimeout(() => setAdded(false), 1600);
-      }}
-    >
-      {added ? <Check className="size-4" /> : <ShoppingCart className="size-4" />}
+    <Button variant={added ? "pix" : "cart"} size={size} className={className} onClick={onAdd}>
+      {added ? <Check className="size-4 animate-pop" /> : <ShoppingCart className="size-4" />}
       {added ? "Adicionado!" : "Adicionar ao carrinho"}
     </Button>
   );

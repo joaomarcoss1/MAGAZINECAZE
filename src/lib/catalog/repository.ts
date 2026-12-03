@@ -31,6 +31,8 @@ type ProductRow = {
   featured: boolean;
   active: boolean;
   delivery_path: string | null;
+  external_url: string | null;
+  external_store: Product["externalStore"];
   created_at: string;
 };
 
@@ -58,6 +60,8 @@ export function rowToProduct(r: ProductRow): Product {
     featured: r.featured,
     active: r.active,
     deliveryPath: r.delivery_path,
+    externalUrl: r.external_url ?? null,
+    externalStore: r.external_store ?? null,
     createdAt: r.created_at,
   };
 }
@@ -85,6 +89,8 @@ export function productToRow(p: Omit<Product, "id" | "createdAt">): Omit<Product
     featured: p.featured,
     active: p.active,
     delivery_path: p.deliveryPath,
+    external_url: p.externalUrl,
+    external_store: p.externalStore,
   };
 }
 
@@ -96,7 +102,7 @@ function applyQuery(list: Product[], q: ProductQuery): Product[] {
   let out = list.filter((p) => p.active);
   if (q.category) out = out.filter((p) => p.categorySlug === q.category);
   if (q.type) out = out.filter((p) => p.type === q.type);
-  if (q.maxPrice) out = out.filter((p) => p.priceCents <= q.maxPrice!);
+  if (q.maxPrice) out = out.filter((p) => !p.externalUrl && p.priceCents <= q.maxPrice!);
   if (q.q) {
     const terms = normalize(q.q).split(/\s+/).filter(Boolean);
     out = out.filter((p) => {
@@ -112,7 +118,9 @@ function applyQuery(list: Product[], q: ProductQuery): Product[] {
     novidades: (a, b) => b.createdAt.localeCompare(a.createdAt),
     relevancia: (a, b) => Number(b.featured) - Number(a.featured) || b.soldCount - a.soldCount,
   };
-  out = [...out].sort(sorters[q.sort ?? "relevancia"] ?? sorters.relevancia);
+  const sorter = sorters[q.sort ?? "relevancia"] ?? sorters.relevancia;
+  // Produtos de parceiros não têm preço/vendas nossos: ficam depois dos próprios ao ordenar.
+  out = [...out].sort((a, b) => Number(Boolean(a.externalUrl)) - Number(Boolean(b.externalUrl)) || sorter(a, b));
   return q.limit ? out.slice(0, q.limit) : out;
 }
 

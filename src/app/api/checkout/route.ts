@@ -27,6 +27,9 @@ export async function POST(req: Request) {
   for (const line of input.items) {
     const p = products.find((x) => x.id === line.id);
     if (!p) return NextResponse.json({ error: "Um dos produtos não está mais disponível." }, { status: 409 });
+    if (p.externalUrl) {
+      return NextResponse.json({ error: `${p.title} é vendido por uma loja parceira e não pode ser pago aqui.` }, { status: 409 });
+    }
     const quantity = p.type === "fisico" ? line.quantity : 1;
     if (p.stock !== null && p.stock < quantity) {
       return NextResponse.json({ error: `Estoque insuficiente para ${p.title}.` }, { status: 409 });

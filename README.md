@@ -67,6 +67,10 @@ supabase/              migrações SQL com RLS e seed
 docs/DESIGN.md         paleta, tipografia e padrões de conversão
 ```
 
+## Lojas parceiras (afiliados)
+
+A categoria **Livros** e os **Achadinhos** incluem 13 produtos reais (Kindle, Echo Dot, JBL Tune 520BT, Casio fx-82MS, Hábitos Atômicos etc.) que levam para Amazon, Mercado Livre, Shopee e Magalu. Rode a migração `supabase/migrations/0002_external_products.sql` e troque os links pelos seus links de afiliado. Detalhes em `docs/DESIGN.md`.
+
 ## Rumo à produção
 O roteiro completo para operar com 5 mil produtos em todo o Brasil está em [`docs/PROMPT-PRODUCAO.md`](docs/PROMPT-PRODUCAO.md).
 

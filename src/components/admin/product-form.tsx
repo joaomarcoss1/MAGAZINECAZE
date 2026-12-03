@@ -76,6 +76,18 @@ export function ProductForm({ product, categories, readOnly }: { product: Produc
         <L label="Entrega digital: caminho no Storage (bucket “digital”) ou URL da área do aluno" className="sm:col-span-2">
           <input name="deliveryPath" defaultValue={product?.deliveryPath ?? ""} placeholder="ebooks/renda-extra.pdf  ou  https://alunos.seudominio.com/curso" className={inputClass} />
         </L>
+        <L label="Link de loja parceira (afiliado) — deixe vazio para vender aqui">
+          <input name="externalUrl" type="url" defaultValue={product?.externalUrl ?? ""} placeholder="https://www.amazon.com.br/..." className={inputClass} />
+        </L>
+        <L label="Loja parceira">
+          <select name="externalStore" defaultValue={product?.externalStore ?? ""} className={inputClass}>
+            <option value="">—</option>
+            <option value="amazon">Amazon</option>
+            <option value="mercadolivre">Mercado Livre</option>
+            <option value="shopee">Shopee</option>
+            <option value="magalu">Magalu</option>
+          </select>
+        </L>
         <div className="flex gap-6 text-sm font-medium sm:col-span-2">
           <label className="flex items-center gap-2"><input type="checkbox" name="active" defaultChecked={product?.active ?? true} className="size-4 accent-brand-600" /> Ativo na loja</label>
           <label className="flex items-center gap-2"><input type="checkbox" name="featured" defaultChecked={product?.featured} className="size-4 accent-brand-600" /> Destaque na home</label>

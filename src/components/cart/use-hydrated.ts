@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-/** Evita divergência de hidratação com o carrinho salvo no localStorage. */
+const noop = () => () => {};
+
+/** true só no navegador, depois da hidratação (evita divergência com o localStorage). */
 export function useHydrated() {
-  const [h, setH] = useState(false);
-  useEffect(() => setH(true), []);
-  return h;
+  return useSyncExternalStore(noop, () => true, () => false);
 }

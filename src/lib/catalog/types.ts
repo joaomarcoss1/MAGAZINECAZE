@@ -35,8 +35,20 @@ export interface Product {
   active: boolean;
   /** Entrega digital: caminho no Storage (ebook/sistema) ou URL da área do aluno (curso). */
   deliveryPath: string | null;
+  /** Produto vendido por loja parceira (afiliado): o botão leva para este link. */
+  externalUrl: string | null;
+  externalStore: ExternalStore | null;
   createdAt: string;
 }
+
+export type ExternalStore = "amazon" | "mercadolivre" | "shopee" | "magalu";
+
+export const externalStoreLabel: Record<ExternalStore, string> = {
+  amazon: "Amazon",
+  mercadolivre: "Mercado Livre",
+  shopee: "Shopee",
+  magalu: "Magalu",
+};
 
 export type SortOption = "relevancia" | "mais-vendidos" | "menor-preco" | "maior-preco" | "avaliacao" | "novidades";
 
@@ -59,4 +71,8 @@ export const productTypeLabel: Record<ProductType, string> = {
 
 export function isDigital(p: Pick<Product, "type">): boolean {
   return p.type !== "fisico";
+}
+
+export function isExternal(p: Pick<Product, "externalUrl">): boolean {
+  return Boolean(p.externalUrl);
 }

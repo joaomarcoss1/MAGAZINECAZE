@@ -26,6 +26,8 @@ const schema = z.object({
   specs: z.string().optional(),
   stock: z.string().optional(),
   deliveryPath: z.string().optional(),
+  externalUrl: z.string().url().or(z.literal("")).optional(),
+  externalStore: z.enum(["amazon", "mercadolivre", "shopee", "magalu", ""]).optional(),
   featured: z.string().optional(),
   active: z.string().optional(),
 });
@@ -72,6 +74,8 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
     featured: f.featured === "on",
     active: f.active === "on",
     deliveryPath: f.deliveryPath || null,
+    externalUrl: f.externalUrl || null,
+    externalStore: f.externalUrl && f.externalStore ? f.externalStore : null,
   });
 
   if (f.id) {

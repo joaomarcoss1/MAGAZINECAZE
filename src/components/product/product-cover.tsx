@@ -24,6 +24,7 @@ export function ProductCover({
   className,
   hideLabel = false,
   contentClassName,
+  priority = false,
 }: {
   product: Pick<Product, "title" | "type" | "coverTheme" | "coverIcon" | "imageUrl">;
   size?: "card" | "hero" | "thumb";
@@ -31,6 +32,7 @@ export function ProductCover({
   /** Oculta o rótulo do tipo (ex.: quando um selo já ocupa o canto). */
   hideLabel?: boolean;
   contentClassName?: string;
+  priority?: boolean;
 }) {
   if (product.imageUrl) {
     return (
@@ -39,6 +41,7 @@ export function ProductCover({
           src={product.imageUrl}
           alt={product.title}
           fill
+          priority={priority}
           sizes={size === "hero" ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"}
           className="object-cover"
         />

@@ -46,3 +46,12 @@ export function slugify(text: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 }
+
+/** 8730 → "8,7 mil" (estilo marketplaces). */
+export function compactNumber(n: number): string {
+  if (n >= 1000) {
+    const v = n / 1000;
+    return `${v.toLocaleString("pt-BR", { maximumFractionDigits: v >= 10 ? 0 : 1 })} mil`;
+  }
+  return n.toLocaleString("pt-BR");
+}

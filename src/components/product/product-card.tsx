@@ -1,47 +1,113 @@
 import Link from "next/link";
+import { Download, ExternalLink, Star, Truck } from "lucide-react";
 import type { Product } from "@/lib/catalog/types";
-import { isDigital } from "@/lib/catalog/types";
-import { Badge, badgeTone } from "@/components/ui/badge";
+import { externalStoreLabel, isDigital } from "@/lib/catalog/types";
+import { store } from "@/lib/config";
+import { cn, compactNumber, discountPercent } from "@/lib/format";
 import { Price } from "@/components/ui/price";
-import { Rating } from "@/components/ui/rating";
 import { ProductCover } from "./product-cover";
 import { AddToCartButton } from "./add-to-cart-button";
-import { Download, Truck } from "lucide-react";
+import { WishlistButton } from "./wishlist-button";
 
-export function ProductCard({ product }: { product: Product }) {
+function badgeStyle(label: string) {
+  const l = label.toLowerCase();
+  if (l.includes("vendido")) return "bg-sol-500 text-white";
+  if (l.includes("oferta")) return "bg-coral-500 text-white";
+  if (l.includes("frete")) return "bg-mandacaru-500 text-white";
+  if (l.includes("novo")) return "bg-caja-400 text-ink-900";
+  return "bg-brand-700 text-white";
+}
+
+export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
+  const off = discountPercent(product.priceCents, product.compareAtCents);
+  const external = Boolean(product.externalUrl);
+  const href = `/produto/${product.slug}`;
+  const freeShipping = !external && !isDigital(product) && product.priceCents >= store.freeShippingFromCents;
+
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-areia-200 bg-white shadow-[var(--shadow-card)] transition duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
-      <Link href={`/produto/${product.slug}`} className="relative block" aria-label={product.title}>
-        <ProductCover product={product} hideLabel={Boolean(product.badge)} className="aspect-[4/3] transition duration-300 group-hover:brightness-105" />
-        {product.badge && (
-          <Badge tone={badgeTone(product.badge)} className="absolute left-3 top-3 shadow-sm">
-            {product.badge}
-          </Badge>
+    <article className="group/card relative flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)] ring-1 ring-areia-200 transition-all duration-300 ease-[var(--ease-out-expo)] hover:-translate-y-1.5 hover:shadow-[var(--shadow-lift)] hover:ring-brand-200">
+      {/* Imagem */}
+      <div className="relative overflow-hidden">
+        <Link href={href} aria-label={product.title} tabIndex={-1}>
+          <ProductCover
+            product={product}
+            className="aspect-square transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover/card:scale-[1.06]"
+            hideLabel
+            priority={priority}
+          />
+        </Link>
+
+        {off && !external && (
+          <span className="absolute left-0 top-3 rounded-r-full bg-coral-500 py-1 pl-2.5 pr-3 text-xs font-extrabold text-white shadow-md">
+            -{off}%
+          </span>
         )}
-      </Link>
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <Rating value={product.rating} count={product.reviewsCount} />
-        <Link href={`/produto/${product.slug}`} className="after:absolute after:inset-0 after:content-['']">
-          <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-ink-900 group-hover:text-brand-700">
+        {external && product.externalStore && (
+          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-ink-900 shadow-sm ring-1 ring-black/5">
+            Parceiro · {externalStoreLabel[product.externalStore]}
+          </span>
+        )}
+        <WishlistButton id={product.id} title={product.title} className="absolute right-3 top-3 z-10" />
+
+        {/* Ação rápida no hover (desktop) */}
+        {!external && (
+          <div className="absolute inset-x-3 bottom-3 z-10 hidden translate-y-3 opacity-0 transition-all duration-300 ease-[var(--ease-out-expo)] group-hover/card:translate-y-0 group-hover/card:opacity-100 lg:block">
+            <AddToCartButton product={product} size="sm" className="w-full" />
+          </div>
+        )}
+      </div>
+
+      {/* Conteúdo */}
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+        {product.badge && !external && (
+          <span className={cn("mb-2 w-fit rounded-md px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide", badgeStyle(product.badge))}>
+            {product.badge}
+          </span>
+        )}
+        <Link href={href} className="after:absolute after:inset-0 after:content-['']">
+          <h3 className="line-clamp-2 min-h-[2.5em] text-[13.5px] font-medium leading-snug text-ink-900 transition-colors group-hover/card:text-brand-700 sm:text-sm">
             {product.title}
           </h3>
         </Link>
-        <p className="line-clamp-2 text-xs text-ink-500">{product.subtitle}</p>
-        <div className="mt-auto pt-2">
-          <Price priceCents={product.priceCents} compareAtCents={product.compareAtCents} />
-        </div>
-        <div className="flex items-center gap-1.5 text-xs font-medium text-mandacaru-600">
-          {isDigital(product) ? (
-            <>
-              <Download className="size-3.5" /> Acesso imediato
-            </>
+
+        {product.reviewsCount > 0 && (
+          <div className="mt-1.5 flex items-center gap-1 text-[11px] text-ink-500">
+            <Star className="size-3.5 fill-caja-400 text-caja-400" />
+            <span className="font-semibold text-ink-700">{product.rating.toFixed(1)}</span>
+            <span className="text-ink-200">|</span>
+            <span>{compactNumber(product.soldCount)} vendidos</span>
+          </div>
+        )}
+
+        <div className="mt-auto pt-2.5">
+          {external ? (
+            <div>
+              <p className="text-xs text-ink-500">Preço e entrega na loja parceira</p>
+              <p className="mt-1 flex items-center gap-1 text-sm font-bold text-brand-700">
+                Ver oferta <ExternalLink className="size-3.5" />
+              </p>
+            </div>
           ) : (
-            <>
-              <Truck className="size-3.5" /> Envio com rastreio
-            </>
+            <Price priceCents={product.priceCents} compareAtCents={product.compareAtCents} />
           )}
         </div>
-        <AddToCartButton product={product} className="relative z-10 mt-1 w-full" size="sm" />
+
+        <div className="mt-2 flex items-end justify-between gap-2">
+          {!external ? (
+            <span className="flex items-center gap-1 text-[11px] font-bold text-mandacaru-600">
+              {isDigital(product) ? (
+                <><Download className="size-3.5" /> Acesso imediato</>
+              ) : freeShipping ? (
+                <><Truck className="size-3.5" /> Frete grátis</>
+              ) : (
+                <><Truck className="size-3.5" /> Envio rastreado</>
+              )}
+            </span>
+          ) : (
+            <span />
+          )}
+          {!external && <AddToCartButton product={product} compact className="relative z-10 lg:hidden" />}
+        </div>
       </div>
     </article>
   );
@@ -49,9 +115,11 @@ export function ProductCard({ product }: { product: Product }) {
 
 export function ProductGrid({ products }: { products: Product[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-      {products.map((p) => (
-        <ProductCard key={p.id} product={p} />
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+      {products.map((p, i) => (
+        <div key={p.id} className="animate-fade-up" style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}>
+          <ProductCard product={p} />
+        </div>
       ))}
     </div>
   );
@@ -59,12 +127,26 @@ export function ProductGrid({ products }: { products: Product[] }) {
 
 export function ProductRail({ products }: { products: Product[] }) {
   return (
-    <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+    <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 pt-1 sm:gap-4 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
       {products.map((p) => (
-        <div key={p.id} className="w-[72%] shrink-0 snap-start sm:w-[42%] lg:w-auto">
+        <div key={p.id} className="w-[46%] shrink-0 snap-start sm:w-[31%] lg:w-auto">
           <ProductCard product={p} />
         </div>
       ))}
+    </div>
+  );
+}
+
+export function ProductCardSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-areia-200">
+      <div className="skeleton aspect-square" />
+      <div className="space-y-2 p-4">
+        <div className="skeleton h-3.5 w-full rounded" />
+        <div className="skeleton h-3.5 w-2/3 rounded" />
+        <div className="skeleton mt-4 h-6 w-1/2 rounded" />
+        <div className="skeleton h-3 w-3/4 rounded" />
+      </div>
     </div>
   );
 }

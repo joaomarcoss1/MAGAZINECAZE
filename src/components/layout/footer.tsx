@@ -27,6 +27,8 @@ const groups = [
       { href: "/categoria/concursos", label: "Concursos" },
       { href: "/categoria/profissionalizantes", label: "Profissionalizantes" },
       { href: "/categoria/ebooks", label: "E-books" },
+      { href: "/categoria/livros", label: "Livros" },
+      { href: "/categoria/achadinhos", label: "Achadinhos" },
     ],
   },
 ];
