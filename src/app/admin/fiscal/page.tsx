@@ -36,6 +36,7 @@ export default async function FiscalAdmin() {
         {result?.data?.map((row) => (
           <li key={row.order_id} className="space-y-2 rounded-xl border border-areia-200 bg-white p-4">
             <Link className="font-semibold underline" href={"/pedido/" + row.order_id}>{row.orders.number}</Link>
+            <Link className="ml-3 text-sm underline" href={"/admin/fiscal/" + row.order_id}>Publicar PDF e XML</Link>
             {row.status === "refund_review" && <p className="text-sm font-semibold">Reembolso registrado. Revisar o tratamento fiscal.</p>}
             <ul className="space-y-1 text-sm">
               {row.fiscal_documents.map((doc) => <li key={doc.id}>{fiscalKinds[doc.kind]} · {states[doc.status]}{doc.provider_number && " · " + doc.provider_number}</li>)}

@@ -35,6 +35,7 @@ export default async function AdminOrders() {
                 <td className="px-4 py-3">
                   <Link href={`/pedido/${o.id}`} className="font-semibold text-brand-700 hover:underline">{o.number}</Link>
                   <p className="text-xs text-ink-400">{formatDate(o.createdAt)}</p>
+                  {admin && ["paid", "refunded"].includes(o.status) && <Link href={`/admin/fiscal/${o.id}`} className="text-xs font-semibold underline">Notas fiscais</Link>}
                 </td>
                 <td className="px-4 py-3">
                   <p className="font-medium">{o.customer.name}</p>
