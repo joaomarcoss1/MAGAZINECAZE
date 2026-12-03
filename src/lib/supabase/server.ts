@@ -27,7 +27,7 @@ export async function createClient() {
 }
 
 /** Cliente de serviço (ignora RLS). Use SOMENTE no servidor, em rotas confiáveis. */
-export function createAdminClient() {
+export function createAdminClient(auditActorId?: string) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!isSupabaseConfigured || !key?.trim()) {
     if (isProduction(process.env)) throw new Error("Supabase indisponível.");
@@ -35,6 +35,7 @@ export function createAdminClient() {
   }
   return createJsClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    ...(auditActorId && { global: { headers: { "x-caze-audit-actor": auditActorId } } }),
   });
 }
 

@@ -56,9 +56,9 @@ const schema = z.object({
 export type SaveState = { error?: string };
 
 export async function saveProduct(_prev: SaveState, form: FormData): Promise<SaveState> {
-  const db = createAdminClient();
-  if (!db) return { error: "Modo demonstração: configure o Supabase para editar produtos." };
   const user = await getCurrentUser();
+  const db = createAdminClient(user?.role === "admin" ? user.id : undefined);
+  if (!db) return { error: "Modo demonstração: configure o Supabase para editar produtos." };
   if (user?.role !== "admin") return { error: "Acesso negado." };
 
   const parsed = schema.safeParse(Object.fromEntries(form));

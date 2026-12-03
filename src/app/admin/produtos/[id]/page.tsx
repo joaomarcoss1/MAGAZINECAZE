@@ -40,6 +40,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
       {!isDemoMode && product && (
         <div className="mb-6 space-y-3">
           <Link href={"/admin/produtos/" + product.id + "/previa"} className="font-semibold text-brand-700 underline">Abrir prévia</Link>
+          <Link href={"/admin/produtos/" + product.id + "/historico"} className="ml-4 font-semibold text-brand-700 underline">Histórico</Link>
           <DuplicateProductForm id={product.id} />
         </div>
       )}
