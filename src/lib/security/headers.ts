@@ -3,6 +3,7 @@ import { isProduction } from "../env";
 
 export function securityHeaders(env: NodeJS.ProcessEnv, card = false) {
   const turnstile = "https://challenges.cloudflare.com";
+  const bunny = env.BUNNY_STREAM_LIBRARY_ID && env.BUNNY_STREAM_EMBED_KEY ? " https://player.mediadelivery.net" : "";
   const analytics = "https://va.vercel-scripts.com https://vitals.vercel-insights.com";
   const supabase = env.NEXT_PUBLIC_SUPABASE_URL ? new URL(env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
   const script = ["'self'", "'unsafe-inline'", turnstile, "https://va.vercel-scripts.com",
@@ -15,7 +16,7 @@ export function securityHeaders(env: NodeJS.ProcessEnv, card = false) {
     [ "img-src 'self' data: blob:", localCatalogImageOrigin(env.NEXT_PUBLIC_SUPABASE_URL) ].filter(Boolean).join(" "),
     "font-src 'self'",
     `connect-src 'self' ${turnstile} ${analytics} https://viacep.com.br https://api.mercadopago.com ${supabase}${card ? " https://*.mercadopago.com https://*.mercadolibre.com https://*.mlstatic.com" : ""}`.trim(),
-    `frame-src ${turnstile} https://www.mercadopago.com.br${card ? " https:" : ""}`,
+    `frame-src ${turnstile} https://www.mercadopago.com.br${bunny}${card ? " https:" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

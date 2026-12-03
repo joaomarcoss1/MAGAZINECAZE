@@ -83,5 +83,9 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
     if (!values.NEXT_PUBLIC_PRIVACY_OFFICER_NAME) invalid.push("NEXT_PUBLIC_PRIVACY_OFFICER_NAME");
     if (!z.email().safeParse(values.NEXT_PUBLIC_PRIVACY_OFFICER_EMAIL).success) invalid.push("NEXT_PUBLIC_PRIVACY_OFFICER_EMAIL");
   }
+  if (values.BUNNY_STREAM_LIBRARY_ID || values.BUNNY_STREAM_EMBED_KEY) {
+    if (!z.string().regex(/^\d+$/).safeParse(values.BUNNY_STREAM_LIBRARY_ID).success) invalid.push("BUNNY_STREAM_LIBRARY_ID");
+    if (!values.BUNNY_STREAM_EMBED_KEY) invalid.push("BUNNY_STREAM_EMBED_KEY");
+  }
   if (invalid.length) throw new Error(`Configuração inválida: ${invalid.join(", ")}`);
 }

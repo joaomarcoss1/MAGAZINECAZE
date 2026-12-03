@@ -33,6 +33,8 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
   return (
     <div>
       <h1 className="mb-6 text-3xl font-extrabold">{product ? "Editar produto" : "Novo produto"}</h1>
+      {!isDemoMode && product && ["curso", "preparatorio"].includes(product.type) &&
+        <Link href={"/admin/cursos/" + product.id} className="mb-5 inline-block font-semibold underline">Gerenciar módulos e aulas</Link>}
       <ProductForm product={product} categories={categories} readOnly={isDemoMode} />
       {product?.type === "fisico" && db && (
         <section className="mt-6 space-y-3 rounded-2xl border border-areia-200 bg-white p-5">
