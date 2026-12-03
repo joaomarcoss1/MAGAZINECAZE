@@ -18,6 +18,7 @@ const groups = [
       { href: "/ajuda/trocas-e-reembolso", label: "Trocas e reembolso" },
       { href: "/ajuda/entrega-digital", label: "Como recebo meu produto?" },
       { href: "/conta", label: "Meus pedidos" },
+      { href: "/ajuda/atendimento", label: "Atendimento" },
     ],
   },
   {
@@ -64,7 +65,9 @@ export function Footer() {
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col gap-3 py-6 text-xs text-brand-300 md:flex-row md:items-center md:justify-between">
           <p>
-            © {new Date().getFullYear()} {store.name} · CNPJ {store.cnpj} · {store.city}
+            © {new Date().getFullYear()} {store.name}
+            {store.legalName && <span className="mt-1 block">{store.legalName}{store.cnpj && " · CNPJ " + store.cnpj}</span>}
+            {store.legalAddress && <span className="block">{store.legalAddress}</span>}
           </p>
           <p className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">

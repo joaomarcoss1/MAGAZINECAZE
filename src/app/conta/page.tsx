@@ -25,7 +25,7 @@ export default async function AccountPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/entrar?next=/conta");
   const orders = await listOrders({ userId: user.id, email: user.email });
-  const dto = orders.map(({ id, number, status, totalCents, createdAt, items }) => ({ id, number, status, totalCents, createdAt, items }));
+  const dto = orders.map(({ id, number, status, totalCents, createdAt, items, fulfillmentStatus }) => ({ id, number, status, totalCents, createdAt, items, fulfillmentStatus }));
 
   return (
     <div className="container-page space-y-10 py-10">

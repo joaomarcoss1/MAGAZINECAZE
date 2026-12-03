@@ -9,9 +9,9 @@ export async function requestOrderReturn(id: string, _state: { message?: string 
   const user = await getCurrentUser();
   if (!user || !z.uuid().safeParse(id).success) return { message: "Entre na sua conta para solicitar atendimento." };
   const parsed = z.object({
-    kind: z.enum(["exchange", "return"]),
-    reason: z.string().trim().min(5).max(1200),
-  }).safeParse(Object.fromEntries(form));
+    kind: z.enum(["exchange", "return", "cancel"]),
+    reason: z.string().trim().max(1200).optional().default(""),
+  }).refine(({ kind, reason }) => kind === "cancel" || reason.length >= 5).safeParse(Object.fromEntries(form));
   if (!parsed.success) return { message: "Escolha a opção e descreva a solicitação." };
 
   const db = createAdminClient();

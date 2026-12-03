@@ -76,3 +76,45 @@ test("titular solicita devolução e o painel registra postagem e recebimento", 
     await db.auth.admin.deleteUser(adminId);
   }
 });
+
+test("cliente solicita cancelamento sem justificar e o administrador confirma no painel", async ({ page }) => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  test.skip(!url, "Exige Supabase local");
+  const db = createClient(url!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const suffix = randomUUID();
+  const password = "senha-cancelamento-teste-123";
+  const emails = ["cancel-" + suffix + "@example.com", "admin-cancel-" + suffix + "@example.com"];
+  const users = await Promise.all(emails.map((email) => db.auth.admin.createUser({ email, password, email_confirm: true })));
+  expect(users.map((result) => result.error)).toEqual([null, null]);
+  const [customerId, adminId] = users.map((result) => result.data.user!.id);
+  const number = "CAN-" + suffix.slice(0, 12);
+  const login = async (email: string) => {
+    expect((await page.request.post("/api/auth/session", { data: { mode: "entrar", email, password } })).status()).toBe(200);
+  };
+  try {
+    expect((await db.from("profiles").update({ role: "admin" }).eq("id", adminId)).error).toBeNull();
+    expect((await db.from("orders").insert({
+      user_id: customerId, number, status: "paid", payment_method: "pix", payment_id: "12345",
+      subtotal_cents: 5000, total_cents: 5000,
+      customer: { name: "Cliente de Teste", email: emails[0], cpf: "52998224725", phone: "85912345678" },
+    })).error).toBeNull();
+
+    await login(emails[0]);
+    await page.goto("/conta");
+    await page.getByRole("link", { name: "Cancelar ou acompanhar solicitação" }).click();
+    await page.getByRole("button", { name: "Solicitar cancelamento" }).click();
+    await expect(page.getByText("Cancelamento · Em análise")).toBeVisible();
+    await expect(page.getByText(/Protocolo/)).toBeVisible();
+
+    await login(emails[1]);
+    await page.goto("/admin/devolucoes");
+    const card = page.locator("li").filter({ hasText: number });
+    await expect(card.getByText("Reembolsar", { exact: true })).toHaveCount(0);
+    await card.getByRole("button", { name: "Aprovar cancelamento" }).click();
+    await expect(card.getByText("Reembolsar", { exact: true })).toBeVisible();
+  } finally {
+    await db.from("orders").delete().eq("number", number);
+    await db.auth.admin.deleteUser(customerId);
+    await db.auth.admin.deleteUser(adminId);
+  }
+});

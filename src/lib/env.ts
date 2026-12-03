@@ -8,6 +8,14 @@ const publicSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: url,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: key,
 });
+const companySchema = z.object({
+  NEXT_PUBLIC_COMPANY_LEGAL_NAME: key,
+  NEXT_PUBLIC_COMPANY_CNPJ: z.string().trim().transform((value) => value.replace(/[./\s-]/g, "").toUpperCase())
+    .pipe(z.string().regex(/^[A-Z0-9]{12}\d{2}$/)).refine((value) => !/^(\d)\1{13}$/.test(value)),
+  NEXT_PUBLIC_COMPANY_ADDRESS: key,
+  NEXT_PUBLIC_SUPPORT_EMAIL: z.email(),
+  NEXT_PUBLIC_SUPPORT_WHATSAPP: z.string().regex(/^55\d{10,11}$/).optional(),
+});
 const protectionSchema = z.object({
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: key,
   TURNSTILE_SECRET_KEY: key,
@@ -48,7 +56,8 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
   const protection = production || env.APP_ENV === "staging" ||
     Object.keys(protectionSchema.shape).some((name) => values[name]);
   const protectionResult = (protection ? protectionSchema : protectionSchema.partial()).safeParse(values);
-  const invalid = [publicResult, serverResult, protectionResult].flatMap((result) =>
+  const companyResult = (production ? companySchema : companySchema.partial()).safeParse(values);
+  const invalid = [publicResult, serverResult, protectionResult, companyResult].flatMap((result) =>
     result.success ? [] : result.error.issues.map(({ path }) => path.join(".")),
   );
   if (protection && !values.NEXT_PUBLIC_SITE_URL && !invalid.includes("NEXT_PUBLIC_SITE_URL")) {

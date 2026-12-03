@@ -24,12 +24,14 @@ export async function refundOrder(orderId: string, returnCaseId: string | undefi
     return { ...state, message: "Pedido sem pagamento elegível." };
   }
   if (returnCaseId) {
-    if (amount || !z.uuid().safeParse(returnCaseId).success || order.items.some((item) => item.type !== "fisico")) {
+    if (amount || !z.uuid().safeParse(returnCaseId).success) {
       return { ...state, message: "Confira o valor e os itens do pedido antes de reembolsar." };
     }
-    const record = await createAdminClient()?.from("order_returns").select("id")
-      .eq("id", returnCaseId).eq("order_id", orderId).eq("kind", "return").eq("status", "received").maybeSingle();
-    if (!record?.data) return { ...state, message: "Confirme o recebimento da devolução antes de reembolsar." };
+    const record = await createAdminClient()?.from("order_returns").select("kind,status")
+      .eq("id", returnCaseId).eq("order_id", orderId).maybeSingle();
+    const approved = record?.data?.kind === "cancel" && record.data.status === "approved";
+    const received = record?.data?.kind === "return" && record.data.status === "received" && order.items.every((item) => item.type === "fisico");
+    if (!approved && !received) return { ...state, message: "Confirme a aprovação do cancelamento ou o recebimento da devolução antes de reembolsar." };
   }
   const refresh = () => {
     if (returnCaseId) {

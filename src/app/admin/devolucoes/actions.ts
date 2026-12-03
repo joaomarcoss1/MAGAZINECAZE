@@ -12,7 +12,7 @@ export async function manageReturn(id: string, _state: { message?: string }, for
   if ((await getCurrentUser())?.role !== "admin" || !z.uuid().safeParse(id).success) return { message: "Acesso negado." };
   const db = createAdminClient();
   if (!db) return { message: "Banco indisponível." };
-  const result = await db.from("order_returns").select("order_id,status,reverse_started_at").eq("id", id).maybeSingle();
+  const result = await db.from("order_returns").select("order_id,kind,status,reverse_started_at").eq("id", id).maybeSingle();
   if (result.error || !result.data) return { message: "Solicitação indisponível." };
   const orderId = result.data.order_id;
   const refresh = () => {
@@ -22,7 +22,7 @@ export async function manageReturn(id: string, _state: { message?: string }, for
   };
 
   if (form.get("reverse") === "1") {
-    if (!labelsEnabled() || result.data.status !== "requested" || result.data.reverse_started_at) {
+    if (!labelsEnabled() || result.data.kind === "cancel" || result.data.status !== "requested" || result.data.reverse_started_at) {
       return { message: "Confira a solicitação e o carrinho do Melhor Envio." };
     }
     const [order, original] = await Promise.all([
@@ -60,7 +60,7 @@ export async function manageReturn(id: string, _state: { message?: string }, for
   }
 
   const parsed = z.object({
-    status: z.enum(["authorized", "received", "exchanged"]),
+    status: z.enum(["authorized", "received", "exchanged", "approved"]),
     code: z.string().trim().regex(/^[A-Za-z0-9-]{5,48}$/).optional(),
   }).safeParse(Object.fromEntries(form));
   if (!parsed.success || (parsed.data.status === "authorized" && !parsed.data.code)) return { message: "Confira o código de postagem." };

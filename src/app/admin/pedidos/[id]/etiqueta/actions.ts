@@ -21,6 +21,9 @@ export async function manageLabel(id: string, _state: State, form: FormData): Pr
   if (!db || !order || order.status !== "paid" || !order.fulfillmentStatus || !allowedToGenerate.has(order.fulfillmentStatus)) {
     return { message: "O pedido precisa estar pago e em separação ou envio." };
   }
+  const cancellation = await db.from("order_returns").select("id").eq("order_id", id).eq("kind", "cancel").maybeSingle();
+  if (cancellation.error) return { message: "Não foi possível verificar as solicitações do pedido." };
+  if (cancellation.data) return { message: "Há uma solicitação de cancelamento para este pedido." };
   const labels = "order_shipping_labels";
   const { data: existing, error } = await db.from(labels).select("provider_id,sandbox").eq("order_id", id).maybeSingle();
   if (error) return { message: "Não foi possível consultar o registro deste envio." };

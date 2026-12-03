@@ -10,7 +10,12 @@ export function ManageReturnForm({ request, reverseEnabled }: { request: OrderRe
   const [state, action, pending] = useActionState(manageReturn.bind(null, request.id), {});
   return (
     <div className="space-y-3">
-      {request.status === "requested" && (
+      {request.status === "requested" && request.kind === "cancel" && (
+        <form action={action}>
+          <Button type="submit" name="status" value="approved" variant="outline" size="sm" disabled={pending}>Aprovar cancelamento</Button>
+        </form>
+      )}
+      {request.status === "requested" && request.kind !== "cancel" && (
         <>
           {reverseEnabled && !request.reverse_started_at && (
             <form action={action}><Button type="submit" variant="outline" size="sm" name="reverse" value="1" disabled={pending}>Preparar postagem reversa no Melhor Envio</Button></form>
