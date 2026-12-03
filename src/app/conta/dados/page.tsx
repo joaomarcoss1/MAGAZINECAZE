@@ -3,13 +3,18 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { store } from "@/lib/config";
 import { createAdminClient } from "@/lib/supabase/server";
+import { CartReminderForm } from "./cart-reminder-form";
 import { DeletionForm } from "./form";
 
 export default async function AccountData() {
   const user = await getCurrentUser();
   if (!user) redirect("/entrar?next=/conta/dados");
   const db = createAdminClient();
-  const result = await db?.from("privacy_requests").select("id,status").eq("user_id", user.id).maybeSingle();
+  const [result, preference] = await Promise.all([
+    db?.from("privacy_requests").select("id,status").eq("user_id", user.id).maybeSingle(),
+    db?.from("cart_recovery_preferences").select("email_enabled,email").eq("user_id", user.id).maybeSingle(),
+  ]);
+  const reminderEnabled = Boolean(preference?.data?.email_enabled && preference.data.email === user.email.toLowerCase());
   return (
     <div className="container-page max-w-3xl space-y-5 py-10">
       <Link href="/conta" className="underline">Voltar a Minha conta</Link>
@@ -19,6 +24,12 @@ export default async function AccountData() {
         <p>Baixe seus dados de cadastro, pedidos, carrinho e preferências registradas em JSON.</p>
         <a href="/api/conta/dados" className="inline-block font-semibold underline">Baixar meus dados</a>
       </section>
+      {(process.env.CART_RECOVERY_EMAIL_ENABLED === "1" || reminderEnabled) && (
+        <section className="space-y-3 rounded-2xl border border-areia-200 bg-white p-5">
+          <h2 className="text-xl font-bold">Lembretes do carrinho</h2>
+          {preference?.error ? <p role="alert">Não foi possível consultar os lembretes.</p> : <CartReminderForm enabled={reminderEnabled} />}
+        </section>
+      )}
       {user.role === "customer" && <section className="space-y-3 rounded-2xl border border-areia-200 bg-white p-5">
         <h2 className="text-xl font-bold">Excluir conta</h2>
         <p>Após a análise, a exclusão encerra o acesso à conta e aos produtos digitais. Registros exigidos para fins legais podem ser conservados.</p>
