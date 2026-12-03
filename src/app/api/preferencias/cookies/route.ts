@@ -10,7 +10,9 @@ import { createAdminClient } from "@/lib/supabase/server";
 const visitorCookie = "caze-cookie-visitor";
 
 export async function POST(request: NextRequest) {
-  if (request.headers.get("origin") !== request.nextUrl.origin) {
+  const origin = z.url({ protocol: /^https?$/ }).safeParse(request.headers.get("origin"));
+  const source = origin.success ? new URL(origin.data) : null;
+  if (!source || source.host !== request.headers.get("host")) {
     return NextResponse.json({ error: "Origem inválida." }, { status: 403 });
   }
   if (isDemoMode) return NextResponse.json({ ok: true });
@@ -31,7 +33,7 @@ export async function POST(request: NextRequest) {
     if (result.error) throw result.error;
     const response = NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
     response.cookies.set(visitorCookie, visitor, {
-      httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/", maxAge: consentMaxAgeSeconds,
+      httpOnly: true, sameSite: "lax", secure: source.protocol === "https:", path: "/", maxAge: consentMaxAgeSeconds,
     });
     return response;
   } catch {
