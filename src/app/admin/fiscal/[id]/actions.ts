@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { fiscalFilesBucket } from "@/lib/fiscal/customer-invoices";
 import { fiscalKind } from "@/lib/fiscal/focus";
 import { fiscalXmlMatchesBuyer } from "@/lib/fiscal/xml";
@@ -12,7 +12,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 
 export async function publishInvoice(id: string, _state: { message?: string }, form: FormData): Promise<{ message?: string }> {
   const admin = await getCurrentUser();
-  if (admin?.role !== "admin" || !z.uuid().safeParse(id).success) return { message: "Acesso negado." };
+  if (!canAccessArea(admin, "fiscal") || !z.uuid().safeParse(id).success) return { message: "Acesso negado." };
   const kind = fiscalKind.safeParse(form.get("kind"));
   const number = z.string().trim().regex(/^[A-Za-z0-9-]{1,40}$/).safeParse(form.get("number"));
   const pdf = form.get("pdf");

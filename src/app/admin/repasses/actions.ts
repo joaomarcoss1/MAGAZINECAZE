@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export async function advanceSupplierItem(_state: { message?: string }, form: FormData): Promise<{ message?: string }> {
-  if ((await getCurrentUser())?.role !== "admin") return { message: "Acesso negado." };
+  if (!canAccessArea(await getCurrentUser(), "pedidos")) return { message: "Acesso negado." };
   const parsed = z.object({
     id: z.string().regex(/^[1-9]\d{0,15}$/).transform(Number).pipe(z.number().int().max(Number.MAX_SAFE_INTEGER)),
     status: z.enum(["forwarded", "shipped", "delivered"]),

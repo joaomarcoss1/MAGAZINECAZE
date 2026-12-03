@@ -4,13 +4,13 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { getOrder } from "@/lib/orders/store";
 import { mercadoPagoProvider, refundMercadoPagoPayment } from "@/lib/payments/mercadopago";
 import { syncPayment } from "@/lib/payments/sync";
 
 export async function refundOrder(orderId: string, returnCaseId: string | undefined, state: { key: string; message: string }, form: FormData) {
-  if ((await getCurrentUser())?.role !== "admin" || !process.env.MERCADOPAGO_ACCESS_TOKEN) {
+  if (!canAccessArea(await getCurrentUser(), "fiscal") || !process.env.MERCADOPAGO_ACCESS_TOKEN) {
     return { ...state, message: "Reembolso indisponível." };
   }
   if (form.get("confirmar") !== "on") return { ...state, message: "Confirme o reembolso antes de enviar." };
@@ -37,6 +37,8 @@ export async function refundOrder(orderId: string, returnCaseId: string | undefi
     revalidatePath("/admin/pedidos");
     revalidatePath("/admin/pedidos/" + orderId);
     revalidatePath("/pedido/" + orderId);
+    revalidatePath("/admin/fiscal");
+    revalidatePath("/admin/fiscal/" + orderId);
     if (returnCaseId) {
       revalidatePath("/admin/devolucoes");
       revalidatePath("/conta/devolucoes/" + orderId);

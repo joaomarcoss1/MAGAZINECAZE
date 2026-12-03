@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { getOrder } from "@/lib/orders/store";
 import { labelHost, labelId, labelsEnabled } from "@/lib/shipping/label-provider";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -8,7 +8,7 @@ import { LabelForm } from "./form";
 
 export default async function OrderLabelPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!labelsEnabled() || !labelId.safeParse(id).success || (await getCurrentUser())?.role !== "admin") notFound();
+  if (!labelsEnabled() || !labelId.safeParse(id).success || !canAccessArea(await getCurrentUser(), "pedidos")) notFound();
   const db = createAdminClient();
   const order = await getOrder(id);
   if (!db || !order?.shippingService || !order.shippingAddress) notFound();

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { getOrder } from "@/lib/orders/store";
 import { invoiceKey, labelRequest, privatePrintUrl } from "@/lib/shipping/label-data";
 import { configuredSender, labelApi, labelId, LabelProviderError, labelsEnabled, readLabel, remoteLabel } from "@/lib/shipping/label-provider";
@@ -12,7 +12,7 @@ type State = { message?: string; print?: string };
 const allowedToGenerate = new Set(["separating", "shipped", "delivered"]);
 
 export async function manageLabel(id: string, _state: State, form: FormData): Promise<State> {
-  if (!labelsEnabled() || (await getCurrentUser())?.role !== "admin" || !labelId.safeParse(id).success) {
+  if (!labelsEnabled() || !canAccessArea(await getCurrentUser(), "pedidos") || !labelId.safeParse(id).success) {
     return { message: "Emissão indisponível." };
   }
 

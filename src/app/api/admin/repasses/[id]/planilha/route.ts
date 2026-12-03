@@ -1,12 +1,12 @@
 import { z } from "zod";
 import writeXlsxFile from "write-excel-file/node";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { getOrder } from "@/lib/orders/store";
 import { createAdminClient } from "@/lib/supabase/server";
 import { supplierOrderFields, type SupplierOrderItem } from "@/lib/supplier-orders";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if ((await getCurrentUser())?.role !== "admin") return new Response(null, { status: 403 });
+  if (!canAccessArea(await getCurrentUser(), "pedidos")) return new Response(null, { status: 403 });
   const id = z.string().regex(/^[1-9]\d{0,15}$/).safeParse((await params).id);
   if (!id.success) return new Response(null, { status: 404 });
   const db = createAdminClient();

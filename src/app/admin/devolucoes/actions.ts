@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { getOrder } from "@/lib/orders/store";
 import { quotedPackages } from "@/lib/shipping/label-data";
 import { labelApi, LabelProviderError, labelsEnabled, remoteLabel } from "@/lib/shipping/label-provider";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export async function manageReturn(id: string, _state: { message?: string }, form: FormData): Promise<{ message?: string }> {
-  if ((await getCurrentUser())?.role !== "admin" || !z.uuid().safeParse(id).success) return { message: "Acesso negado." };
+  if (!canAccessArea(await getCurrentUser(), "pedidos") || !z.uuid().safeParse(id).success) return { message: "Acesso negado." };
   const db = createAdminClient();
   if (!db) return { message: "Banco indisponível." };
   const result = await db.from("order_returns").select("order_id,kind,status,reverse_started_at").eq("id", id).maybeSingle();

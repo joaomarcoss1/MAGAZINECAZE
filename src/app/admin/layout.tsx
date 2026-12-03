@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LayoutDashboard, Package, ShoppingBag, Store, Truck, Warehouse, Shield, Receipt, UsersRound } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
-import { isStaffRole } from "@/lib/staff-roles";
+import { isStaffRole, roleHasArea, type StaffArea } from "@/lib/staff-roles";
 import { isDemoMode } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Painel", robots: { index: false } };
@@ -11,19 +11,19 @@ export const dynamic = "force-dynamic";
 
 const nav = [
   { href: "/admin", label: "Visão geral", icon: LayoutDashboard },
-  { href: "/admin/pedidos", label: "Pedidos", icon: ShoppingBag },
-  { href: "/admin/produtos", label: "Produtos", icon: Package },
+  { href: "/admin/pedidos", area: "pedidos" as StaffArea, label: "Pedidos", icon: ShoppingBag },
+  { href: "/admin/produtos", area: "catalogo" as StaffArea, label: "Produtos", icon: Package },
   { href: "/admin/frete", label: "Frete grátis", icon: Truck },
   { href: "/admin/fornecedores", label: "Fornecedores", icon: Warehouse },
   { href: "/admin/afiliados", label: "Afiliados", icon: UsersRound },
   { href: "/admin/privacidade", label: "Privacidade", icon: Shield },
-  { href: "/admin/fiscal", label: "Fiscal", icon: Receipt },
+  { href: "/admin/fiscal", area: "fiscal" as StaffArea, label: "Fiscal", icon: Receipt },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const role = (await getCurrentUser())?.role;
   if (!isDemoMode && !isStaffRole(role)) notFound();
-  const links = isDemoMode || role === "admin" ? nav : nav.filter(({ href }) => href === "/admin/produtos");
+  const links = isDemoMode || role === "admin" ? nav : nav.filter(({ area }) => area && roleHasArea(role, area));
   return (
     <div className="container-page grid gap-8 py-8 lg:grid-cols-[220px_1fr]">
       <aside className="lg:sticky lg:top-40 lg:self-start">

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/input";
 import { randomUUID } from "node:crypto";
 import { RefundForm } from "@/components/admin/refund-form";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { OrderFulfillmentActions } from "@/components/admin/order-fulfillment-actions";
 import { listOrders } from "@/lib/orders/store";
 import { fulfillmentLabels, orderStatusLabel } from "@/lib/orders/types";
@@ -17,12 +17,13 @@ import Link from "next/link";
 export default async function AdminOrders({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getCurrentUser();
   const admin = user?.role === "admin";
-  if (!admin && !isDemoMode) notFound();
+  const operations = canAccessArea(user, "pedidos");
+  if (!operations && !isDemoMode) notFound();
   const params = await searchParams;
   const filters = adminOrderFilters.parse(params);
   const { status, metodo, inicio, fim, pagina, consulta } = filters;
   const bounds = orderFilterBounds(inicio, fim);
-  const search = consulta && user && admin ? readOrderSearchToken(user.id, consulta) : null;
+  const search = consulta && operations ? readOrderSearchToken(user.id, consulta) : null;
   const invalidSearch = params.erro === "busca" || (params.consulta !== undefined && !search);
   const result = bounds.valid && !invalidSearch ? await listOrders({
     limit: pageSize + 1, offset: (pagina - 1) * pageSize, status, method: metodo,
@@ -37,7 +38,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
   return (
     <div>
       <h1 className="mb-3 text-3xl font-extrabold">Pedidos</h1>
-      {admin && <nav aria-label="Atendimento de pedidos" className="mb-4 flex flex-wrap gap-4 text-sm font-semibold underline">
+      {operations && <nav aria-label="Atendimento de pedidos" className="mb-4 flex flex-wrap gap-4 text-sm font-semibold underline">
         <Link href="/admin/repasses">Repasses de dropshipping</Link>
         <Link href="/admin/devolucoes">Trocas e devoluções</Link>
       </nav>}
@@ -57,7 +58,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
         </div>
         <Field name="inicio" type="date" label="De (UTC)" defaultValue={inicio} />
         <Field name="fim" type="date" label="Até (UTC)" defaultValue={fim} />
-        {admin && <Field name="busca" type="search" label="Número, e-mail ou CPF" defaultValue={search?.value} maxLength={254} />}
+        {operations && <Field name="busca" type="search" label="Número, e-mail ou CPF" defaultValue={search?.value} maxLength={254} />}
         <Button type="submit">Filtrar pedidos</Button>
         {(status || metodo || inicio || fim || consulta || invalidSearch) && <Link href="/admin/pedidos" className="self-center text-sm font-semibold underline">Limpar filtros</Link>}
       </form>
@@ -81,7 +82,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
             {orders.map((o) => (
               <tr key={o.id} className="hover:bg-areia-50">
                 <td className="px-4 py-3">
-                  <Link href={(admin ? "/admin/pedidos/" : "/pedido/") + o.id} className="font-semibold text-brand-700 hover:underline">{o.number}</Link>
+                  <Link href={(operations ? "/admin/pedidos/" : "/pedido/") + o.id} className="font-semibold text-brand-700 hover:underline">{o.number}</Link>
                   <p className="text-xs text-ink-400">{formatDate(o.createdAt)}</p>
                   {admin && ["paid", "refunded"].includes(o.status) && <Link href={`/admin/fiscal/${o.id}`} className="text-xs font-semibold underline">Notas fiscais</Link>}
                 </td>
@@ -92,7 +93,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                 <td className="px-4 py-3 uppercase text-ink-500">{o.paymentMethod === "pix" ? "Pix" : "Cartão"}</td>
                 <td className="px-4 py-3">{orderStatusLabel[o.status]}
                   {o.fulfillmentStatus && <p className="font-medium">{fulfillmentLabels[o.fulfillmentStatus]}{o.trackingCode ? " · " + o.trackingCode : ""}</p>}
-                  {admin && <OrderFulfillmentActions order={o} />}
+                  {operations && <OrderFulfillmentActions order={o} />}
                 </td>
                 <td className="px-4 py-3 text-right font-semibold">{formatBRL(o.totalCents)}
                   {admin && o.status === "paid" && o.paymentId && /^\d+$/.test(o.paymentId) && <RefundForm orderId={o.id} requestKey={randomUUID()} />}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/config";
 import { fiscalKinds, focusSandboxSettings, type FiscalKind } from "@/lib/fiscal/focus";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -19,8 +19,9 @@ type Row = {
 
 export default async function FiscalAdmin() {
   const user = await getCurrentUser();
-  if (!isDemoMode && user?.role !== "admin") notFound();
-  const db = user?.role === "admin" ? createAdminClient() : null;
+  const allowed = canAccessArea(user, "fiscal");
+  if (!isDemoMode && !allowed) notFound();
+  const db = allowed ? createAdminClient() : null;
   const result = await db?.from("fiscal_cases")
     .select("order_id,status,orders(number),fiscal_documents(id,kind,status,provider_number)")
     .order("created_at", { ascending: false }).limit(100).returns<Row[]>();
@@ -35,8 +36,7 @@ export default async function FiscalAdmin() {
       <ul className="space-y-3">
         {result?.data?.map((row) => (
           <li key={row.order_id} className="space-y-2 rounded-xl border border-areia-200 bg-white p-4">
-            <Link className="font-semibold underline" href={"/pedido/" + row.order_id}>{row.orders.number}</Link>
-            <Link className="ml-3 text-sm underline" href={"/admin/fiscal/" + row.order_id}>Publicar PDF e XML</Link>
+            <Link className="font-semibold underline" href={"/admin/fiscal/" + row.order_id}>{row.orders.number}</Link>
             {row.status === "refund_review" && <p className="text-sm font-semibold">Reembolso registrado. Revisar o tratamento fiscal.</p>}
             <ul className="space-y-1 text-sm">
               {row.fiscal_documents.map((doc) => <li key={doc.id}>{fiscalKinds[doc.kind]} · {states[doc.status]}{doc.provider_number && " · " + doc.provider_number}</li>)}
