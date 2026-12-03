@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
-import { z } from "zod";
+import { adminOrderFilters, adminOrderPageSize as pageSize, adminOrderParams, orderFilterBounds } from "@/lib/orders/admin-filters";
+import { readOrderSearchToken } from "@/lib/orders/admin-search-token";
+import { filterAdminOrders } from "./filtros";
 import { isDemoMode } from "@/lib/config";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/input";
@@ -13,29 +15,24 @@ import { formatBRL, formatDate } from "@/lib/format";
 import Link from "next/link";
 import { labelsEnabled } from "@/lib/shipping/label-provider";
 
-const pageSize = 30;
-const filters = z.object({
-  status: z.enum(["pending", "paid", "cancelled", "refunded", "expired"]).optional().catch(undefined),
-  metodo: z.enum(["pix", "card"]).optional().catch(undefined),
-  inicio: z.iso.date().optional().catch(undefined),
-  fim: z.iso.date().optional().catch(undefined),
-  pagina: z.coerce.number().int().min(1).max(Math.floor(Number.MAX_SAFE_INTEGER / pageSize)).catch(1),
-});
-
 export default async function AdminOrders({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const admin = (await getCurrentUser())?.role === "admin";
+  const user = await getCurrentUser();
+  const admin = user?.role === "admin";
   if (!admin && !isDemoMode) notFound();
-  const { status, metodo, inicio, fim, pagina } = filters.parse(await searchParams);
-  const intervalValid = !inicio || !fim || inicio <= fim;
-  const result = intervalValid ? await listOrders({
+  const params = await searchParams;
+  const filters = adminOrderFilters.parse(params);
+  const { status, metodo, inicio, fim, pagina, consulta } = filters;
+  const bounds = orderFilterBounds(inicio, fim);
+  const search = consulta && user && admin ? readOrderSearchToken(user.id, consulta) : null;
+  const invalidSearch = params.erro === "busca" || (params.consulta !== undefined && !search);
+  const result = bounds.valid && !invalidSearch ? await listOrders({
     limit: pageSize + 1, offset: (pagina - 1) * pageSize, status, method: metodo,
-    from: inicio && inicio + "T00:00:00.000Z",
-    before: fim && new Date(Date.parse(fim + "T00:00:00.000Z") + 86_400_000).toISOString(),
+    from: bounds.from, before: bounds.before, search: search ?? undefined,
   }) : [];
   const orders = result.slice(0, pageSize);
   function pageHref(page: number) {
-    const params = new URLSearchParams({ pagina: String(page) });
-    for (const [key, value] of Object.entries({ status, metodo, inicio, fim })) if (value) params.set(key, value);
+    const params = adminOrderParams(filters);
+    params.set("pagina", String(page));
     return "/admin/pedidos?" + params;
   }
   return (
@@ -45,7 +42,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
         <Link href="/admin/repasses">Repasses de dropshipping</Link>
         <Link href="/admin/devolucoes">Trocas e devoluções</Link>
       </nav>}
-      <form className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-areia-200 bg-white p-4">
+      <form action={filterAdminOrders} className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-areia-200 bg-white p-4">
         <div>
           <label htmlFor="order-status" className="mb-1 block text-sm font-semibold">Status do pedido</label>
           <select id="order-status" name="status" defaultValue={status ?? ""} className={inputClass}>
@@ -61,10 +58,12 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
         </div>
         <Field name="inicio" type="date" label="De (UTC)" defaultValue={inicio} />
         <Field name="fim" type="date" label="Até (UTC)" defaultValue={fim} />
+        {admin && <Field name="busca" type="search" label="Número, e-mail ou CPF" defaultValue={search?.value} maxLength={254} />}
         <Button type="submit">Filtrar pedidos</Button>
-        {(status || metodo || inicio || fim) && <Link href="/admin/pedidos" className="self-center text-sm font-semibold underline">Limpar filtros</Link>}
+        {(status || metodo || inicio || fim || consulta || invalidSearch) && <Link href="/admin/pedidos" className="self-center text-sm font-semibold underline">Limpar filtros</Link>}
       </form>
-      {!intervalValid && <p role="alert" className="mb-4 text-sm">A data inicial deve ser anterior ou igual à data final.</p>}
+      {!bounds.valid && <p role="alert" className="mb-4 text-sm">A data inicial deve ser anterior ou igual à data final.</p>}
+      {invalidSearch && <p role="alert" className="mb-4 text-sm">Informe um número, e-mail ou CPF válido para buscar novamente.</p>}
       <div className="overflow-x-auto rounded-2xl border border-areia-200 bg-white">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-areia-100 text-left text-xs uppercase tracking-wide text-ink-500">

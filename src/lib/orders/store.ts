@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/server";
 import { products as seedProducts } from "@/lib/catalog/seed";
+import type { OrderSearch } from "./admin-filters";
 import type { Order, OrderItem, OrderStatus, PaymentMethod } from "./types";
 
 /**
@@ -197,7 +198,7 @@ export async function getOrder(id: string): Promise<Order | null> {
 
 export async function listOrders(opts: {
   userId?: string; email?: string; limit?: number; offset?: number;
-  status?: OrderStatus; method?: PaymentMethod; from?: string; before?: string;
+  status?: OrderStatus; method?: PaymentMethod; from?: string; before?: string; search?: OrderSearch;
 } = {}): Promise<Order[]> {
   const db = createAdminClient();
   const offset = opts.offset ?? 0;
@@ -218,6 +219,7 @@ export async function listOrders(opts: {
   if (opts.method) q = q.eq("payment_method", opts.method);
   if (opts.from) q = q.gte("created_at", opts.from);
   if (opts.before) q = q.lt("created_at", opts.before);
+  if (opts.search) q = q.eq(opts.search.field, opts.search.value);
   const { data } = await q;
   return ((data ?? []) as OrderRow[]).map(rowToOrder);
 }
