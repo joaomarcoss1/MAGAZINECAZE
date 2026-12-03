@@ -31,6 +31,7 @@ test("painel combina filtros de pedidos e preserva a seleção ao paginar", asyn
     await page.getByLabel("Até (UTC)").fill("2021-10-10");
     await page.getByRole("button", { name: "Filtrar pedidos" }).click();
 
+    await expect(page).toHaveURL(/status=paid.*metodo=pix.*inicio=2021-10-10.*fim=2021-10-10/);
     const rows = page.locator("tbody tr");
     await expect(rows).toHaveCount(30);
     const href = await page.getByRole("link", { name: "Exportar resultados em CSV" }).getAttribute("href");
