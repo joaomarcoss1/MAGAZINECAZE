@@ -3,14 +3,14 @@
 import { randomUUID } from "node:crypto";
 import { invalidateProduct } from "@/lib/catalog/invalidate";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { catalogImageSource } from "@/lib/catalog/image-origins";
 import { maxImageBytes, normalizeCatalogImage } from "@/lib/catalog/normalize-image";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export async function uploadProductImage(productId: string, _state: { error?: string; uploaded?: boolean }, form: FormData) {
   const user = await getCurrentUser();
-  if (user?.role !== "admin") return { error: "Acesso negado." };
+  if (!canAccessArea(user, "catalogo")) return { error: "Acesso negado." };
   const alt = z.string().trim().min(1).max(160).safeParse(form.get("alt"));
   const file = form.get("image");
   if (!z.guid().safeParse(productId).success || !alt.success ||

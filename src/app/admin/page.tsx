@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { isDemoMode } from "@/lib/config";
+import { staffHome } from "@/lib/staff-roles";
 import { Clock, DollarSign, Receipt, ShoppingBag } from "lucide-react";
 import { getProducts } from "@/lib/catalog/repository";
 import { listOrders } from "@/lib/orders/store";
@@ -6,6 +10,11 @@ import { formatBRL } from "@/lib/format";
 import { OrdersList } from "@/components/account/orders-list";
 
 export default async function AdminDashboard() {
+  if (!isDemoMode) {
+    const user = await getCurrentUser();
+    if (user?.role === "conteudo") redirect(staffHome.conteudo);
+    if (user?.role !== "admin") notFound();
+  }
   const [orders, top] = await Promise.all([listOrders({ limit: 500 }), getProducts({ sort: "mais-vendidos", limit: 5 })]);
   const paid = orders.filter((o) => o.status === "paid");
   const revenue = paid.reduce((n, o) => n + o.totalCents, 0);

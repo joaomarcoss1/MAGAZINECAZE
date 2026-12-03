@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { rowToProduct } from "@/lib/catalog/repository";
 import { productTypeLabel, type ProductImage } from "@/lib/catalog/types";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -10,7 +10,7 @@ import { Price } from "@/components/ui/price";
 import { formatBRL } from "@/lib/format";
 
 export default async function ProductPreview({ params }: { params: Promise<{ id: string }> }) {
-  if ((await getCurrentUser())?.role !== "admin") notFound();
+  if (!canAccessArea(await getCurrentUser(), "catalogo")) notFound();
   const { id } = await params;
   const db = createAdminClient();
   if (!db || !z.uuid().safeParse(id).success) notFound();

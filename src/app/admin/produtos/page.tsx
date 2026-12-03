@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/config";
 import { BulkProductForm } from "./bulk-form";
 import { Plus } from "lucide-react";
@@ -14,6 +16,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 export default async function AdminProducts({ searchParams }: {
   searchParams: Promise<CatalogParams & { status?: string | string[] }>;
 }) {
+  if (!isDemoMode && !canAccessArea(await getCurrentUser(), "catalogo")) notFound();
   const query = adminCatalogQuery(await searchParams);
   const page = query.page ?? 1;
   const [{ products, total }, categories] = await Promise.all([getAdminProductPage(query), getCategories()]);

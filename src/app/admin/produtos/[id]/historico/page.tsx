@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,7 +22,7 @@ const fields: Record<string, string> = {
 };
 
 export default async function ProductHistory({ params }: { params: Promise<{ id: string }> }) {
-  if ((await getCurrentUser())?.role !== "admin") notFound();
+  if (!canAccessArea(await getCurrentUser(), "catalogo")) notFound();
   const { id } = await params;
   const db = await createClient();
   if (!db || !z.uuid().safeParse(id).success) notFound();

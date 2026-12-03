@@ -2,13 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { readImport, validateImport } from "@/lib/catalog/import-file";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export async function previewImport(_state: { error?: string }, form: FormData): Promise<{ error?: string }> {
   const user = await getCurrentUser();
-  if (user?.role !== "admin") return { error: "Acesso negado." };
+  if (!canAccessArea(user, "catalogo")) return { error: "Acesso negado." };
   const db = createAdminClient();
   if (!db) return { error: "Banco indisponível." };
   const file = form.get("catalog");
@@ -40,7 +40,7 @@ export async function previewImport(_state: { error?: string }, form: FormData):
 
 export async function enqueueImport(form: FormData) {
   const user = await getCurrentUser();
-  if (user?.role !== "admin") return;
+  if (!canAccessArea(user, "catalogo")) return;
   const db = createAdminClient();
   if (!db) return;
   const id = z.guid().safeParse(form.get("id"));
