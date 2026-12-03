@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { store } from "@/lib/config";
 
@@ -75,6 +76,7 @@ export default async function HelpPage({ params }: Props) {
         {["termos", "privacidade", "trocas-e-reembolso"].includes(slug) &&
           <p className="text-sm font-semibold text-ink-600">Texto de referência em revisão.</p>}
         {page.body.map((p, i) => <p key={i}>{p}</p>)}
+        {slug === "privacidade" && <Link href="/conta/dados" className="font-semibold underline">Consultar e exportar meus dados</Link>}
         {slug === "privacidade" && store.privacyOfficer && store.privacyEmail &&
           <p>Encarregado de dados pessoais {store.privacyOfficer} · <a href={"mailto:" + store.privacyEmail} className="underline">{store.privacyEmail}</a></p>}
         <p className="border-t border-areia-200 pt-5 text-sm text-ink-500">

@@ -28,6 +28,7 @@ export default defineConfig({
       MERCADOPAGO_WEBHOOK_SECRET: "",
       MELHOR_ENVIO_WEBHOOK_SECRET: "melhor-envio-webhook-e2e",
       MELHOR_ENVIO_SANDBOX: "1",
+      PRIVACY_ACCOUNT_DELETION_ENABLED: "1",
     },
   },
 });

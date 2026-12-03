@@ -34,7 +34,8 @@ export default async function AccountPage() {
           <h1 className="text-3xl font-extrabold">Olá, {user.name?.split(" ")[0] ?? "cliente"}!</h1>
           <p className="mt-1 text-sm text-ink-500">{user.email}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/conta/dados" className="inline-flex items-center rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">Meus dados</Link>
           {user.role === "admin" && (
             <Link href="/admin" className="inline-flex items-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">
               <Shield className="size-4" /> Painel admin
