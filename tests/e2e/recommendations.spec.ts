@@ -36,6 +36,10 @@ test("recomenda produtos comprados no mesmo pedido pago e respeita publicação"
     await page.goto("/produto/" + slugs[0]);
     await expect(page.getByRole("heading", { name: "Quem comprou também comprou" })).toBeVisible();
     await expect(page.getByRole("heading", { name: titles[1] })).toBeVisible();
+    await page.getByRole("button", { name: "Adicionar os dois ao carrinho" }).click();
+    await expect(page).toHaveURL(/\/carrinho$/);
+    await expect(page.getByRole("link", { name: titles[0], exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: titles[1], exact: true })).toBeVisible();
     await page.goto("/produto/" + slugs[2]);
     await expect(page.getByRole("heading", { name: "Produtos relacionados" })).toBeVisible();
 

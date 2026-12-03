@@ -24,6 +24,10 @@ test("duas variações do mesmo produto mantêm preço, SKU e estoque próprios"
       await selector.selectOption(variant.id);
       await page.getByRole("button", { name: /Adicionar ao carrinho|Adicionado/ }).first().click();
     }
+    await selector.selectOption(variants.data![0].id);
+    await page.getByRole("button", { name: /Adicionar ao carrinho|Adicionado/ }).first().click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("caze-cart")!).state.items
+      .map((item: { quantity: number }) => item.quantity))).toEqual([2, 1]);
     await page.goto("/carrinho");
     await expect(page.getByText("Camiseta de teste — tamanho: P")).toBeVisible();
     await expect(page.getByText("Camiseta de teste — tamanho: M")).toBeVisible();
