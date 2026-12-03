@@ -33,6 +33,8 @@ type ProductRow = {
   highlights: string[];
   specs: Record<string, string>;
   stock: number | null;
+  presentation_video_id?: string | null;
+  faq?: Product["faq"];
   access_days?: number | null;
   renewal_percent?: number | null;
   license_device_limit?: number | null;
@@ -75,6 +77,8 @@ export function rowToProduct(r: ProductRow): Product {
     highlights: r.highlights ?? [],
     specs: r.specs ?? {},
     stock: r.stock,
+    presentationVideoId: r.presentation_video_id,
+    faq: r.faq,
     accessDays: r.access_days,
     renewalPercent: r.renewal_percent,
     licenseDeviceLimit: r.license_device_limit,
@@ -290,7 +294,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 async function fetchProductBySlug(slug: string): Promise<Product | null> {
   const db = createPublicClient();
   if (!db) return null;
-  const { data, error } = await db.from("catalog_readable_products").select(`${columns},seo_title,seo_description`).eq("slug", slug).eq("active", true).maybeSingle();
+  const { data, error } = await db.from("catalog_readable_products").select(`${columns},seo_title,seo_description,presentation_video_id,faq`).eq("slug", slug).eq("active", true).maybeSingle();
   if (error) throw new Error("Não foi possível carregar o produto.");
   return data ? rowToProduct({ ...data, delivery_path: null } as ProductRow) : null;
 }

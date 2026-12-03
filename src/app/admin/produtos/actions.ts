@@ -3,6 +3,7 @@ import { invalidateProduct } from "@/lib/catalog/invalidate";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
+import { presentationVideoId, productFaq } from "@/lib/catalog/product-content";
 import { productToRow } from "@/lib/catalog/repository";
 import { createAdminClient } from "@/lib/supabase/server";
 import { catalogImageSource } from "@/lib/catalog/image-origins";
@@ -37,6 +38,8 @@ const schema = z.object({
   widthMm: packageField,
   heightMm: packageField,
   lengthMm: packageField,
+  presentationVideo: z.string().trim().max(2048).optional(),
+  faq: z.string().max(14500).optional(),
   deliveryPath: z.string().optional(),
   featured: z.string().optional(),
   status: z.enum(["draft", "active", "archived"]),
@@ -64,6 +67,10 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
     return { error: "Defina a validade do acesso para oferecer desconto na renovação." };
   }
   if (f.imageUrl && !catalogImageSource(f.imageUrl)) return { error: "Use uma imagem de origem autorizada ou envie o arquivo pela galeria." };
+  const video = f.presentationVideo ? presentationVideoId(f.presentationVideo) : null;
+  if (f.presentationVideo && !video) return { error: "Informe um link HTTPS do YouTube ou o ID de um vídeo." };
+  const faq = productFaq(f.faq ?? "");
+  if (!faq.success) return { error: "Informe até 12 perguntas diferentes. Use Pergunta | Resposta, com uma por linha." };
   const priceCents = toCents(f.price);
   if (!Number.isFinite(priceCents) || priceCents <= 0) return { error: "Preço inválido." };
   const compare = f.compareAt ? toCents(f.compareAt) : null;
@@ -102,6 +109,8 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
     active: f.status === "active",
     deliveryPath: f.deliveryPath || null,
   }),
+    ...(f.presentationVideo !== undefined && { presentation_video_id: video }),
+    ...(f.faq !== undefined && { faq: faq.data }),
     access_days: f.type !== "fisico" && f.accessDays ? Number(f.accessDays) : null,
     renewal_percent: f.type !== "fisico" && f.renewalPercent ? Number(f.renewalPercent) : null,
     license_device_limit: f.type === "sistema" && f.licenseDeviceLimit ? Number(f.licenseDeviceLimit) : null,

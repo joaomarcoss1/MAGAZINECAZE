@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { build } from "esbuild";
 
 const directory = mkdtempSync(join(tmpdir(), "magazine-caze-tests-"));
-const testNames = ["business", "fiscal", "freight", "labels", "pdf-watermark", "security", "sitemap", "tracking"];
+const testNames = ["business", "fiscal", "freight", "labels", "pdf-watermark", "product-content", "security", "sitemap", "tracking"];
 const bundledTests = testNames.map((name) => join(directory, name + ".test.js"));
 try {
   await build({

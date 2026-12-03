@@ -32,6 +32,8 @@ export interface Product {
   specs: Record<string, string>;
   /** Para físicos: estoque. Digitais: null (ilimitado). */
   stock: number | null;
+  presentationVideoId?: string | null;
+  faq?: { question: string; answer: string }[];
   accessDays?: number | null;
   renewalPercent?: number | null;
   licenseDeviceLimit?: number | null;

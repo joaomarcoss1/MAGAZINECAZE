@@ -8,6 +8,7 @@ import { isDemoMode, store } from "@/lib/config";
 import { RecentPurchases } from "@/components/product/recent-purchases";
 import { WishlistButton } from "@/components/product/wishlist-button";
 import { formatBRL, formatDate, pixPrice } from "@/lib/format";
+import { PresentationVideo } from "@/components/product/presentation-video";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductPurchase } from "@/components/product/product-purchase";
 import { ProductRail } from "@/components/product/product-card";
@@ -76,6 +77,7 @@ export default async function ProductPage({ params }: Props) {
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[1.2fr_1fr]">
         <div>
           <ProductGallery product={{ title: product.title, type: product.type, coverTheme: product.coverTheme, coverIcon: product.coverIcon, imageUrl: product.imageUrl }} images={images} />
+          {product.presentationVideoId && <PresentationVideo id={product.presentationVideoId} title={product.title} />}
           {!!kit.length && (
             <section className="mt-4 rounded-xl border border-areia-200 p-4">
               <h2 className="font-bold">O que vem no kit</h2>
@@ -184,6 +186,17 @@ export default async function ProductPage({ params }: Props) {
         </section>
       </div>
 
+      {!!product.faq?.length && (
+        <section className="mt-10 space-y-3 rounded-2xl border border-areia-200 bg-white p-6">
+          <h2 className="text-xl font-extrabold">Perguntas frequentes</h2>
+          {product.faq.map(({ question, answer }, index) => (
+            <details key={index} className="rounded-lg border border-areia-200 p-4">
+              <summary className="cursor-pointer font-semibold">{question}</summary>
+              <p className="mt-2 whitespace-pre-wrap text-sm text-ink-700">{answer}</p>
+            </details>
+          ))}
+        </section>
+      )}
       {related.length > 0 && (
         <section className="mt-16">
           <SectionTitle title="Quem viu este, também comprou" />
