@@ -41,7 +41,8 @@ export function ProductCard({ product }: { product: Product }) {
             </>
           )}
         </div>
-        <AddToCartButton product={product} className="relative z-10 mt-1 w-full" size="sm" />
+        {product.type === "fisico" ? <Link href={`/produto/${product.slug}`} className="relative z-10 mt-1 rounded-lg border p-2 text-center text-sm font-semibold">Ver opções</Link> :
+          <AddToCartButton product={product} className="relative z-10 mt-1 w-full" size="sm" />}
       </div>
     </article>
   );

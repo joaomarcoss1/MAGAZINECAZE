@@ -1,9 +1,6 @@
 import { store } from "./config";
 
-/**
- * Frete fixo do MVP para produtos físicos.
- * Próximo passo: integrar Melhor Envio / Correios para cálculo por CEP.
- */
+/** Frete fixo usado quando a cotação por transportadora está desativada. */
 export const FLAT_SHIPPING_CENTS = 1990;
 
 export function shippingFor(subtotalCents: number): number {

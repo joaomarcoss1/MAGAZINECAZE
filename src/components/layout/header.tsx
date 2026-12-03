@@ -17,7 +17,10 @@ export async function Header() {
           <span className="text-caja-300">☀</span>
           <span>
             <strong className="text-white">{store.pixDiscountPercent}% OFF no Pix</strong> · Parcele em até{" "}
-            {store.maxInstallments}x sem juros · Frete grátis acima de {formatBRL(store.freeShippingFromCents)}
+            {store.maxInstallments}x no cartão
+            {process.env.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio"
+              ? " · Consulte o frete por CEP"
+              : " · Frete grátis acima de " + formatBRL(store.freeShippingFromCents)}
           </span>
         </div>
       </div>
@@ -27,7 +30,7 @@ export async function Header() {
           <Logo light />
           <SearchBar className="order-last w-full lg:order-none lg:flex-1" />
           <nav className="ml-auto flex items-center gap-1 lg:ml-0">
-            <a
+            {store.whatsapp && <a
               href={`https://wa.me/${store.whatsapp}`}
               target="_blank"
               rel="noreferrer"
@@ -39,7 +42,7 @@ export async function Header() {
                 <br />
                 <strong className="text-sm">WhatsApp</strong>
               </span>
-            </a>
+            </a>}
             <Link
               href="/conta"
               className="flex items-center gap-2 rounded-xl px-2 py-2 text-white transition hover:bg-white/10"
