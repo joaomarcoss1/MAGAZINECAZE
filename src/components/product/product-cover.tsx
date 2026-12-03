@@ -26,7 +26,7 @@ export function ProductCover({
   contentClassName,
   priority = false,
 }: {
-  product: Pick<Product, "title" | "type" | "coverTheme" | "coverIcon" | "imageUrl">;
+  product: Pick<Product, "title" | "type" | "coverTheme" | "coverIcon" | "imageUrl"> & { externalUrl?: string | null };
   size?: "card" | "hero" | "thumb";
   className?: string;
   /** Oculta o rótulo do tipo (ex.: quando um selo já ocupa o canto). */
@@ -36,14 +36,16 @@ export function ProductCover({
 }) {
   if (product.imageUrl) {
     return (
-      <div className={cn("relative overflow-hidden bg-white", className)}>
+      <div className={cn("relative overflow-hidden", product.externalUrl ? "bg-white" : "bg-areia-100", className)}>
         <Image
           src={product.imageUrl}
           alt={product.title}
           fill
           priority={priority}
           sizes={size === "hero" ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"}
-          className={cn("object-contain", size === "thumb" ? "p-2" : "p-4 sm:p-6")}
+          className={cn(
+            product.externalUrl ? cn("object-contain", size === "thumb" ? "p-2" : "p-4 sm:p-6") : "object-cover",
+          )}
         />
       </div>
     );

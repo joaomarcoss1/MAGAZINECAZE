@@ -677,11 +677,32 @@ const partners: PartnerSeed[] = [
   })),
 ];
 
+/** Fotos reais (Unsplash, licença livre para uso comercial) para os produtos próprios. */
+const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&q=75`;
+const ownPhotos: Record<string, string> = {
+  "enem-completo-2027": unsplash("1522202176988-66273c2fd55f"),
+  "redacao-nota-mil": unsplash("1434030216411-0b793f4b4173"),
+  "revisao-vespera-enem": unsplash("1456513080510-7bf3a84b82f8"),
+  "concursos-nordeste-base": unsplash("1450101499163-c8848c66ca85"),
+  "pm-ce-soldado": unsplash("1513475382585-d06e58bcb0e0"),
+  "inss-tecnico": unsplash("1606761568499-6d2451b23c66"),
+  "eletricista-residencial": unsplash("1621905251189-08b45d6a269e"),
+  "confeitaria-lucrativa": unsplash("1578985545062-69928b1d9587"),
+  "marketing-digital-negocios-locais": unsplash("1460925895917-afdab827c52f"),
+  "ebook-renda-extra": unsplash("1579621970563-ebec7560ff3e"),
+  "ebook-financas-pessoais": unsplash("1554224155-6726b3ff858f"),
+  "ebook-receitas-sertao": unsplash("1504674900247-0877df9cc836"),
+  "sistema-pdv-comercio": unsplash("1556740738-b6a63e27c4df"),
+  "planilha-gestao-mei": unsplash("1551288049-bebda4e38f71"),
+  "ring-light-profissional": unsplash("1516035069371-29a1b244cc32"),
+  "fone-bluetooth-pro": unsplash("1505740420928-5e560c06d30e"),
+};
+
 const own: Product[] = seed.map(({ ageDays, externalUrl, externalStore, ...p }, i) => ({
   ...p,
   id: `demo-${String(i + 1).padStart(3, "0")}`,
   active: true,
-  imageUrl: null,
+  imageUrl: ownPhotos[p.slug] ?? null,
   deliveryPath: p.type === "fisico" ? null : `demo/${p.slug}`,
   externalUrl: externalUrl ?? null,
   externalStore: externalStore ?? null,

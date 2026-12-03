@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, GraduationCap, Sparkles, Wrench } from "lucide-react";
@@ -11,8 +12,9 @@ const slides = [
     text: "Preparatório completo com correção de redação ilimitada e simulados com TRI.",
     cta: "Garantir minha vaga",
     href: "/categoria/enem-vestibulares",
+    image: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=75",
     icon: GraduationCap,
-    bg: "from-brand-600 via-brand-800 to-brand-950",
+    bg: "from-brand-950/95 via-brand-900/80 to-brand-900/10",
     accent: "text-caja-400",
     button: "bg-sol-500 hover:bg-sol-600 text-white",
   },
@@ -22,8 +24,9 @@ const slides = [
     text: "Eletricista, confeitaria, marketing digital e mais — com certificado.",
     cta: "Ver cursos",
     href: "/categoria/profissionalizantes",
+    image: "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1600&q=75",
     icon: Wrench,
-    bg: "from-sol-500 via-sol-600 to-coral-600",
+    bg: "from-sol-700/95 via-sol-600/80 to-sol-500/10",
     accent: "text-caja-200",
     button: "bg-white text-sol-700 hover:bg-caja-100",
   },
@@ -33,8 +36,9 @@ const slides = [
     text: "Kindle, fones, calculadoras e best-sellers das maiores lojas do Brasil.",
     cta: "Explorar parceiros",
     href: "/categoria/livros",
+    image: "https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?auto=format&fit=crop&w=1600&q=75",
     icon: BookOpen,
-    bg: "from-mandacaru-500 via-mandacaru-700 to-brand-950",
+    bg: "from-brand-950/95 via-mandacaru-700/80 to-mandacaru-700/10",
     accent: "text-caja-300",
     button: "bg-caja-400 text-ink-900 hover:bg-caja-300",
   },
@@ -70,24 +74,30 @@ export function HeroCarousel() {
       }}
     >
       {slides.map((s, idx) => {
-        const I = s.icon;
         const on = idx === i;
         return (
           <div
             key={s.href}
             aria-hidden={!on}
             className={cn(
-              "absolute inset-0 bg-gradient-to-br transition-all duration-700 ease-[var(--ease-out-expo)]",
-              s.bg,
-              on ? "z-10 opacity-100" : "z-0 scale-[1.03] opacity-0",
+              "absolute inset-0 transition-all duration-700 ease-[var(--ease-out-expo)]",
+              on ? "z-10 opacity-100" : "z-0 opacity-0",
             )}
           >
+            <Image
+              src={s.image}
+              alt=""
+              fill
+              priority={idx === 0}
+              sizes="(min-width: 1024px) 70vw, 100vw"
+              className={cn("object-cover transition-transform duration-[7000ms] ease-out", on ? "scale-110" : "scale-100")}
+            />
+            <div className={cn("absolute inset-0 bg-gradient-to-r", s.bg)} />
             {/* Decoração */}
             <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-white/10 blur-2xl" />
             <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-20" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden>
               <path d="M0 60 Q150 20 300 60 T600 60 T900 60 T1200 60 V100 H0z" fill="white" />
             </svg>
-            <I className={cn("pointer-events-none absolute -bottom-6 right-6 size-56 opacity-20 sm:right-16 sm:size-72", on && "animate-float", s.accent)} />
 
             <div className="relative flex h-full max-w-xl flex-col justify-center px-7 sm:px-12">
               <p className={cn("flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em]", s.accent, on && "animate-fade-up")}>
