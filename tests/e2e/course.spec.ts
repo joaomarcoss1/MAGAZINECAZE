@@ -7,6 +7,8 @@ test("aluno vê aulas publicadas, conclui uma aula e perde acesso após reembols
   test.skip(!url, "Exige Supabase local");
   const db = createClient(url!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const key = randomUUID();
+  const renewalKey = randomUUID();
+  let productId: string | undefined;
   const slug = "curso-e2e-" + key;
   const email = slug + "@example.com";
   const password = "senha-curso-teste-123";
@@ -14,9 +16,15 @@ test("aluno vê aulas publicadas, conclui uma aula e perde acesso após reembols
   expect(user.error).toBeNull();
   try {
     const product = await db.from("products").insert({ slug, title: "Curso de teste", type: "curso",
-      category_slug: "profissionalizantes", price_cents: 5000, access_days: 2 }).select("id").single();
+      category_slug: "profissionalizantes", price_cents: 5000, access_days: 2, renewal_percent: 15 }).select("id").single();
     expect(product.error).toBeNull();
     const id = product.data!.id;
+    productId = id;
+    const generated = await db.from("coupons").select("code").eq("product_id", id).eq("renewal_only", true).single();
+    expect(generated.error).toBeNull();
+    const coupon = generated.data!.code;
+    const customer = { name: "Aluno de Teste", email, cpf: "52998224725", phone: "85912345678" };
+    const purchase = { items: [{ id, quantity: 1 }], method: "pix", customer };
     const parent = await db.from("course_modules").insert({ product_id: id, product_type: "curso", title: "Introdução", position: 1 }).select("id").single();
     expect(parent.error).toBeNull();
     const lessons = await db.from("course_lessons").insert([
@@ -28,7 +36,7 @@ test("aluno vê aulas publicadas, conclui uma aula e perde acesso após reembols
     expect((await page.request.post("/api/auth/session", { data: { mode: "entrar", email, password } })).status()).toBe(200);
     const sale = await page.request.post("/api/checkout", {
       headers: { "Idempotency-Key": key },
-      data: { items: [{ id, quantity: 1 }], method: "pix", customer: { name: "Aluno de Teste", email, cpf: "52998224725", phone: "85912345678" } },
+      data: purchase,
     });
     expect(sale.ok()).toBe(true);
     const { orderId } = await sale.json();
@@ -46,6 +54,11 @@ test("aluno vê aulas publicadas, conclui uma aula e perde acesso após reembols
     expect(notices.data).toEqual([{ event: "access_" + access.data!.id }]);
 
     await page.goto("/conta");
+    await expect(page.getByText(coupon)).toHaveCount(0);
+    const early = await page.request.post("/api/checkout", {
+      headers: { "Idempotency-Key": randomUUID() }, data: { ...purchase, coupon },
+    });
+    expect(early.status()).toBe(409);
     await page.getByRole("link", { name: "Acessar", exact: true }).click();
     await expect(page.getByText("Conteúdo exclusivo da aula.")).toBeVisible();
     await expect(page.getByText("Aula em revisão")).toHaveCount(0);
@@ -67,13 +80,26 @@ test("aluno vê aulas publicadas, conclui uma aula e perde acesso após reembols
     expect((await page.request.get(`/api/download/${id}?pedido=${orderId}`)).status()).toBe(403);
     expect((await page.request.get(certificateUrl)).ok()).toBe(true);
     await page.goto("/conta");
-    await expect(page.getByRole("link", { name: "Comprar novo acesso" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Renovar acesso" })).toBeVisible();
+    await expect(page.getByText(coupon)).toBeVisible();
+    const guest = await request.post("/api/checkout", {
+      headers: { "Idempotency-Key": randomUUID() }, data: { ...purchase, coupon },
+    });
+    expect(guest.status()).toBe(409);
+    const renewal = await page.request.post("/api/checkout", {
+      headers: { "Idempotency-Key": renewalKey }, data: { ...purchase, coupon },
+    });
+    expect(renewal.ok()).toBe(true);
+    const renewalId = (await renewal.json()).orderId;
+    expect((await db.from("orders").select("discount_cents,coupon_code").eq("id", renewalId).single()).data)
+      .toEqual({ discount_cents: 1000, coupon_code: coupon });
     const payment = await db.from("orders").select("payment_id").eq("id", orderId).single();
     expect((await db.rpc("close_checkout_order", { p_order: orderId, p_status: "refunded", p_payment: payment.data!.payment_id })).data).toBe(true);
     expect((await page.request.get(path)).status()).toBe(404);
     expect((await page.request.get(certificateUrl)).status()).toBe(404);
   } finally {
-    await db.from("orders").delete().eq("checkout_key", key);
+    await db.from("orders").delete().in("checkout_key", [key, renewalKey]);
+    if (productId) await db.from("coupons").delete().eq("product_id", productId);
     await db.from("products").delete().eq("slug", slug);
     await db.auth.admin.deleteUser(user.data.user!.id);
   }
