@@ -34,36 +34,40 @@ export function SearchBar({ categories, className }: { categories: Category[]; c
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [items, setItems] = useState<Suggestion[]>([]);
+  // Resultado guardado junto do termo pesquisado: o que aparece é sempre derivado do termo atual.
+  const [result, setResult] = useState<{ term: string; items: Suggestion[]; cats: { slug: string; title: string }[] }>({ term: "", items: [], cats: [] });
   const [history, setHistory] = useState<string[]>([]);
   const [active, setActive] = useState(-1);
   const boxRef = useRef<HTMLDivElement>(null);
 
+  const term = q.trim();
+  const fresh = result.term === term;
+  const items = term.length >= 2 && fresh ? result.items : [];
+  const cats = term.length >= 2 && fresh ? result.cats : [];
+  const loading = term.length >= 2 && !fresh;
+
   useEffect(() => {
-    const term = q.trim();
-    if (term.length < 2) {
-      setItems([]);
-      return;
-    }
+    if (term.length < 2) return;
     const ctrl = new AbortController();
-    setLoading(true);
     const t = setTimeout(async () => {
       try {
-        const r = await fetch(`/api/busca?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
-        setItems((await r.json()).items ?? []);
+        const [r, sug] = await Promise.all([
+          fetch(`/api/busca?q=${encodeURIComponent(term)}`, { signal: ctrl.signal }),
+          term.length >= 3 ? fetch(`/api/catalogo/sugestoes?q=${encodeURIComponent(term)}`, { signal: ctrl.signal }).catch(() => null) : null,
+        ]);
+        const found: Suggestion[] = (await r.json()).items ?? [];
+        const rows: { kind: string; slug: string; title: string }[] = sug?.ok ? await sug.json() : [];
+        setResult({ term, items: found, cats: rows.filter((row) => row.kind === "category") });
         setActive(-1);
       } catch {
-        /* cancelado */
-      } finally {
-        setLoading(false);
+        /* cancelado: a busca principal continua disponível */
       }
     }, 180);
     return () => {
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [q]);
+  }, [term]);
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
@@ -140,6 +144,7 @@ export function SearchBar({ categories, className }: { categories: Category[]; c
             } else if (e.key === "Escape") setOpen(false);
           }}
           type="search"
+          maxLength={120}
           placeholder="Busque por ENEM, concursos, cursos, livros..."
           aria-label="Buscar produtos"
           aria-expanded={showPanel}
@@ -159,6 +164,20 @@ export function SearchBar({ categories, className }: { categories: Category[]; c
 
       {showPanel && (
         <div id={listId} className="absolute inset-x-0 top-full z-50 mt-2 animate-slide-up overflow-hidden rounded-2xl bg-white text-ink-900 shadow-[var(--shadow-lift)] ring-1 ring-black/5">
+          {q.trim().length >= 2 && cats.length > 0 && (
+            <div className="flex flex-wrap gap-2 border-b border-areia-200 px-4 py-3" aria-label="Categorias sugeridas">
+              {cats.map((c) => (
+                <Link
+                  key={c.slug}
+                  href={`/categoria/${encodeURIComponent(c.slug)}`}
+                  onClick={() => setOpen(false)}
+                  className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
+                >
+                  {c.title} <span className="font-normal text-brand-500">· Categoria</span>
+                </Link>
+              ))}
+            </div>
+          )}
           {q.trim().length >= 2 ? (
             items.length ? (
               <ul role="listbox" className="py-2">

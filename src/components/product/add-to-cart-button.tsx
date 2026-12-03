@@ -34,7 +34,7 @@ export function AddToCartButton({
   quantity = 1,
   compact = false,
 }: {
-  product: Product;
+  product: Product & { variantId?: string };
   className?: string;
   size?: "sm" | "md" | "lg";
   buyNow?: boolean;

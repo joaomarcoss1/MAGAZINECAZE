@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { catalogImageSource } from "@/lib/catalog/image-origins";
 import type { CoverTheme, Product } from "@/lib/catalog/types";
 import { productTypeLabel } from "@/lib/catalog/types";
 import { cn } from "@/lib/format";
@@ -34,11 +35,13 @@ export function ProductCover({
   contentClassName?: string;
   priority?: boolean;
 }) {
-  if (product.imageUrl) {
+  const source = catalogImageSource(product.imageUrl);
+  if (source) {
     return (
       <div className={cn("relative overflow-hidden", product.externalUrl ? "bg-white" : "bg-areia-100", className)}>
         <Image
-          src={product.imageUrl}
+          src={source.url}
+          unoptimized={source.local}
           alt={product.title}
           fill
           priority={priority}

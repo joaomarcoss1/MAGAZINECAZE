@@ -13,7 +13,9 @@ import { HeaderShell } from "./header-shell";
 const promos = [
   `☀ ${store.pixDiscountPercent}% OFF em tudo no Pix`,
   `💳 Parcele em até ${store.maxInstallments}x sem juros`,
-  `🚚 Frete grátis acima de ${formatBRL(store.freeShippingFromCents)}`,
+  process.env.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio"
+    ? "🚚 Consulte o frete pelo seu CEP"
+    : `🚚 Frete grátis acima de ${formatBRL(store.freeShippingFromCents)}`,
   "⚡ Acesso imediato aos produtos digitais",
   "🛡️ 7 dias de garantia em todas as compras",
 ];
@@ -37,9 +39,11 @@ export async function Header() {
         <nav className="hidden items-center gap-4 md:flex">
           <Link href="/conta" className="flex items-center gap-1 hover:text-white"><Package className="size-3.5" /> Meus pedidos</Link>
           <Link href="/ajuda/entrega-digital" className="hover:text-white">Ajuda</Link>
-          <a href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-white">
-            <Headset className="size-3.5" /> Atendimento
-          </a>
+          {store.whatsapp && (
+            <a href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-white">
+              <Headset className="size-3.5" /> Atendimento
+            </a>
+          )}
         </nav>
       </div>
     </div>

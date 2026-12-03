@@ -12,9 +12,12 @@ function untilMidnight() {
 export function Countdown() {
   const [ms, setMs] = useState<number | null>(null);
   useEffect(() => {
-    setMs(untilMidnight());
+    const first = setTimeout(() => setMs(untilMidnight()), 0);
     const t = setInterval(() => setMs(untilMidnight()), 1000);
-    return () => clearInterval(t);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
   }, []);
   const parts = ms === null ? ["--", "--", "--"] : [ms / 3.6e6, (ms / 6e4) % 60, (ms / 1000) % 60].map((v) => String(Math.floor(v)).padStart(2, "0"));
   return (

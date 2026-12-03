@@ -6,11 +6,15 @@ import type { Product } from "@/lib/catalog/types";
 export type CartItem = Pick<
   Product,
   "id" | "slug" | "title" | "type" | "priceCents" | "compareAtCents" | "coverTheme" | "coverIcon" | "imageUrl"
-> & { quantity: number };
+> & { quantity: number; variantId?: string };
+type CartProduct = Product & { variantId?: string } | CartItem;
+
+export const cartLineKey = ({ id, variantId }: { id: string; variantId?: string }) => variantId ? id + ":" + variantId : id;
 
 type CartState = {
   items: CartItem[];
-  add: (p: Product | CartItem, qty?: number) => void;
+  add: (p: CartProduct, qty?: number) => void;
+  addTogether: (first: CartProduct, second: CartProduct) => boolean;
   setQuantity: (id: string, qty: number) => void;
   remove: (id: string) => void;
   clear: () => void;
@@ -19,39 +23,35 @@ type CartState = {
 /** Itens digitais só fazem sentido com quantidade 1. */
 const maxQty = (type: Product["type"]) => (type === "fisico" ? 10 : 1);
 
+function addItem(items: CartItem[], p: CartProduct, qty: number): CartItem[] {
+  const key = cartLineKey(p);
+  if (items.some((item) => cartLineKey(item) === key)) {
+    return items.map((item) => cartLineKey(item) === key
+      ? { ...item, quantity: Math.min(maxQty(item.type), item.quantity + qty) } : item);
+  }
+  const { id, slug, variantId, title, type, priceCents, compareAtCents, coverTheme, coverIcon, imageUrl } = p;
+  return [...items, { id, slug, variantId, title, type, priceCents, compareAtCents, coverTheme, coverIcon, imageUrl,
+    quantity: Math.min(maxQty(type), qty) }];
+}
+
 export const useCart = create<CartState>()(
   persist(
     (set) => ({
       items: [],
-      add: (p, qty = 1) =>
+      add: (p, qty = 1) => set((s) => ({ items: addItem(s.items, p, qty) })),
+      addTogether: (first, second) => {
+        let accepted = false;
         set((s) => {
-          const existing = s.items.find((i) => i.id === p.id);
-          if (existing) {
-            return {
-              items: s.items.map((i) =>
-                i.id === p.id ? { ...i, quantity: Math.min(maxQty(i.type), i.quantity + qty) } : i,
-              ),
-            };
-          }
-          const item: CartItem = {
-            id: p.id,
-            slug: p.slug,
-            title: p.title,
-            type: p.type,
-            priceCents: p.priceCents,
-            compareAtCents: p.compareAtCents,
-            coverTheme: p.coverTheme,
-            coverIcon: p.coverIcon,
-            imageUrl: p.imageUrl,
-            quantity: Math.min(maxQty(p.type), qty),
-          };
-          return { items: [...s.items, item] };
-        }),
+          const items = addItem(addItem(s.items, first, 1), second, 1);
+          if (items.length > 30) return s;
+          accepted = true;
+          return { items };
+        });
+        return accepted;
+      },
       setQuantity: (id, qty) =>
-        set((s) => ({
-          items: s.items.map((i) => (i.id === id ? { ...i, quantity: Math.max(1, Math.min(maxQty(i.type), qty)) } : i)),
-        })),
-      remove: (id) => set((s) => ({ items: s.items.filter((i) => i.id !== id) })),
+        set((s) => ({ items: s.items.map((i) => (cartLineKey(i) === id ? { ...i, quantity: Math.max(1, Math.min(maxQty(i.type), qty)) } : i)) })),
+      remove: (id) => set((s) => ({ items: s.items.filter((i) => cartLineKey(i) !== id) })),
       clear: () => set({ items: [] }),
     }),
     { name: "caze-cart", version: 1 },

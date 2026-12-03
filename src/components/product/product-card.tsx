@@ -7,7 +7,7 @@ import { cn, compactNumber, discountPercent } from "@/lib/format";
 import { Price, PriceTag } from "@/components/ui/price";
 import { ProductCover } from "./product-cover";
 import { AddToCartButton } from "./add-to-cart-button";
-import { WishlistButton } from "./wishlist-button";
+import { FavoriteButton } from "./favorite-button";
 
 function badgeStyle(label: string) {
   const l = label.toLowerCase();
@@ -22,6 +22,8 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const off = discountPercent(product.priceCents, product.compareAtCents);
   const external = Boolean(product.externalUrl);
   const href = `/produto/${product.slug}`;
+  // Físicos podem ter variações (tamanho, cor...): a escolha acontece na página do produto.
+  const physical = !external && product.type === "fisico";
   const freeShipping = !external && !isDigital(product) && product.priceCents >= store.freeShippingFromCents;
 
   return (
@@ -47,12 +49,18 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             Parceiro · {externalStoreLabel[product.externalStore]}
           </span>
         )}
-        <WishlistButton id={product.id} title={product.title} className="absolute right-3 top-3 z-10" />
+        <FavoriteButton id={product.id} title={product.title} className="absolute right-3 top-3 z-10" />
 
         {/* Ação rápida no hover (desktop) */}
         {!external && (
           <div className="absolute inset-x-3 bottom-3 z-10 hidden translate-y-3 opacity-0 transition-all duration-300 ease-[var(--ease-out-expo)] group-hover/card:translate-y-0 group-hover/card:opacity-100 lg:block">
-            <AddToCartButton product={product} size="sm" className="w-full" />
+            {physical ? (
+              <Link href={href} className="flex h-9 w-full items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white shadow-md transition hover:bg-brand-700">
+                Ver opções
+              </Link>
+            ) : (
+              <AddToCartButton product={product} size="sm" className="w-full" />
+            )}
           </div>
         )}
       </div>
@@ -121,7 +129,12 @@ export function ProductCard({ product, priority = false }: { product: Product; p
           ) : (
             <span />
           )}
-          {!external && <AddToCartButton product={product} compact className="relative z-10 lg:hidden" />}
+          {!external && !physical && <AddToCartButton product={product} compact className="relative z-10 lg:hidden" />}
+          {physical && (
+            <Link href={href} className="relative z-10 rounded-lg px-2.5 py-1.5 text-xs font-bold text-brand-700 ring-1 ring-brand-200 transition hover:bg-brand-50 lg:hidden">
+              Ver opções
+            </Link>
+          )}
         </div>
       </div>
     </article>

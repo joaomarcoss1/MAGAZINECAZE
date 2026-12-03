@@ -7,7 +7,7 @@ import { PriceTag } from "@/components/ui/price";
 import { cn } from "@/lib/format";
 
 /** Quantidade + botões de compra, com barra fixa no celular quando a caixa sai da tela. */
-export function BuyBox({ product }: { product: Product }) {
+export function BuyBox({ product }: { product: Product & { variantId?: string } }) {
   const [qty, setQty] = useState(1);
   const [showBar, setShowBar] = useState(false);
   const ref = useRef<HTMLDivElement>(null);

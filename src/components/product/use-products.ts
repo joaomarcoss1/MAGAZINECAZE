@@ -7,11 +7,7 @@ export function useProducts(kind: "ids" | "slugs", keys: string[], enabled = tru
   const [products, setProducts] = useState<Product[] | null>(null);
   const key = keys.join(",");
   useEffect(() => {
-    if (!enabled) return;
-    if (!key) {
-      setProducts([]);
-      return;
-    }
+    if (!enabled || !key) return;
     const ctrl = new AbortController();
     fetch(`/api/produtos?${kind}=${encodeURIComponent(key)}`, { signal: ctrl.signal })
       .then((r) => r.json())
@@ -19,5 +15,6 @@ export function useProducts(kind: "ids" | "slugs", keys: string[], enabled = tru
       .catch(() => {});
     return () => ctrl.abort();
   }, [kind, key, enabled]);
-  return products;
+  // Lista vazia não precisa de requisição.
+  return enabled && !key ? [] : products;
 }
