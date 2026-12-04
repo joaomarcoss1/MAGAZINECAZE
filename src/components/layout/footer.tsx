@@ -20,6 +20,7 @@ const groups = [
       { href: "/ajuda/entrega-digital", label: "Como recebo meu produto?" },
       { href: "/conta", label: "Meus pedidos" },
       { href: "/ajuda", label: "Central de ajuda" },
+      { href: "/guias", label: "Guias de estudo" },
     ],
   },
   {
