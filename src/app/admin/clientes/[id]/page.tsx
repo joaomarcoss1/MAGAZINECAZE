@@ -7,6 +7,7 @@ import { orderStatusLabel, type Order } from "@/lib/orders/types";
 import { createClient } from "@/lib/supabase/server";
 import { AdminCustomerPagination, customerPage, customerPageSize } from "../pagination";
 import { CustomerNoteForm } from "../note-form";
+import { CustomerBlockForm } from "../block-form";
 
 export default async function AdminCustomerDetail({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ pagina?: string }>;
@@ -16,13 +17,14 @@ export default async function AdminCustomerDetail({ params, searchParams }: {
   const db = await createClient();
   if (!db || !z.uuid().safeParse(id).success) notFound();
   const page = customerPage((await searchParams).pagina);
-  const [record, history, notes] = await Promise.all([
+  const [record, history, notes, block] = await Promise.all([
     db.rpc("admin_customer_directory", { p_offset: 0, p_customer: id }),
     db.rpc("admin_customer_orders", { p_customer: id, p_offset: (page - 1) * customerPageSize }),
     db.from("customer_admin_notes").select("id,author_id,body,created_at").eq("customer_id", id)
       .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(50),
+    db.from("customer_checkout_blocks").select("blocked_at").eq("customer_id", id).maybeSingle(),
   ]);
-  if (record.error || history.error || notes.error) throw new Error("Falha ao consultar o cadastro.");
+  if (record.error || history.error || notes.error || block.error) throw new Error("Falha ao consultar o cadastro.");
   const customer = record.data[0] as { full_name: string | null; email: string | null; created_at: string } | undefined;
   if (!customer) notFound();
   const orders = history.data.slice(0, customerPageSize) as {
@@ -40,6 +42,7 @@ export default async function AdminCustomerDetail({ params, searchParams }: {
         <p className="break-all text-sm">{customer.email}</p>
         <p className="text-sm text-ink-600">Cadastro em {formatDate(customer.created_at)}</p>
       </header>
+      <CustomerBlockForm id={id} blockedAt={block.data?.blocked_at ?? null} />
       <section className="space-y-2">
         <h2 className="text-xl font-extrabold">Histórico de pedidos</h2>
         {orders.length ? (

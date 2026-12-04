@@ -46,3 +46,55 @@ test("admin consulta pedidos do cliente e registra nota interna", async ({ page 
     await db.auth.admin.deleteUser(adminId);
   }
 });
+
+test("bloqueio se aplica a uma nova compra como visitante e pode ser revertido", async ({ page, request }) => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  test.skip(!url, "Exige Supabase local");
+  const db = createClient(url!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const key = randomUUID().slice(0, 8);
+  const email = "bloqueio-" + key + "@example.com";
+  const adminEmail = "gestao-" + key + "@example.com";
+  const password = "senha-bloqueio-teste-123";
+  const customer = await db.auth.admin.createUser({ email, password, email_confirm: true });
+  const admin = await db.auth.admin.createUser({ email: adminEmail, password, email_confirm: true });
+  expect(customer.error).toBeNull();
+  expect(admin.error).toBeNull();
+  const id = customer.data.user!.id;
+  const adminId = admin.data.user!.id;
+  const deniedKey = randomUUID();
+  const allowedKey = randomUUID();
+  try {
+    expect((await db.from("profiles").update({ role: "admin" }).eq("id", adminId)).error).toBeNull();
+    const product = await db.from("products").select("id").eq("slug", "enem-completo-2027").single();
+    expect(product.error).toBeNull();
+    const place = (attempt: string) => request.post("/api/checkout", {
+      headers: { "Idempotency-Key": attempt },
+      data: { items: [{ id: product.data!.id, quantity: 1 }], method: "pix",
+        customer: { name: "Cliente de teste", email, cpf: "11144477735", phone: "85912345678" } },
+    });
+    expect((await page.request.post("/api/auth/session", { data: { mode: "entrar", email: adminEmail, password } })).ok()).toBe(true);
+    await page.goto("/admin/clientes/" + id);
+    await page.getByRole("checkbox", { name: "Confirmo o bloqueio de novas compras" }).check();
+    await page.getByRole("button", { name: "Bloquear novas compras" }).click();
+    await expect(page.getByRole("button", { name: "Desbloquear compras" })).toBeVisible();
+    const denied = await place(deniedKey);
+    expect(denied.status()).toBe(409);
+    expect((await denied.json()).error).toBe("Não foi possível concluir o pedido com estes dados.");
+    const pending = await db.from("orders").select("id").eq("checkout_key", deniedKey);
+    expect(pending.data).toEqual([]);
+    const linked = await db.from("orders").insert({
+      number: "BLOCK-" + key, user_id: id, customer: { name: "Cliente de teste", email: "outro-" + key + "@example.com" },
+      status: "pending", subtotal_cents: 1200, total_cents: 1200, payment_method: "pix",
+    });
+    expect(linked.error?.code).toBe("P0044");
+
+    await page.getByRole("button", { name: "Desbloquear compras" }).click();
+    await expect(page.getByRole("button", { name: "Bloquear novas compras" })).toBeVisible();
+    expect((await place(allowedKey)).ok()).toBe(true);
+  } finally {
+    await db.from("orders").delete().in("checkout_key", [deniedKey, allowedKey]);
+    await db.from("orders").delete().eq("number", "BLOCK-" + key);
+    await db.auth.admin.deleteUser(id);
+    await db.auth.admin.deleteUser(adminId);
+  }
+});
