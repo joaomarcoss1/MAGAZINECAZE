@@ -7,6 +7,7 @@ import { presentationVideoId, productFaq } from "@/lib/catalog/product-content";
 import { productToRow } from "@/lib/catalog/repository";
 import { createAdminClient } from "@/lib/supabase/server";
 import { catalogImageSource } from "@/lib/catalog/image-origins";
+import { merchantGtin } from "@/lib/catalog/merchant-format";
 import { slugify } from "@/lib/format";
 
 const toCents = (v: string) => Math.round(Number(v.replace(/\./g, "").replace(",", ".")) * 100);
@@ -51,6 +52,10 @@ const schema = z.object({
   sku: z.string().trim().max(80),
   seoTitle: z.string().trim().max(120),
   seoDescription: z.string().trim().max(320),
+  merchantFeed: z.literal("on").optional(),
+  merchantBrand: z.string().trim().max(70).optional(),
+  merchantCondition: z.enum(["new", "used", "refurbished"]).optional(),
+  merchantGtin: z.string().trim().max(14).optional(),
 });
 
 export type SaveState = { error?: string };
@@ -67,6 +72,11 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
   if (f.type !== "fisico" && f.renewalPercent && !f.accessDays) {
     return { error: "Defina a validade do acesso para oferecer desconto na renovação." };
   }
+  const merchantEnabled = f.type === "fisico" && f.merchantFeed === "on";
+  if (merchantEnabled && (!f.merchantBrand || !f.merchantCondition || !f.imageUrl || !/^\d+$/.test(f.stock ?? ""))) {
+    return { error: "Informe marca, condição, imagem e estoque para incluir o produto nos feeds." };
+  }
+  if (f.merchantGtin && !merchantGtin(f.merchantGtin)) return { error: "Informe um GTIN válido." };
   if (f.imageUrl && !catalogImageSource(f.imageUrl)) return { error: "Use uma imagem de origem autorizada ou envie o arquivo pela galeria." };
   const video = f.presentationVideo ? presentationVideoId(f.presentationVideo) : null;
   if (f.presentationVideo && !video) return { error: "Informe um link HTTPS do YouTube ou o ID de um vídeo." };
@@ -126,6 +136,10 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
     promo_starts_at: f.promoStarts ? f.promoStarts + "Z" : null,
     promo_ends_at: f.promoEnds ? f.promoEnds + "Z" : null,
     sku: f.sku || null,
+    merchant_enabled: merchantEnabled,
+    ...(f.merchantBrand !== undefined && { merchant_brand: f.merchantBrand || null }),
+    ...(f.merchantCondition !== undefined && { merchant_condition: f.merchantCondition }),
+    ...(f.merchantGtin !== undefined && { gtin: f.merchantGtin || null }),
     seo_title: f.seoTitle || null,
     seo_description: f.seoDescription || null,
   };

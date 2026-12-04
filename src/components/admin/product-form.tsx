@@ -115,6 +115,21 @@ export function ProductForm({ product, categories, readOnly }: { product: Produc
           <input name="publishAt" type="datetime-local" defaultValue={product?.publishAt ? new Date(product.publishAt).toISOString().slice(0, 16) : ""} className={inputClass} />
         </L>
         <L label="SKU"><input name="sku" maxLength={80} defaultValue={product?.sku ?? ""} className={inputClass} /></L>
+        {preview.type === "fisico" && (
+          <fieldset className="grid gap-3 rounded-lg border border-areia-200 p-4 sm:col-span-2 sm:grid-cols-2">
+            <legend className="px-1 text-sm font-medium">Google Merchant e Meta</legend>
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <input type="checkbox" name="merchantFeed" defaultChecked={product?.merchantEnabled} /> Incluir produto sem variações ou kit nos feeds
+            </label>
+            <L label="Marca do produto"><input name="merchantBrand" maxLength={70} defaultValue={product?.merchantBrand ?? ""} className={inputClass} /></L>
+            <L label="Condição comercial">
+              <select name="merchantCondition" defaultValue={product?.merchantCondition ?? "new"} className={inputClass}>
+                <option value="new">Novo</option><option value="used">Usado</option><option value="refurbished">Recondicionado</option>
+              </select>
+            </L>
+            <L label="GTIN do fabricante"><input name="merchantGtin" inputMode="numeric" maxLength={14} defaultValue={product?.gtin ?? ""} className={inputClass} /></L>
+          </fieldset>
+        )}
         <L label="Título para buscadores"><input name="seoTitle" maxLength={120} defaultValue={product?.seoTitle ?? ""} className={inputClass} /></L>
         <L label="Descrição para buscadores" className="sm:col-span-2">
           <textarea name="seoDescription" maxLength={320} rows={3} defaultValue={product?.seoDescription ?? ""} className={`${inputClass} h-auto py-3`} />
