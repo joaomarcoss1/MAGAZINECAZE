@@ -2,17 +2,13 @@ import { metric } from "@vercel/functions";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { catalogTag, productSlugTag } from "@/lib/catalog/cache-tags";
-import { validCron } from "@/lib/security/cron";
-import { createAdminClient } from "@/lib/supabase/server";
+import { monitoredCron } from "@/lib/operations/monitored-cron";
 
 export const maxDuration = 30;
 
 const batch = z.object({ processed: z.number().int().nonnegative(), slugs: z.array(z.string()) });
 
-export async function GET(request: Request) {
-  if (!validCron(request)) return Response.json({ error: "Acesso negado." }, { status: 401 });
-  const db = createAdminClient();
-  if (!db) return Response.json({ error: "Catálogo indisponível." }, { status: 503 });
+export const GET = monitoredCron("imports", async (db) => {
   const started = performance.now();
   const result = await db.rpc("process_catalog_import_job").single();
   const parsed = batch.safeParse(result.data);
@@ -27,4 +23,4 @@ export async function GET(request: Request) {
   }
   metric("catalog.import.rows_processed", processed);
   return Response.json({ processed, updated: slugs.length });
-}
+});

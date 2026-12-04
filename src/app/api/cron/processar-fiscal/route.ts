@@ -1,15 +1,12 @@
 import { processFiscalCancellations } from "@/lib/fiscal/cancellation";
 import { fiscalKind, focusSandboxRequest, focusSandboxSettings, reviewedFiscalPayload } from "@/lib/fiscal/focus";
-import { validCron } from "@/lib/security/cron";
-import { createAdminClient } from "@/lib/supabase/server";
+import { monitoredCron } from "@/lib/operations/monitored-cron";
 
 export const maxDuration = 60;
 
-export async function GET(request: Request) {
-  if (!validCron(request)) return Response.json({ error: "Acesso negado." }, { status: 401 });
+export const GET = monitoredCron("fiscal", async (db) => {
   const settings = focusSandboxSettings();
-  const db = createAdminClient();
-  if (!settings || !db) return Response.json({ error: "Homologação fiscal indisponível." }, { status: 503 });
+  if (!settings) return Response.json({ error: "Homologação fiscal indisponível." }, { status: 503 });
   const claimed = await db.rpc("claim_fiscal_documents");
   if (claimed.error || !Array.isArray(claimed.data)) return Response.json({ error: "Fila indisponível." }, { status: 503 });
 
@@ -41,4 +38,4 @@ export async function GET(request: Request) {
   const cancellations = await processFiscalCancellations(db, settings);
   failures += cancellations.failures;
   return Response.json({ checked: claimed.data.length, cancellations: cancellations.checked, failures }, { status: failures ? 503 : 200 });
-}
+});

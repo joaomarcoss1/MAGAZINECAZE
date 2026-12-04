@@ -27,3 +27,9 @@ Habilite Web Analytics e Speed Insights no projeto da Vercel e use `NEXT_PUBLIC_
 `SENTRY_DSN` habilita erros da aplicação no servidor. `NEXT_PUBLIC_SENTRY_DSN` habilita o diagnóstico no navegador após consentimento para métricas. A filtragem conserva a pilha técnica e retira cabeçalhos, corpos, dados do comprador, variáveis da pilha e mensagens livres.
 
 Defina `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` e `SENTRY_PROJECT` em builds confiáveis para enviar source maps ao projeto. O token de publicação fica somente no ambiente de build. Valide os source maps com uma exceção de teste em staging e confira a ausência de informações de compradores no evento recebido. [Configuração do Sentry para Next.js](https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/)
+
+## Últimas execuções dos processos
+
+A migração `0066_job_health.sql` registra a última execução e o último sucesso de seis processos. O painel também mostra falhas consecutivas e o código HTTP. O estado “Sem execução registrada” indica que o job ainda não apresentou resultado ao banco. Confira o agendamento e a configuração quando o processo já deveria estar ativo.
+
+A métrica `ops.job.run_ms` separa o processo e o resultado. Use a idade das filas junto com a última execução para distinguir atraso de processamento de falhas intermitentes.

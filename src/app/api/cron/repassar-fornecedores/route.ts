@@ -1,17 +1,14 @@
 import { z } from "zod";
-import { validCron } from "@/lib/security/cron";
-import { createAdminClient } from "@/lib/supabase/server";
+import { monitoredCron } from "@/lib/operations/monitored-cron";
 import { getOrder } from "@/lib/orders/store";
 import { supplierOrderFields, type SupplierOrderItem } from "@/lib/supplier-orders";
 
 export const maxDuration = 60;
 
-export async function GET(request: Request) {
-  if (!validCron(request)) return Response.json({ error: "Acesso negado." }, { status: 401 });
+export const GET = monitoredCron("suppliers", async (db) => {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.ORDER_EMAIL_FROM;
-  const db = createAdminClient();
-  if (!db || !apiKey || !from || !process.env.MERCADOPAGO_ACCESS_TOKEN || process.env.DROPSHIPPING_EMAIL_ENABLED !== "1") {
+  if (!apiKey || !from || !process.env.MERCADOPAGO_ACCESS_TOKEN || process.env.DROPSHIPPING_EMAIL_ENABLED !== "1") {
     return Response.json({ error: "Repasse por e-mail indisponível." }, { status: 503 });
   }
   const result = await db.rpc("claim_supplier_emails");
@@ -42,4 +39,4 @@ export async function GET(request: Request) {
     }
   }
   return Response.json({ checked: result.data.length, failures }, { status: failures ? 503 : 200 });
-}
+});
