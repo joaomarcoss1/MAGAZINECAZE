@@ -12,11 +12,12 @@ type State = { message?: string; print?: string };
 const allowedToGenerate = new Set(["separating", "shipped", "delivered"]);
 
 export async function manageLabel(id: string, _state: State, form: FormData): Promise<State> {
-  if (!labelsEnabled() || !canAccessArea(await getCurrentUser(), "pedidos") || !labelId.safeParse(id).success) {
+  const staff = await getCurrentUser();
+  if (!labelsEnabled() || !canAccessArea(staff, "pedidos") || !labelId.safeParse(id).success) {
     return { message: "Emissão indisponível." };
   }
 
-  const db = createAdminClient();
+  const db = createAdminClient(staff.id);
   const order = await getOrder(id);
   if (!db || !order || order.status !== "paid" || !order.fulfillmentStatus || !allowedToGenerate.has(order.fulfillmentStatus)) {
     return { message: "O pedido precisa estar pago e em separação ou envio." };

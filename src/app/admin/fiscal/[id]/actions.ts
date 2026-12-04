@@ -29,7 +29,7 @@ export async function publishInvoice(id: string, _state: { message?: string }, f
     return { message: "Confira o formato dos arquivos e o CPF do destinatário ou tomador no XML." };
   }
 
-  const db = createAdminClient();
+  const db = createAdminClient(admin.id);
   if (!db) return { message: "Banco indisponível." };
   const digest = createHash("sha256").update(String(pdf.size) + ":").update(pdfBytes).update(xmlBytes).digest("hex");
   const reserved = await db.rpc("reserve_customer_invoice", {

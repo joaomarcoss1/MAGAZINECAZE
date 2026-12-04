@@ -42,6 +42,17 @@ test("detalhe administrativo acompanha pagamento e etapas de envio", async ({ pa
     await page.getByRole("button", { name: "Marcar como enviado" }).click();
     await expect(timeline.getByText("Pedido enviado", { exact: false })).toBeVisible();
     await expect(page.getByText("TESTE-012345")).toBeVisible();
+    const auditor = createClient(url!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+    expect((await auditor.auth.signInWithPassword({ email, password })).error).toBeNull();
+    const audits = await auditor.from("audit_log").select("actor_id,changed_fields")
+      .eq("entity", "orders").eq("entity_id", id).order("id");
+    expect(audits.error).toBeNull();
+    expect(audits.data).toEqual([
+      { actor_id: staff.data.user!.id, changed_fields: ["fulfillment_status"] },
+      { actor_id: staff.data.user!.id, changed_fields: ["fulfillment_status", "tracking_code"] },
+    ]);
+    await page.goto("/admin/auditoria");
+    await expect(page.getByRole("heading", { name: "Auditoria" })).toBeVisible();
   } finally {
     await db.from("orders").delete().eq("number", number);
     await db.auth.admin.deleteUser(staff.data.user!.id);
