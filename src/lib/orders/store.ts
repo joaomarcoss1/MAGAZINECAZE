@@ -137,6 +137,7 @@ export async function createOrder(
   });
   if (error?.code === "P0001") throw new CheckoutConflict("Estoque insuficiente.");
   if (error?.code === "P0003") throw new CheckoutConflict("Cupom indisponível para este pedido.");
+  if (error?.code === "P0044") throw new CheckoutConflict("Não foi possível concluir o pedido com estes dados.");
   if (error?.code === "P0002") throw new CheckoutConflict("Dados diferentes para a mesma tentativa.");
   if (error || typeof id !== "string") throw new Error("Falha ao criar o pedido.");
   const order = await getOrder(id);
