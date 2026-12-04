@@ -11,7 +11,7 @@ export async function approveDeletion(id: string, _state: { message?: string }, 
   if (reviewer?.role !== "admin" || !z.uuid().safeParse(id).success) return { message: "Acesso negado." };
   if (process.env.PRIVACY_ACCOUNT_DELETION_ENABLED !== "1") return { message: "Exclusão indisponível neste ambiente." };
   if (form.get("confirm") !== "on") return { message: "Confirme a revisão de retenção e a autorização da exclusão." };
-  const db = createAdminClient();
+  const db = createAdminClient(reviewer.id);
   if (!db) return { message: "Banco indisponível." };
 
   const prep = await db.rpc("prepare_privacy_deletion", { p_request: id, p_reviewer: reviewer.id });

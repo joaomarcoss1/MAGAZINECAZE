@@ -9,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 export async function previewImport(_state: { error?: string }, form: FormData): Promise<{ error?: string }> {
   const user = await getCurrentUser();
   if (!canAccessArea(user, "catalogo")) return { error: "Acesso negado." };
-  const db = createAdminClient();
+  const db = createAdminClient(user.id);
   if (!db) return { error: "Banco indisponível." };
   const file = form.get("catalog");
   if (!(file instanceof File)) return { error: "Selecione uma planilha." };
@@ -41,7 +41,7 @@ export async function previewImport(_state: { error?: string }, form: FormData):
 export async function enqueueImport(form: FormData) {
   const user = await getCurrentUser();
   if (!canAccessArea(user, "catalogo")) return;
-  const db = createAdminClient();
+  const db = createAdminClient(user.id);
   if (!db) return;
   const id = z.guid().safeParse(form.get("id"));
   if (!id.success) return;

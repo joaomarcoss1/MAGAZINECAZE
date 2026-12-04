@@ -14,6 +14,7 @@ test("histórico registra a ação do admin e restringe a leitura", async ({ pag
   expect(user.error).toBeNull();
   const userId = user.data.user!.id;
   const slug = "auditoria-" + key;
+  const ruleName = "Frete de auditoria " + key;
   try {
     const client = createClient(url!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
     expect((await client.auth.signInWithPassword({ email, password })).error).toBeNull();
@@ -40,7 +41,24 @@ test("histórico registra a ação do admin e restringe a leitura", async ({ pag
     await page.goto("/admin/produtos/" + id + "/historico");
     await expect(page.getByText(name, { exact: true })).toBeVisible();
     await expect(page.getByText("Preço base", { exact: true })).toBeVisible();
+
+    await page.goto("/admin/frete");
+    const rule = page.getByRole("form", { name: "Nova regra" });
+    await rule.getByLabel("Nome da regra").fill(ruleName);
+    await rule.getByLabel("Valor mínimo (R$)").fill("100,00");
+    await rule.getByLabel("CEP inicial").fill("10000000");
+    await rule.getByLabel("CEP final").fill("10000099");
+    await rule.getByRole("checkbox", { name: "Regra ativa" }).uncheck();
+    await rule.getByRole("button", { name: "Criar regra" }).click();
+    await expect(rule.getByText("Regra salva.")).toBeVisible();
+    const savedRule = await db.from("free_shipping_rules").select("id").eq("name", ruleName).single();
+    expect(savedRule.error).toBeNull();
+    const record = await client.from("audit_log").select("actor_id,operation,changed_fields")
+      .eq("entity", "free_shipping_rules").eq("entity_id", savedRule.data!.id).single();
+    expect(record.error).toBeNull();
+    expect(record.data).toEqual({ actor_id: userId, operation: "INSERT", changed_fields: ["cep_end", "cep_start", "enabled", "minimum_cents", "name"] });
   } finally {
+    await db.from("free_shipping_rules").delete().eq("name", ruleName);
     await db.from("products").delete().eq("slug", slug);
     await db.auth.admin.deleteUser(userId);
   }

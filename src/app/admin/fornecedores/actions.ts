@@ -9,11 +9,12 @@ import { createAdminClient } from "@/lib/supabase/server";
 type SaveState = { message?: string; saved?: boolean };
 
 export async function saveSupplier(_state: SaveState, form: FormData): Promise<SaveState> {
-  if ((await getCurrentUser())?.role !== "admin") return { message: "Acesso negado." };
+  const staff = await getCurrentUser();
+  if (staff?.role !== "admin") return { message: "Acesso negado." };
   const id = z.uuid().nullable().safeParse(form.get("id"));
   const parsed = supplierSchema.safeParse(Object.fromEntries(form));
   if (!id.success || !parsed.success) return { message: "Confira o nome, o canal e o e-mail de pedidos." };
-  const db = createAdminClient();
+  const db = createAdminClient(staff.id);
   if (!db) return { message: "Banco indisponível." };
 
   const row = { ...parsed.data, active: form.get("active") === "on" };
@@ -27,9 +28,10 @@ export async function saveSupplier(_state: SaveState, form: FormData): Promise<S
 }
 
 export async function saveProductSupplier(productId: string, _state: SaveState, form: FormData): Promise<SaveState> {
-  if ((await getCurrentUser())?.role !== "admin") return { message: "Acesso negado." };
+  const staff = await getCurrentUser();
+  if (staff?.role !== "admin") return { message: "Acesso negado." };
   if (!z.uuid().safeParse(productId).success) return { message: "Produto inválido." };
-  const db = createAdminClient();
+  const db = createAdminClient(staff.id);
   if (!db) return { message: "Banco indisponível." };
 
   const path = "/admin/produtos/" + productId;

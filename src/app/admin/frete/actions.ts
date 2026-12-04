@@ -9,12 +9,13 @@ import { createAdminClient } from "@/lib/supabase/server";
 type RuleState = { message?: string; saved?: boolean };
 
 export async function saveFreeShippingRule(_state: RuleState, form: FormData): Promise<RuleState> {
-  if ((await getCurrentUser())?.role !== "admin") return { message: "Acesso negado." };
+  const staff = await getCurrentUser();
+  if (staff?.role !== "admin") return { message: "Acesso negado." };
   const rule = freeShippingRule.safeParse(Object.fromEntries(form));
   const id = z.uuid().nullable().safeParse(form.get("id"));
   if (!rule.success || !id.success) return { message: "Confira o nome, a ordem dos CEPs e o valor mínimo em reais." };
 
-  const db = createAdminClient();
+  const db = createAdminClient(staff.id);
   if (!db) return { message: "Banco indisponível." };
   const row = { ...rule.data, enabled: form.get("enabled") === "on" };
   const result = id.data
