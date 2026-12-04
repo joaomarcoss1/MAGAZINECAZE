@@ -5,6 +5,7 @@ import { attachPayment, claimCheckoutPayment, getOrder } from "@/lib/orders/stor
 import { cardCookie, validCardSession } from "@/lib/payments/card-session";
 import { cardAttemptBucket, createBrickPayment } from "@/lib/payments/mercadopago";
 import { limitRequest } from "@/lib/security/limits";
+import { observePaymentResponse, type PaymentTrace } from "@/lib/payments/telemetry";
 import { syncPayment } from "@/lib/payments/sync";
 
 const form = z.object({
@@ -16,6 +17,10 @@ const form = z.object({
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  return observePaymentResponse("card", (trace) => payByCard(request, id, trace));
+}
+
+async function payByCard(request: Request, id: string, trace: PaymentTrace) {
   const credential = (await cookies()).get(cardCookie)?.value;
   if (!process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY || !validCardSession(id, credential)) return new Response(null, { status: 403 });
   const parsed = form.safeParse(await request.json().catch(() => null));
@@ -24,7 +29,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   const order = await getOrder(id);
   if (!order || order.paymentMethod !== "card" || order.checkoutUrl) return new Response(null, { status: 404 });
-  if (order.paymentId) return Response.json({ paymentId: order.paymentId, challenge: order.cardChallenge });
+  trace.orderId = order.id;
+  if (order.paymentId) {
+    trace.replay = true;
+    return Response.json({ paymentId: order.paymentId, challenge: order.cardChallenge });
+  }
   const limited = await limitRequest(request, "checkout-cpf", order.customer.cpf);
   if (limited) return limited;
   if (order.status !== "pending") return new Response(null, { status: 409 });

@@ -10,6 +10,7 @@ import { pixPrice } from "@/lib/format";
 import { getCurrentUser } from "@/lib/auth";
 import { attachPayment, CheckoutConflict, claimCheckoutPayment, createOrder, findCheckoutOrder, getOrder } from "@/lib/orders/store";
 import type { OrderItem } from "@/lib/orders/types";
+import { observePaymentResponse, type PaymentTrace } from "@/lib/payments/telemetry";
 import { cardCookie, signCardSession } from "@/lib/payments/card-session";
 import { isPaymentSimulated, getPaymentProvider } from "@/lib/payments";
 import { FreightError, getFreightQuotes, usesCarrierQuotes, type FreightQuote } from "@/lib/shipping/quotes";
@@ -22,6 +23,10 @@ import { verifyCheckoutChallenge } from "@/lib/security/turnstile";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  return observePaymentResponse("checkout", (trace) => checkout(req, trace));
+}
+
+async function checkout(req: NextRequest, trace: PaymentTrace) {
   const parsed = checkoutSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
@@ -30,6 +35,7 @@ export async function POST(req: NextRequest) {
     );
   }
   const input = parsed.data;
+  trace.method = input.method;
   if (input.cardBrick && (input.method !== "card" || !process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY || isPaymentSimulated())) {
     return NextResponse.json({ error: "Cartão na loja indisponível. Escolha o pagamento externo." }, { status: 422 });
   }
@@ -50,7 +56,11 @@ export async function POST(req: NextRequest) {
 
   try {
     const previous = await findCheckoutOrder(key.data, digest);
-    if (previous) return await paymentFor(previous, input.cardBrick);
+    if (previous) {
+      trace.orderId = previous.id;
+      trace.replay = true;
+      return await paymentFor(previous, input.cardBrick);
+    }
     const domain = input.customer.email.split("@").at(-1);
     const blocked = (process.env.CHECKOUT_BLOCKED_EMAIL_DOMAINS ?? "").toLowerCase().split(",").map((entry) => entry.trim());
     if (domain && blocked.includes(domain)) return NextResponse.json({ error: "Use um endereço de e-mail permanente." }, { status: 422 });
@@ -107,11 +117,11 @@ export async function POST(req: NextRequest) {
       totalCents: total,
       paymentMethod: input.method,
     }, key.data, digest, input.coupon, affiliate, campaign, visit);
+    trace.orderId = order.id;
     return await paymentFor(order, input.cardBrick);
   } catch (err) {
     if (err instanceof FreightError) return NextResponse.json({ error: "Não foi possível confirmar o frete. " + err.message }, { status: 409 });
     if (err instanceof CheckoutConflict) return NextResponse.json({ error: err.message }, { status: 409 });
-    console.error("[checkout] falha ao iniciar pagamento");
     return NextResponse.json(
       { error: `Não foi possível processar o pagamento agora. Tente novamente ou fale com ${store.supportEmail}.` },
       { status: 502 },

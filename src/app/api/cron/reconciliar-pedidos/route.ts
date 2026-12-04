@@ -1,3 +1,4 @@
+import { metric } from "@vercel/functions";
 import { validCron } from "@/lib/security/cron";
 import { createAdminClient } from "@/lib/supabase/server";
 import { mercadoPagoProvider, searchMercadoPagoPayments, cancelMercadoPagoPayment } from "@/lib/payments/mercadopago";
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
   let failures = 0;
   for (let i = 0; i < data.length; i += 4) {
     await Promise.all(data.slice(i, i + 4).map(async ({ id }) => {
+      let outcome: "processed" | "skipped" | "error" = "skipped";
       try {
         const order = await getOrder(id);
         if (!order || order.status !== "pending") return;
@@ -36,13 +38,25 @@ export async function GET(request: Request) {
             await syncPayment(await mercadoPagoProvider.getPayment(payment.id), true);
           }
         }
+        outcome = "processed";
       } catch {
+        outcome = "error";
         failures++;
       } finally {
         const updated = await db.from("orders").update({ reconciled_at: new Date().toISOString() }).eq("id", id);
-        if (updated.error) failures++;
+        if (updated.error) {
+          outcome = "error";
+          failures++;
+        }
+        if (outcome !== "skipped") {
+          const entry = JSON.stringify({ event: "payment.reconcile", orderId: id, outcome });
+          if (outcome === "error") console.error(entry);
+          else console.info(entry);
+        }
       }
     }));
   }
+  metric("payment.reconcile.checked", data.length);
+  metric("payment.reconcile.failures", failures);
   return Response.json({ checked: data.length, failures }, { status: failures ? 503 : 200 });
 }
