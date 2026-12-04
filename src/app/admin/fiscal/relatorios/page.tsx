@@ -31,20 +31,23 @@ export default async function SalesReportPage({ searchParams }: {
   const valid = z.iso.date().safeParse(start).success && z.iso.date().safeParse(end).success
     && end >= start && Date.parse(end) - Date.parse(start) <= 365 * dayMs;
   const bounds = { p_from: start, p_to: end };
-  const [result, campaigns] = valid ? await Promise.all([
+  const [result, campaigns, conversion] = valid ? await Promise.all([
     db.rpc("admin_sales_report", bounds),
     db.rpc("admin_campaign_report", bounds),
-  ]) : [null, null];
-  if (result?.error || campaigns?.error) throw new Error("Falha ao consultar os relatórios.");
+    db.rpc("admin_visit_conversion", bounds),
+  ]) : [null, null, null];
+  if (result?.error || campaigns?.error || conversion?.error) throw new Error("Falha ao consultar os relatórios.");
+  const funnel = conversion?.data as { visits: number; with_order: number; with_payment: number } | undefined;
   const campaignRows = (campaigns?.data ?? []) as {
     source: string; medium: string | null; name: string | null; payments: number; gross: number;
   }[];
   const report = result?.data as SalesReport | undefined;
   const count = (n: number) => n.toLocaleString("pt-BR");
   const date = (day: string) => day.split("-").reverse().join("/");
-  const paidRate = report?.checkout.ordered
-    ? (report.checkout.converted / report.checkout.ordered).toLocaleString("pt-BR", { style: "percent", maximumFractionDigits: 1 })
+  const percent = (numerator: number, denominator: number) => denominator
+    ? (numerator / denominator).toLocaleString("pt-BR", { style: "percent", maximumFractionDigits: 1 })
     : "—";
+  const paidRate = report ? percent(report.checkout.converted, report.checkout.ordered) : "—";
 
   return (
     <div className="space-y-6">
@@ -75,6 +78,22 @@ export default async function SalesReportPage({ searchParams }: {
               </div>
             ))}
           </dl>
+          {funnel && (
+            <section className="space-y-2 rounded-xl border border-areia-200 bg-white p-4">
+              <h2 className="text-xl font-extrabold">Conversão de visitas em compras</h2>
+              <p className="text-sm text-ink-600">Só entram visitas com consentimento para métricas. Cada navegador conta uma vez por bloco de 30 minutos. As compras são atribuídas ao período em que a visita começou.</p>
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[
+                  ["Visitas medidas", count(funnel.visits)],
+                  ["Visitas com pedido", count(funnel.with_order)],
+                  ["Visitas com pagamento", count(funnel.with_payment)],
+                  ["Conversão de visita em pagamento", percent(funnel.with_payment, funnel.visits)],
+                ].map(([label, value]) => (
+                  <div key={label}><dt className="text-sm">{label}</dt><dd className="text-lg font-extrabold">{value}</dd></div>
+                ))}
+              </dl>
+            </section>
+          )}
           <ReportTable title="Pagamentos por dia" headers={["Dia", "Pagamentos", "Valor pago", "Reembolso integral", "Reembolso parcial"]}
             rows={report.daily.map((row) => [date(row.day), count(row.payments), formatBRL(row.gross), formatBRL(row.refunded), formatBRL(row.partial_refunded)])} />
           <p className="text-sm text-ink-600">As vendas por categoria e produto rateiam descontos e usam pedidos pagos sem reembolso integral. Os reembolsos parciais entram no saldo geral. A apuração por item considera os valores anteriores a esses reembolsos, a categoria atual e os custos registrados no repasse ao fornecedor.</p>

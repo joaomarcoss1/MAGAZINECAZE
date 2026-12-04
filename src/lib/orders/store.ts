@@ -96,7 +96,7 @@ function rowToOrder(r: OrderRow): Order {
 
 export async function createOrder(
   data: Omit<Order, "id" | "number" | "createdAt" | "paidAt" | "status" | "paymentId" | "pix" | "checkoutUrl" | "reservationEndsAt">,
-  key: string, digest: string, coupon?: string, affiliate?: string | null, campaign?: Campaign | null,
+  key: string, digest: string, coupon?: string, affiliate?: string | null, campaign?: Campaign | null, visit?: string | null,
 ): Promise<Order> {
   const db = createAdminClient();
   if (!db) {
@@ -125,7 +125,8 @@ export async function createOrder(
     return order;
   }
 
-  const operation = campaign ? "create_checkout_with_campaign" : coupon ? "create_checkout_with_coupon" : "create_checkout_order";
+  const attributed = coupon ? "create_checkout_with_coupon" : "create_checkout_order";
+  const operation = visit ? "create_checkout_with_visit" : campaign ? "create_checkout_with_campaign" : attributed;
   const { data: id, error } = await db.rpc(operation, {
     p_order: {
       number: newOrderNumber(), user_id: data.userId, customer: data.customer,
@@ -137,7 +138,7 @@ export async function createOrder(
       product_id: i.productId, variant_id: i.variantId, variant_sku: i.variantSku, slug: i.slug, title: i.title,
       type: i.type, unit_price_cents: i.unitPriceCents, quantity: i.quantity,
     })),
-    p_key: key, p_digest: digest, ...(coupon ? { p_coupon: coupon } : {}), ...(campaign ? { p_tags: campaign } : {}),
+    p_key: key, p_digest: digest, ...(coupon ? { p_coupon: coupon } : {}), ...(campaign ? { p_tags: campaign } : {}), ...(visit ? { p_visit: visit } : {}),
   });
   if (error?.code === "P0001") throw new CheckoutConflict("Estoque insuficiente.");
   if (error?.code === "P0003") throw new CheckoutConflict("Cupom indisponível para este pedido.");
