@@ -20,6 +20,15 @@ const entities: Record<string, { label: string; path?: string }> = {
   catalog_kit_components: { label: "Componente de kit", path: "/admin/produtos/" },
   customer_admin_notes: { label: "Nota interna", path: "/admin/clientes/" },
   customer_checkout_blocks: { label: "Bloqueio de compras", path: "/admin/clientes/" },
+  free_shipping_rules: { label: "Regra de frete grátis" },
+  suppliers: { label: "Fornecedor" },
+  product_suppliers: { label: "Vínculo de fornecedor", path: "/admin/produtos/" },
+  affiliates: { label: "Afiliado" },
+  privacy_requests: { label: "Solicitação de privacidade" },
+  course_modules: { label: "Módulo de curso", path: "/admin/cursos/" },
+  course_lessons: { label: "Aula de curso", path: "/admin/cursos/" },
+  course_certificate_settings: { label: "Configuração do certificado", path: "/admin/cursos/" },
+  catalog_imports: { label: "Importação de catálogo", path: "/admin/produtos/importacoes?lote=" },
 };
 
 const verb: Record<string, string> = { INSERT: "Criação", UPDATE: "Alteração", DELETE: "Remoção" };

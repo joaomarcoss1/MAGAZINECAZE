@@ -14,11 +14,12 @@ const lessonSchema = moduleSchema.extend({
 }).refine((data) => Boolean(data.body || data.video_id));
 
 export async function saveCourseContent(productId: string, category: "module" | "lesson", id: string | null, _state: { message?: string }, form: FormData): Promise<{ message?: string }> {
-  if (!canAccessArea(await getCurrentUser(), "catalogo") || !z.uuid().safeParse(productId).success || (id && !z.uuid().safeParse(id).success)) {
+  const staff = await getCurrentUser();
+  if (!canAccessArea(staff, "catalogo") || !z.uuid().safeParse(productId).success || (id && !z.uuid().safeParse(id).success)) {
     return { message: "Acesso negado." };
   }
 
-  const db = createAdminClient();
+  const db = createAdminClient(staff.id);
   if (!db) return { message: "Banco indisponível." };
   const fields = Object.fromEntries(form);
   if (category === "module") {
@@ -47,14 +48,15 @@ export async function saveCourseContent(productId: string, category: "module" | 
 }
 
 export async function saveCertificateSettings(productId: string, _state: { message?: string }, form: FormData): Promise<{ message?: string }> {
-  if (!canAccessArea(await getCurrentUser(), "catalogo") || !z.uuid().safeParse(productId).success) return { message: "Acesso negado." };
+  const staff = await getCurrentUser();
+  if (!canAccessArea(staff, "catalogo") || !z.uuid().safeParse(productId).success) return { message: "Acesso negado." };
   const parsed = z.object({
     issuer: z.string().trim().min(2).max(140),
     workload_hours: z.coerce.number().int().min(1).max(2000),
   }).safeParse(Object.fromEntries(form));
   if (!parsed.success) return { message: "Confira o nome do emissor e a carga horária." };
 
-  const db = createAdminClient();
+  const db = createAdminClient(staff.id);
   const product = await db?.from("products").select("id").eq("id", productId).in("type", ["curso", "preparatorio"]).maybeSingle();
   if (!db || product?.error || !product?.data) return { message: "Curso indisponível." };
   const result = await db.from("course_certificate_settings").upsert({ product_id: productId, ...parsed.data });
