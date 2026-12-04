@@ -1,4 +1,7 @@
 import "server-only";
+import { metric } from "@vercel/functions";
+import { cachedRedis, isSharedCacheConfigured } from "@/lib/cache/shared-redis";
+import { createHash } from "node:crypto";
 import { unstable_cache } from "next/cache";
 import { z } from "zod";
 import { createAdminClient, createPublicClient } from "@/lib/supabase/server";
@@ -15,6 +18,14 @@ const dimensions = z.object({
 });
 type PackedLine = { id: string; width: number; height: number; length: number; weight: number; quantity: number; insurance_value: number };
 const quoteLifetime = 300;
+const cachedQuoteSet = z.object({
+  expiresAt: z.number().refine((value) => value > Date.now()),
+  quotes: z.array(z.object({
+    id: z.string().regex(/^\d+$/), name: z.string(), carrier: z.string(),
+    priceCents: z.number().int().nonnegative(), days: z.number().int().nonnegative(),
+    packages: z.array(z.unknown()).optional(),
+  })).min(1),
+});
 export class FreightError extends Error {}
 
 export function usesCarrierQuotes() {
@@ -66,8 +77,13 @@ export async function getFreightQuotes(cep: string, lines: FreightLine[], subtot
       insurance_value: line.unitPriceCents / 100 };
   }).sort((a, b) => a.id.localeCompare(b.id));
   const host = sandbox ? "https://sandbox.melhorenvio.com.br" : "https://melhorenvio.com.br";
-  const cached = await cachedQuotes(host, from, cep, packed);
-  const quotes = cached.expiresAt > Date.now() ? cached.quotes : (await fetchQuotes(host, from, cep, packed)).quotes;
+  const key = [host, from, cep, packed, createHash("sha256").update(process.env.MELHOR_ENVIO_TOKEN ?? "").digest("hex")];
+  const start = performance.now();
+  const cached = isSharedCacheConfigured()
+    ? await cachedRedis("freight", key, quoteLifetime, cachedQuoteSet, () => fetchQuotes(host, from, cep, packed))
+    : { value: await cachedQuotes(host, from, cep, packed), outcome: "platform_cache" };
+  metric("shipping.cache_ms", performance.now() - start, { kind: "freight", outcome: cached.outcome });
+  const quotes = cached.value.expiresAt > Date.now() ? cached.value.quotes : (await fetchQuotes(host, from, cep, packed)).quotes;
   const admin = createAdminClient();
   if (!admin) throw new FreightError("Não foi possível consultar as regras de frete.");
   const { data, error } = await admin.from("free_shipping_rules").select("id")
