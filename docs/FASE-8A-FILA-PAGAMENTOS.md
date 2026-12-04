@@ -11,3 +11,7 @@ O worker processa lotes de até 12 pagamentos e tenta novamente após falhas. Um
 Para voltar à sincronização direta, ajuste `MERCADOPAGO_WEBHOOK_QUEUE_ENABLED=0` e mantenha o worker disponível para drenar os itens já recebidos. A reconciliação de pedidos continua ativa durante as duas modalidades.
 
 As métricas são `payment.webhook.enqueue_ms`, `payment.webhook.sync_ms`, `payment.webhook.batch_size`, `payment.webhook.batch_failures` e `payment.webhook.batch_ms`. A saída de sincronização tem o ID do pagamento e, quando disponível, o ID do pedido. [Métricas personalizadas na Vercel](https://vercel.com/docs/observability/custom-metrics)
+
+## Importação de catálogo
+
+Aplique a migração `0064_catalog_import_worker.sql` e programe `GET /api/cron/importar-catalogo` com `CRON_SECRET`. Cada execução processa até 250 linhas de um lote confirmado, registra quem solicitou a importação e invalida o cache dos produtos aplicados. A operação atualiza `catalog.import.batch_ms` e `catalog.import.rows_processed`. [Revalidação de cache no Next.js](https://nextjs.org/docs/app/api-reference/functions/revalidateTag)

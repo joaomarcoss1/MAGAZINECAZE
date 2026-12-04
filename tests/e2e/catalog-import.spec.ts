@@ -14,6 +14,9 @@ test("admin revisa CSV e XLSX, confirma e consulta o resultado por SKU", async (
   expect(user.error).toBeNull();
   const adminId = user.data.user!.id;
   const sku = "IMPORT-E2E";
+  const cron = () => page.request.get("/api/cron/importar-catalogo", {
+    headers: { Authorization: "Bearer caze-test-cron" },
+  });
   try {
     expect((await db.from("profiles").update({ role: "admin" }).eq("id", adminId)).error).toBeNull();
     expect((await page.request.post("/api/auth/session", { data: { mode: "entrar", email, password } })).status()).toBe(200);
@@ -30,9 +33,10 @@ test("admin revisa CSV e XLSX, confirma e consulta o resultado por SKU", async (
 
     await page.getByRole("button", { name: "Confirmar importação das linhas válidas" }).click();
     await expect(page.getByRole("heading", { name: "Na fila" })).toBeVisible();
-    const batch = await db.rpc("process_catalog_import", { p_limit: 1000 });
-    expect(batch.error).toBeNull();
-    expect(batch.data).toBe(1);
+    expect((await page.request.get("/api/cron/importar-catalogo")).status()).toBe(401);
+    const batch = await cron();
+    expect(batch.ok()).toBe(true);
+    expect(await batch.json()).toEqual({ processed: 1, updated: 1 });
     await page.reload();
     await expect(page.getByRole("heading", { name: "Concluído" })).toBeVisible();
     const report = await page.request.get(await page.getByRole("link", { name: "Baixar relatório completo" }).getAttribute("href") ?? "");
@@ -46,9 +50,9 @@ test("admin revisa CSV e XLSX, confirma e consulta o resultado por SKU", async (
     await expect(page.getByRole("heading", { name: "Prévia" })).toBeVisible();
     await page.getByRole("button", { name: "Confirmar importação das linhas válidas" }).click();
     await expect(page.getByRole("heading", { name: "Na fila" })).toBeVisible();
-    const update = await db.rpc("process_catalog_import", { p_limit: 1000 });
-    expect(update.error).toBeNull();
-    expect(update.data).toBe(1);
+    const update = await cron();
+    expect(update.ok()).toBe(true);
+    expect(await update.json()).toEqual({ processed: 1, updated: 1 });
     const product = await db.from("products").select("title,price_cents,stock,status").eq("sku", sku).single();
     expect(product.data).toEqual({ title: "Livro da importação", price_cents: 3490, stock: 0, status: "draft" });
 
