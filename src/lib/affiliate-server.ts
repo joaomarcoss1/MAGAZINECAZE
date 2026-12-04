@@ -1,25 +1,16 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
-import { z } from "zod";
 import { affiliateCode, affiliateCookie, affiliateMaxAge } from "@/lib/affiliate";
-import { consentMaxAgeSeconds, cookiePolicyVersion, visitorCookie } from "@/lib/cookie-consent";
-import { createAdminClient } from "@/lib/supabase/server";
+import { consentedVisitor } from "@/lib/consent-server";
 
 function signature(visitor: string, value: string) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   return key && createHmac("sha256", key).update("affiliate:" + visitor + ":" + value).digest("base64url");
 }
 
-export async function marketingVisitor(request: NextRequest) {
-  const id = z.uuid().safeParse(request.cookies.get(visitorCookie)?.value);
-  if (!id.success) return null;
-  const db = createAdminClient();
-  const consent = await db?.from("cookie_consents").select("marketing,policy_version,created_at")
-    .eq("visitor_id", id.data).order("id", { ascending: false }).limit(1).maybeSingle();
-  const saved = consent?.data;
-  return saved?.marketing && saved.policy_version === cookiePolicyVersion
-    && Date.parse(saved.created_at) + consentMaxAgeSeconds * 1000 > Date.now() ? id.data : null;
+export function marketingVisitor(request: NextRequest) {
+  return consentedVisitor(request, "marketing");
 }
 
 export function signAffiliateCookie(visitor: string, code: string) {

@@ -37,6 +37,13 @@ export function CookiePreferences() {
   const path = usePathname();
 
   useEffect(() => {
+    if (!saved?.analytics || !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+      (path !== "/" && !["/produto", "/produtos", "/categoria", "/carrinho", "/checkout"]
+        .some((section) => path === section || path.startsWith(section + "/")))) return;
+    void fetch("/api/metricas/visita", { method: "POST", keepalive: true }).catch(() => {});
+  }, [saved?.analytics, path]);
+
+  useEffect(() => {
     if (!marketing || !process.env.NEXT_PUBLIC_SUPABASE_URL) return;
     const params = new URLSearchParams(window.location.search);
     const tags = campaign.safeParse({
@@ -92,7 +99,7 @@ export function CookiePreferences() {
         <section aria-label="Preferências de cookies"
           className="fixed bottom-3 left-3 right-3 z-50 max-w-lg space-y-3 rounded-2xl border border-areia-200 bg-white p-4 text-sm text-ink-900 shadow-xl sm:right-auto">
           <h2 className="text-lg font-bold">Preferências de cookies</h2>
-          <p>Usamos cookies necessários para login, carrinho e segurança. Cookies de marketing registram indicações de afiliados e campanhas da loja. Você pode ajustar a escolha pelo rodapé.</p>
+          <p>Usamos cookies necessários para login, carrinho e segurança. As métricas contam visitas e compras. Cookies de marketing registram indicações de afiliados e campanhas da loja. Você pode ajustar a escolha pelo rodapé.</p>
           <Link href="/ajuda/privacidade" className="font-semibold text-brand-700 underline">Como usamos seus dados</Link>
           {draft && (
             <fieldset disabled={busy} className="grid gap-2 rounded-xl border border-areia-200 p-3">
