@@ -1,11 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { metric } from "@vercel/functions";
 
 import { limitRequest } from "@/lib/security/limits";
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (path === "/api/checkout") return (await limitRequest(request, "checkout")) ?? NextResponse.next();
+  if (path === "/api/checkout") {
+    const startedAt = performance.now();
+    const limited = await limitRequest(request, "checkout");
+    if (limited) metric("payment.checkout_ms", performance.now() - startedAt, {
+      stage: "checkout", outcome: limited.status === 429 ? "throttled" : "error", method: "unknown",
+    });
+    return limited ?? NextResponse.next();
+  }
   if (path.startsWith("/api/pedidos/")) return (await limitRequest(request, "pedidos")) ?? NextResponse.next();
   if (path.startsWith("/api/download/")) return (await limitRequest(request, "download")) ?? NextResponse.next();
 
