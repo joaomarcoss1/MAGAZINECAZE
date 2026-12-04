@@ -57,3 +57,19 @@ export async function focusSandboxRequest(token: string, kind: FiscalKind, id: s
   if (!response.ok) throw new Error("A Focus NFe não confirmou a operação.");
   return normalizeFiscalResult(await response.json());
 }
+
+export const fiscalCancellationReason = z.string().trim().min(15).max(255);
+
+export async function requestFiscalCancellation(token: string, kind: FiscalKind, id: string, reason: string) {
+  const reference = z.uuid().parse(id).replaceAll("-", "");
+  const response = await fetch("https://homologacao.focusnfe.com.br/v2/" + kind + "/" + reference, {
+    method: "DELETE", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(4000),
+    headers: { Authorization: "Basic " + Buffer.from(token + ":").toString("base64"),
+      "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ justificativa: fiscalCancellationReason.parse(reason) }),
+  });
+  const answer = z.object({ status: z.string() }).safeParse(await response.json().catch(() => null));
+  if (response.ok && answer.data?.status === "cancelado") return "cancelled";
+  if (response.status < 500 && answer.data?.status === "erro_cancelamento") return "rejected";
+  return "checking";
+}

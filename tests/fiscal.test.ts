@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normalizeFiscalResult, reviewedFiscalPayload } from "../src/lib/fiscal/focus";
+import { normalizeFiscalResult, requestFiscalCancellation, reviewedFiscalPayload } from "../src/lib/fiscal/focus";
 import { fiscalXmlMatchesBuyer } from "../src/lib/fiscal/xml";
 
 test("valida o emitente por modelo fiscal e trata estados retornados pela Focus", () => {
@@ -21,4 +21,24 @@ test("verifica o CPF do destinatário e rejeita XML inválido", () => {
   assert.equal(fiscalXmlMatchesBuyer(bytes(doc), "11111111111"), false);
   assert.equal(fiscalXmlMatchesBuyer(bytes("<emit><CPF>52998224725</CPF></emit>"), "52998224725"), false);
   assert.equal(fiscalXmlMatchesBuyer(bytes("<dest><CPF>52998224725</CPF>"), "52998224725"), false);
+});
+
+test("cancelamento usa DELETE em homologação e trata retorno incerto", async (t) => {
+  const id = "c5a8b078-eb2f-4402-bd2e-60d7d38579db";
+  const reason = "Cancelamento de documento fictício";
+  const responses = [
+    Response.json({ status: "cancelado" }),
+    Response.json({ status: "erro_cancelamento" }, { status: 422 }),
+    new Response(null, { status: 502 }),
+  ];
+  const fetchMock = t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    assert.equal(url, "https://homologacao.focusnfe.com.br/v2/nfe/" + id.replaceAll("-", ""));
+    assert.equal(init.method, "DELETE");
+    assert.deepEqual(JSON.parse(String(init.body)), { justificativa: reason });
+    return responses.shift()!;
+  });
+  assert.equal(await requestFiscalCancellation("token-ficticio", "nfe", id, reason), "cancelled");
+  assert.equal(await requestFiscalCancellation("token-ficticio", "nfe", id, reason), "rejected");
+  assert.equal(await requestFiscalCancellation("token-ficticio", "nfe", id, reason), "checking");
+  assert.equal(fetchMock.mock.callCount(), 3);
 });
