@@ -1,0 +1,16 @@
+select 1 / case when current_database() ~ '^caze_bench_[a-z0-9_]+$' then 1 else 0 end;
+
+with fixture as (
+  select id, slug, title, type, price_cents from public.products
+  where slug = 'enem-completo-2027' and active
+), attempt as materialized (select gen_random_uuid() as id)
+select public.create_checkout_order(
+  jsonb_build_object('number', 'BENCH-' || a.id, 'customer', jsonb_build_object('email', 'checkout-bench@example.invalid'),
+    'subtotal_cents', p.price_cents, 'discount_cents', 0, 'shipping_cents', 0,
+    'total_cents', p.price_cents, 'payment_method', 'pix'),
+  jsonb_build_array(jsonb_build_object('product_id', p.id, 'slug', p.slug, 'title', p.title,
+    'type', p.type, 'unit_price_cents', p.price_cents, 'quantity', 1)),
+  a.id, replace(a.id::text, '-', '') || replace(a.id::text, '-', '')
+)
+from fixture p cross join attempt a
+\gset bench_
