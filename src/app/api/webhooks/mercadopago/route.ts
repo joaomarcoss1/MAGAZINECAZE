@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { syncPayment } from "@/lib/payments/sync";
-import { mercadoPagoProvider, verifyMercadoPagoSignature } from "@/lib/payments/mercadopago";
+import { metric } from "@vercel/functions";
+import { verifyMercadoPagoSignature } from "@/lib/payments/mercadopago";
+import { enqueuePaymentWebhook, syncWebhookPayment, webhookPaymentId, webhookQueueEnabled } from "@/lib/payments/webhook-jobs";
 import { isMercadoPagoConfigured } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { type?: string; action?: string; data?: { id?: string | number } };
   const type = body.type ?? url.searchParams.get("type");
   const dataId = url.searchParams.get("data.id") ?? "";
-  if (type !== "payment" || !dataId) return NextResponse.json({ ignored: true });
+  if (type !== "payment" || !webhookPaymentId.test(dataId)) return NextResponse.json({ ignored: true });
 
   const valid = verifyMercadoPagoSignature({
     xSignature: req.headers.get("x-signature"),
@@ -25,9 +26,15 @@ export async function POST(req: Request) {
   if (!valid) return NextResponse.json({ error: "assinatura inválida" }, { status: 401 });
 
   try {
-    const payment = await mercadoPagoProvider.getPayment(dataId);
-    await syncPayment(payment);
-    return NextResponse.json({ ok: true });
+    if (!webhookQueueEnabled()) {
+      await syncWebhookPayment(dataId, "webhook");
+      return NextResponse.json({ ok: true });
+    }
+    const startedAt = performance.now();
+    const stored = await enqueuePaymentWebhook(dataId);
+    metric("payment.webhook.enqueue_ms", performance.now() - startedAt, { outcome: stored ? "queued" : "error" });
+    if (!stored) return NextResponse.json({ error: "fila indisponível" }, { status: 503 });
+    return NextResponse.json({ ok: true, queued: true }, { status: 201 });
   } catch {
     console.error("[webhook mercadopago] falha ao sincronizar");
     // 500 faz o Mercado Pago reenviar a notificação depois.
