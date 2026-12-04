@@ -51,6 +51,10 @@ type ProductRow = {
   status?: Product["status"];
   publish_at?: string | null;
   sku?: string | null;
+  merchant_enabled?: boolean;
+  merchant_brand?: string | null;
+  merchant_condition?: Product["merchantCondition"];
+  gtin?: string | null;
   seo_title?: string | null;
   seo_description?: string | null;
   promo_price_cents?: number | null;
@@ -96,6 +100,10 @@ export function rowToProduct(r: ProductRow): Product {
     status: r.status,
     publishAt: r.publish_at,
     sku: r.sku,
+    merchantEnabled: r.merchant_enabled,
+    merchantBrand: r.merchant_brand,
+    merchantCondition: r.merchant_condition,
+    gtin: r.gtin,
     seoTitle: r.seo_title,
     seoDescription: r.seo_description,
     promoPriceCents: r.promo_price_cents,

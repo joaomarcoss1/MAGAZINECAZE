@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import { bunnyPlayerUrl } from "../src/lib/courses/bunny";
 import { test } from "node:test";
+import { merchantGtin, merchantItem } from "../src/lib/catalog/merchant-format";
 import { isValidCPF } from "../src/lib/validators";
 import { installments, pixPrice } from "../src/lib/format";
 import { shippingFor } from "../src/lib/shipping";
@@ -71,4 +72,16 @@ test("assina somente IDs de vídeo válidos no domínio do Bunny Stream", () => 
   assert.equal(video.searchParams.get("expires"), "1900");
   assert.equal(video.searchParams.get("token"), createHash("sha256").update("chave-ficticia" + id + "1900").digest("hex"));
   assert.equal(bunnyPlayerUrl("inválido", env), null);
+});
+
+test("feed oferece preço e disponibilidade reais e protege a formatação", () => {
+  const row = { id: "123", slug: "camera", title: "Câmera & tripé", description: "Uma foto <privada>", image_url: "https://img.example/camera.webp",
+    price_cents: 1290, stock: 0, brand: "Marca", condition: "new" as const, gtin: "4006381333931" };
+  const xml = merchantItem(row, "google", "https://loja.example", row.image_url);
+  assert.match(xml, /Câmera &amp; tripé/);
+  assert.match(xml, /<g:price>12.90 BRL<\/g:price>/);
+  assert.match(xml, /<g:availability>out_of_stock<\/g:availability>/);
+  assert.match(xml, /<g:gtin>4006381333931<\/g:gtin>/);
+  assert.equal(merchantItem(row, "meta", "https://loja.example", row.image_url), "");
+  assert.equal(merchantGtin("4006381333932"), false);
 });

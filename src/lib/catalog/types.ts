@@ -50,6 +50,10 @@ export interface Product {
   status?: "draft" | "active" | "archived";
   publishAt?: string | null;
   sku?: string | null;
+  merchantEnabled?: boolean;
+  merchantBrand?: string | null;
+  merchantCondition?: "new" | "used" | "refurbished";
+  gtin?: string | null;
   seoTitle?: string | null;
   seoDescription?: string | null;
   promoPriceCents?: number | null;
