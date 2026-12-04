@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { storefrontTelemetryUrl } from "../src/lib/operations/storefront-telemetry";
+import { sentryIngestOrigin } from "../src/lib/operations/error-dsn";
+import { keepErrorStack } from "../src/lib/operations/sentry-filter";
 import { securityHeaders } from "../src/lib/security/headers";
 import { limitRequest } from "../src/lib/security/limits";
 import { verifyCheckoutChallenge } from "../src/lib/security/turnstile";
@@ -62,4 +64,28 @@ test("telemetria da vitrine envia somente páginas públicas e remove parâmetro
   assert.equal(storefrontTelemetryUrl("/pedido/123?chave=exemplo", origin), null);
   assert.equal(storefrontTelemetryUrl("/admin/fiscal", origin), null);
   assert.equal(storefrontTelemetryUrl("https://outra.example.com/produtos", origin), null);
+});
+
+test("relato de erro mantém a pilha e retira contexto do usuário e detalhes do erro", () => {
+  const filtered = keepErrorStack({
+    type: undefined,
+    exception: { values: [{ type: "TypeError", value: "e-mail privado no erro",
+      stacktrace: { frames: [
+        { filename: "https://loja.example.com/_next/static/chunks/app.js?private=123", lineno: 10, vars: { cpf: "teste" } },
+        { filename: "https://loja.example.com/pedido/privado", lineno: 12, context_line: "token=123" },
+      ] },
+    }] },
+    request: { url: "https://loja.example.com/pedido/privado", headers: { Authorization: "segredo" } },
+    user: { email: "comprador@example.com" },
+  });
+  assert.equal(filtered?.request, undefined);
+  assert.equal(filtered?.user, undefined);
+  assert.equal(filtered?.exception?.values?.[0].value, "Erro de aplicação");
+  const frames = filtered?.exception?.values?.[0].stacktrace?.frames;
+  assert.equal(frames?.[0].filename, "https://loja.example.com/_next/static/chunks/app.js");
+  assert.equal(frames?.[0].vars, undefined);
+  assert.equal(frames?.[1].filename, undefined);
+  assert.equal(frames?.[1].context_line, undefined);
+  assert.equal(sentryIngestOrigin("https://" + "a".repeat(32) + "@o123.ingest.us.sentry.io/99"), "https://o123.ingest.us.sentry.io");
+  assert.equal(sentryIngestOrigin("https://o123.ingest.us.sentry.io.exemplo.com/99"), null);
 });
