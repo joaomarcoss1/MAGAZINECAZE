@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     const stored = await enqueuePaymentWebhook(dataId);
     metric("payment.webhook.enqueue_ms", performance.now() - startedAt, { outcome: stored ? "queued" : "error" });
     if (!stored) return NextResponse.json({ error: "fila indisponível" }, { status: 503 });
-    return NextResponse.json({ ok: true, queued: true }, { status: 202 });
+    return NextResponse.json({ ok: true, queued: true }, { status: 201 });
   } catch {
     console.error("[webhook mercadopago] falha ao sincronizar");
     // 500 faz o Mercado Pago reenviar a notificação depois.
