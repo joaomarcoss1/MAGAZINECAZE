@@ -1,4 +1,6 @@
 import { getCategories, getProducts } from "@/lib/catalog/repository";
+import { JsonLd } from "@/components/ui/json-ld";
+import { store } from "@/lib/config";
 import { Hero } from "@/components/home/hero";
 import { CategoryTiles } from "@/components/home/category-tiles";
 import { Benefits } from "@/components/home/benefits";
@@ -20,6 +22,10 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={{
+        "@context": "https://schema.org", "@type": "Organization", "@id": new URL("/#loja", store.url).href,
+        name: store.name, url: store.url, email: store.supportEmail, ...(store.legalName && { legalName: store.legalName }),
+      }} />
       <Hero spotlight={featured} />
       <div className="container-page relative -mt-10 space-y-16">
         <Benefits />
