@@ -21,7 +21,7 @@ Consulte **Admin → Operação**, as métricas `payment.checkout_ms` e `ops.que
 ## Webhook parado ou fila crescendo
 
 1. No painel do Mercado Pago, compare horário de entrega, resposta HTTP e URL esperada `/api/webhooks/mercadopago`. Se a loja responde 401, confira a configuração da assinatura e o ambiente da credencial. [Webhooks do Mercado Pago](https://www.mercadopago.com.br/developers/pt/docs/your-integrations/notifications/webhooks)
-2. Com a fila habilitada, compare o recebimento com o agendamento de `/api/cron/processar-pagamentos`, a idade do item mais antigo e as tentativas em revisão. Um HTTP 202 indica que a notificação foi gravada.
+2. Com a fila habilitada, compare o recebimento com o agendamento de `/api/cron/processar-pagamentos`, a idade do item mais antigo e as tentativas em revisão. Um HTTP 201 indica que a notificação foi gravada.
 3. Reinicie o agendamento ou volte temporariamente à sincronização direta conforme a causa. Mantenha o worker disponível até drenar os itens já recebidos. Use o reenvio do provedor para as notificações pendentes depois de corrigir a causa. [Fila de pagamentos e retorno à sincronização direta](../FASE-8A-FILA-PAGAMENTOS.md)
 4. Confira pedidos pagos sem atualização por meio da reconciliação e acompanhe os contadores até o volume habitual. Registre o intervalo reaplicado e as discrepâncias restantes.
 
