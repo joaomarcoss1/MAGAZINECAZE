@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { notFound } from "next/navigation";
 import { getCatalogSitemapIds, getCatalogSitemapSlugs } from "@/lib/catalog/repository";
+import { guideEntries } from "@/lib/catalog/guides";
 import { sitemapBlock } from "@/lib/catalog/sitemap-blocks";
 import { store } from "@/lib/config";
 
@@ -16,6 +17,8 @@ export default async function sitemap({ id }: { id: Promise<string> }): Promise<
     { url: new URL("/", store.url).href, priority: 1 },
     { url: new URL("/produtos", store.url).href, priority: 0.8 },
     { url: new URL("/ajuda", store.url).href },
+    { url: new URL("/guias", store.url).href },
+    ...guideEntries.map(({ slug }) => ({ url: new URL("/guias/" + slug, store.url).href })),
   ];
   const block = sitemapBlock(name);
   if (!block || !(await getCatalogSitemapIds()).includes(name)) notFound();

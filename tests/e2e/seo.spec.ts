@@ -29,3 +29,12 @@ test("produto e categoria geram imagens sociais em PNG", async ({ page, request 
     expect(body.readUInt32BE(20)).toBe(630);
   }
 });
+
+test("texto editorial de categoria leva aos guias e o sitemap os inclui", async ({ page, request }) => {
+  await page.goto("/categoria/enem-vestibulares");
+  await page.getByRole("link", { name: "Como montar um plano de estudo para o ENEM" }).click();
+  await expect(page.getByRole("heading", { name: "Como montar um plano de estudo para o ENEM" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Provas e gabaritos do Inep" })).toBeVisible();
+  const sitemap = await request.get("/catalogo-sitemap/sitemap/paginas.xml");
+  expect(await sitemap.text()).toContain("/guias/como-comecar-nos-concursos-do-nordeste");
+});
