@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { z } from "zod";
+import { cachedRedis } from "../src/lib/cache/shared-redis";
 import { parseCarrierQuotes } from "../src/lib/shipping/carrier-response";
 import { discountCheapestFreight, freeShippingRule } from "../src/lib/shipping/free-shipping";
 
@@ -38,4 +40,46 @@ test("zera a opção mais barata e mantém o valor da transportadora", () => {
   assert.deepEqual(discountCheapestFreight(quotes, true), [faster, { ...cheaper, priceCents: 0, carrierPriceCents: 1800 }]);
   assert.equal(cheaper.priceCents, 1800);
   assert.deepEqual(discountCheapestFreight([], true), []);
+});
+
+
+test("cache Redis normaliza a chave, valida entradas e usa a origem se o serviço cair", async (t) => {
+  const env = process.env;
+  const url = env.UPSTASH_REDIS_REST_URL;
+  const token = env.UPSTASH_REDIS_REST_TOKEN;
+  env.UPSTASH_REDIS_REST_URL = "https://redis.example.com";
+  env.UPSTASH_REDIS_REST_TOKEN = "token-de-teste";
+  t.after(() => {
+    if (url === undefined) delete env.UPSTASH_REDIS_REST_URL;
+    else env.UPSTASH_REDIS_REST_URL = url;
+    if (token === undefined) delete env.UPSTASH_REDIS_REST_TOKEN;
+    else env.UPSTASH_REDIS_REST_TOKEN = token;
+  });
+
+  const schema = z.object({ city: z.string() });
+  const commands: unknown[][] = [];
+  let stored: unknown = null;
+  const loader = t.mock.fn(async () => ({ city: "Fortaleza" }));
+  t.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
+    const args = JSON.parse(String(options.body)) as unknown[];
+    commands.push(args);
+    if (args[0] === "SET") return Response.json({ result: "OK" });
+    if (stored === "offline") return new Response(null, { status: 503 });
+    return Response.json({ result: stored });
+  });
+
+  const read = () => cachedRedis("cep", "60001000", 86400, schema, loader);
+  assert.deepEqual(await read(), { value: { city: "Fortaleza" }, outcome: "miss" });
+  assert.match(String(commands[0][1]), /^caze:cache:v1:cep:[a-f0-9]{64}$/);
+  assert.equal(commands[1][1], commands[0][1]);
+  assert.deepEqual(commands[1].slice(3), ["EX", 86400]);
+
+  stored = '{"city":"Fortaleza"}';
+  assert.deepEqual(await read(), { value: { city: "Fortaleza" }, outcome: "hit" });
+  assert.equal(loader.mock.callCount(), 1);
+  stored = '{"city":false}';
+  assert.equal((await read()).outcome, "miss");
+  stored = "offline";
+  assert.deepEqual(await read(), { value: { city: "Fortaleza" }, outcome: "unavailable" });
+  assert.equal(commands.at(-1)?.[0], "GET");
 });
