@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck } from "lucide-react";
-import { getCategory, getKitSummary, getProductVariants, getProductBySlug, getProductImages, getProductReviews, getProducts, getProductRecommendations } from "@/lib/catalog/repository";
+import { getCategory, getKitDetails, getProductVariants, getProductBySlug, getProductImages, getProductReviews, getProducts, getProductRecommendations } from "@/lib/catalog/repository";
+import { productStructuredData } from "@/lib/catalog/seo";
+import { catalogImageSource } from "@/lib/catalog/image-origins";
+import { JsonLd } from "@/components/ui/json-ld";
 import { isDigital, productTypeLabel } from "@/lib/catalog/types";
 import { isDemoMode, store } from "@/lib/config";
 import { RecentPurchases } from "@/components/product/recent-purchases";
@@ -30,17 +33,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!p) return {};
   const title = p.seoTitle ?? p.title;
   const description = p.seoDescription ?? p.subtitle;
-  return { title, description, openGraph: { title, description } };
+  const canonical = "/produto/" + encodeURIComponent(p.slug);
+  return { title, description, alternates: { canonical }, openGraph: { title, description, url: canonical } };
 }
 
 export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
-  const [category, related, images, kit, variants, reviews] = await Promise.all([
+  const [category, related, images, kitDetails, variants, reviews] = await Promise.all([
     getCategory(product.categorySlug),
     getProductRecommendations(product),
     getProductImages(product.id),
-    product.type === "fisico" ? getKitSummary(product.id) : [],
+    product.type === "fisico" ? getKitDetails(product.id) : null,
     product.type === "fisico" ? getProductVariants([product.id]) : [],
     getProductReviews(product.id),
   ]);
@@ -53,23 +57,16 @@ export default async function ProductPage({ params }: Props) {
   const companion = companionProduct && { product: companionProduct, variants: (companionVariants ?? []).filter((variant) => variant.product_id === companionProduct.id) };
   const digital = isDigital(product);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.title,
-    description: product.subtitle,
-    ...(product.reviewsCount > 0 && { aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewsCount } }),
-    offers: {
-      "@type": "Offer",
-      priceCurrency: "BRL",
-      price: (product.priceCents / 100).toFixed(2),
-      availability: "https://schema.org/InStock",
-    },
-  };
+  const kit = kitDetails?.items ?? [];
+  const image = catalogImageSource(product.imageUrl)?.url
+    ?? images.map((entry) => catalogImageSource(entry.url)?.url).find(Boolean);
+  const jsonLd = productStructuredData({
+    product, variants, image, origin: store.url, category, kitAvailable: kitDetails?.available ?? null, seller: store.name,
+  });
 
   return (
     <div className="container-page py-8">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replaceAll("<", "\\u003c") }} />
+      <JsonLd data={jsonLd} />
       <nav className="mb-6 text-xs text-ink-500" aria-label="Trilha">
         <Link href="/" className="hover:text-brand-700">Início</Link> <span className="mx-1">/</span>
         {category && (
