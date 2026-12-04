@@ -64,6 +64,9 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
 
         <section className="space-y-2 rounded-xl border border-areia-200 bg-white p-5">
           <h2 className="text-lg font-bold">Operações</h2>
+          {admin && order.status === "paid" && Boolean(order.refundedCents) && (
+            <p className="text-sm">Reembolso parcial registrado <strong>{formatBRL(order.refundedCents ?? 0)}</strong></p>
+          )}
           {order.fulfillmentStatus && <p>{fulfillmentLabels[order.fulfillmentStatus]}</p>}
           {order.shippingService && <p className="text-sm">{order.shippingService.carrier} · {order.shippingService.name}</p>}
           {order.trackingCode && <p className="text-sm">Rastreio <strong>{order.trackingCode}</strong></p>}

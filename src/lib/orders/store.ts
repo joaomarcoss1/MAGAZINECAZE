@@ -36,6 +36,7 @@ type OrderRow = {
   total_cents: number;
   payment_method: Order["paymentMethod"];
   payment_id: string | null;
+  refunded_cents?: number;
   payment_data: { pix?: Order["pix"]; checkoutUrl?: string; cardChallenge?: Order["cardChallenge"] } | null;
   created_at: string;
   paid_at: string | null;
@@ -80,6 +81,7 @@ function rowToOrder(r: OrderRow): Order {
     totalCents: r.total_cents,
     paymentMethod: r.payment_method,
     paymentId: r.payment_id,
+    refundedCents: r.status === "refunded" ? r.total_cents : r.refunded_cents ?? 0,
     pix: r.payment_data?.pix ?? null,
     checkoutUrl: r.payment_data?.checkoutUrl ?? null,
     cardChallenge: r.payment_data?.cardChallenge ?? null,
@@ -269,6 +271,17 @@ export async function setOrderStatus(orderId: string, status: "cancelled" | "exp
   }
   const { error } = await db.rpc("close_checkout_order", { p_order: orderId, p_status: status, p_payment: paymentId });
   if (error) throw new Error("Não foi possível atualizar a situação do pedido.");
+}
+
+export async function syncOrderRefund(id: string, paymentId: string, amount: number | null, full: boolean) {
+  const db = createAdminClient();
+  if (!db) {
+    if (full) await setOrderStatus(id, "refunded", paymentId);
+    return true;
+  }
+  const result = await db.rpc("sync_checkout_refund", { p_order: id, p_payment: paymentId, p_amount: amount, p_full: full });
+  if (result.error) throw new Error("Não foi possível sincronizar o reembolso.");
+  return result.data === true;
 }
 
 export async function getOrderEvents(id: string) {

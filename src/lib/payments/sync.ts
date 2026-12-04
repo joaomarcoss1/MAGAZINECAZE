@@ -1,5 +1,5 @@
 import "server-only";
-import { getOrder, markOrderPaid, setOrderStatus } from "@/lib/orders/store";
+import { getOrder, markOrderPaid, setOrderStatus, syncOrderRefund } from "@/lib/orders/store";
 import type { PaymentInfo } from "./types";
 
 export async function syncPayment(payment: PaymentInfo, expiredPix = false) {
@@ -11,10 +11,12 @@ export async function syncPayment(payment: PaymentInfo, expiredPix = false) {
   }
   if (order.status === "paid" && order.paymentId !== payment.id) return false;
   if (order.paymentMethod === "pix" && order.paymentId && order.paymentId !== payment.id) return false;
+  if (payment.status === "refunded") return syncOrderRefund(order.id, payment.id, null, true);
   if (payment.status === "approved") {
+    const amount = payment.refundedCents ?? 0;
+    if (!Number.isSafeInteger(amount) || amount < 0 || amount > order.totalCents) return false;
+    if (amount > 0) return syncOrderRefund(order.id, payment.id, amount, amount === order.totalCents);
     await markOrderPaid(order.id, payment.id);
-  } else if (payment.status === "refunded") {
-    await setOrderStatus(order.id, "refunded", payment.id);
   } else if ((order.paymentMethod === "pix" || !order.checkoutUrl) && (payment.status === "cancelled" || payment.status === "rejected")) {
     await setOrderStatus(order.id, expiredPix ? "expired" : "cancelled", payment.id);
   }

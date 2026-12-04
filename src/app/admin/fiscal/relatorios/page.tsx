@@ -7,9 +7,9 @@ import { formatBRL } from "@/lib/format";
 import { inputClass } from "@/components/ui/input";
 
 type SalesReport = {
-  totals: { payments: number; gross: number; refunded: number; ticket: number };
+  totals: { payments: number; gross: number; refunded: number; partial_refunded: number; ticket: number };
   checkout: { ordered: number; converted: number };
-  daily: { day: string; payments: number; gross: number; refunded: number }[];
+  daily: { day: string; payments: number; gross: number; refunded: number; partial_refunded: number }[];
   categories: { category: string; revenue: number }[];
   products: { title: string; units: number; revenue: number; units_with_cost: number | null; known_margin: number | null }[];
   coupons: { code: string; payments: number; discounts: number }[];
@@ -58,12 +58,13 @@ export default async function SalesReportPage({ searchParams }: {
       {!valid && <p role="alert">Informe um período válido de até 366 dias.</p>}
       {report && (
         <>
-          <p className="text-sm text-ink-600">Datas em São Paulo. Os reembolsos integrais aparecem na data do pagamento original. O ticket médio considera os pagamentos aprovados, inclusive os que depois foram reembolsados.</p>
+          <p className="text-sm text-ink-600">Datas em São Paulo. Os reembolsos aparecem na data do pagamento original. O ticket médio considera os pagamentos aprovados, inclusive os que depois foram reembolsados.</p>
           <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {[
               ["Valor pago", formatBRL(report.totals.gross)],
               ["Reembolsos integrais", formatBRL(report.totals.refunded)],
-              ["Saldo após reembolsos integrais", formatBRL(report.totals.gross - report.totals.refunded)],
+              ["Reembolsos parciais", formatBRL(report.totals.partial_refunded)],
+              ["Saldo após reembolsos", formatBRL(report.totals.gross - report.totals.refunded - report.totals.partial_refunded)],
               ["Pagamentos aprovados", count(report.totals.payments)],
               ["Ticket médio", formatBRL(report.totals.ticket)],
               ["Pedidos criados que foram pagos", paidRate],
@@ -74,9 +75,9 @@ export default async function SalesReportPage({ searchParams }: {
               </div>
             ))}
           </dl>
-          <ReportTable title="Pagamentos por dia" headers={["Dia", "Pagamentos", "Valor pago", "Reembolso integral"]}
-            rows={report.daily.map((row) => [date(row.day), count(row.payments), formatBRL(row.gross), formatBRL(row.refunded)])} />
-          <p className="text-sm text-ink-600">As vendas por categoria e produto rateiam descontos e usam pedidos pagos sem reembolso integral. O cálculo usa a categoria atual do catálogo e os custos registrados no repasse ao fornecedor.</p>
+          <ReportTable title="Pagamentos por dia" headers={["Dia", "Pagamentos", "Valor pago", "Reembolso integral", "Reembolso parcial"]}
+            rows={report.daily.map((row) => [date(row.day), count(row.payments), formatBRL(row.gross), formatBRL(row.refunded), formatBRL(row.partial_refunded)])} />
+          <p className="text-sm text-ink-600">As vendas por categoria e produto rateiam descontos e usam pedidos pagos sem reembolso integral. Os reembolsos parciais entram no saldo geral. A apuração por item considera os valores anteriores a esses reembolsos, a categoria atual e os custos registrados no repasse ao fornecedor.</p>
           <ReportTable title="Vendas por categoria" headers={["Categoria", "Valor dos itens"]}
             rows={report.categories.map((row) => [row.category, formatBRL(row.revenue)])} />
           <ReportTable title="Até 50 produtos por valor dos itens" headers={["Produto", "Unidades", "Valor dos itens", "Unidades com custo", "Margem sobre custo registrado"]}
