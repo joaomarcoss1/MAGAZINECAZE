@@ -17,3 +17,7 @@ A idade da fila usa o instante em que cada item ficou disponível ou atrasado. O
 As variáveis `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` também habilitam cache compartilhado para consultas de CEP e cotações. Endereços encontrados são armazenados por 24 horas. Cotações expiram em cinco minutos, com separação por ambiente, credencial, origem e composição do pacote. O checkout continua consultando a regra de frete grátis no banco.
 
 Se o Redis estiver indisponível, o sistema usa a origem. A métrica `shipping.cache_ms` separa o tipo de consulta e o resultado do cache. [API REST do Upstash](https://upstash.com/docs/redis/features/restapi)
+
+## Métricas de navegação
+
+Habilite Web Analytics e Speed Insights no projeto da Vercel e use `NEXT_PUBLIC_VERCEL_ANALYTICS_ENABLED=1` e `NEXT_PUBLIC_VERCEL_SPEED_INSIGHTS_ENABLED=1` para incluir os scripts na análise. A loja só inicia os scripts após consentimento para métricas. Os filtros permanecem ativos após a revogação e limitam os eventos à home, às listagens, às categorias e aos produtos públicos. A URL enviada pelos filtros contém somente a origem e o caminho da página. [Web Analytics da Vercel](https://vercel.com/docs/analytics) · [Speed Insights da Vercel](https://vercel.com/docs/speed-insights)
