@@ -1,4 +1,5 @@
 import "server-only";
+import type { Campaign } from "@/lib/campaign";
 import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/server";
 import { products as seedProducts } from "@/lib/catalog/seed";
@@ -93,7 +94,7 @@ function rowToOrder(r: OrderRow): Order {
 
 export async function createOrder(
   data: Omit<Order, "id" | "number" | "createdAt" | "paidAt" | "status" | "paymentId" | "pix" | "checkoutUrl" | "reservationEndsAt">,
-  key: string, digest: string, coupon?: string, affiliate?: string | null,
+  key: string, digest: string, coupon?: string, affiliate?: string | null, campaign?: Campaign | null,
 ): Promise<Order> {
   const db = createAdminClient();
   if (!db) {
@@ -122,7 +123,8 @@ export async function createOrder(
     return order;
   }
 
-  const { data: id, error } = await db.rpc(coupon ? "create_checkout_with_coupon" : "create_checkout_order", {
+  const operation = campaign ? "create_checkout_with_campaign" : coupon ? "create_checkout_with_coupon" : "create_checkout_order";
+  const { data: id, error } = await db.rpc(operation, {
     p_order: {
       number: newOrderNumber(), user_id: data.userId, customer: data.customer,
       shipping_address: data.shippingAddress, subtotal_cents: data.subtotalCents,
@@ -133,7 +135,7 @@ export async function createOrder(
       product_id: i.productId, variant_id: i.variantId, variant_sku: i.variantSku, slug: i.slug, title: i.title,
       type: i.type, unit_price_cents: i.unitPriceCents, quantity: i.quantity,
     })),
-    p_key: key, p_digest: digest, ...(coupon ? { p_coupon: coupon } : {}),
+    p_key: key, p_digest: digest, ...(coupon ? { p_coupon: coupon } : {}), ...(campaign ? { p_tags: campaign } : {}),
   });
   if (error?.code === "P0001") throw new CheckoutConflict("Estoque insuficiente.");
   if (error?.code === "P0003") throw new CheckoutConflict("Cupom indisponível para este pedido.");

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { NextResponse, type NextRequest } from "next/server";
 import { getProductVariants, getProductsByIds } from "@/lib/catalog/repository";
+import { checkoutCampaign } from "@/lib/campaign-server";
 import { checkoutAffiliate } from "@/lib/affiliate-server";
 import { store } from "@/lib/config";
 import { pixPrice } from "@/lib/format";
@@ -92,6 +93,7 @@ export async function POST(req: NextRequest) {
     }
     const discount = input.method === "pix" ? subtotal - pixPrice(subtotal) : 0;
     const total = subtotal - discount + shipping;
+    const [affiliate, campaign] = await Promise.all([checkoutAffiliate(req), checkoutCampaign(req)]);
     const order = await createOrder({
       userId: user?.id ?? null,
       customer: input.customer,
@@ -103,7 +105,7 @@ export async function POST(req: NextRequest) {
       shippingService,
       totalCents: total,
       paymentMethod: input.method,
-    }, key.data, digest, input.coupon, await checkoutAffiliate(req));
+    }, key.data, digest, input.coupon, affiliate, campaign);
     return await paymentFor(order, input.cardBrick);
   } catch (err) {
     if (err instanceof FreightError) return NextResponse.json({ error: "Não foi possível confirmar o frete. " + err.message }, { status: 409 });
