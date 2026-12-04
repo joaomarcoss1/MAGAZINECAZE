@@ -5,6 +5,7 @@ import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck } fr
 import { getCategory, getKitDetails, getProductVariants, getProductBySlug, getProductImages, getProductReviews, getProducts, getProductRecommendations } from "@/lib/catalog/repository";
 import { productStructuredData } from "@/lib/catalog/seo";
 import { catalogImageSource } from "@/lib/catalog/image-origins";
+import { StorefrontSignal } from "@/components/layout/storefront-signal";
 import { JsonLd } from "@/components/ui/json-ld";
 import { isDigital, productTypeLabel } from "@/lib/catalog/types";
 import { isDemoMode, store } from "@/lib/config";
@@ -67,6 +68,7 @@ export default async function ProductPage({ params }: Props) {
   return (
     <div className="container-page py-8">
       <JsonLd data={jsonLd} />
+      <StorefrontSignal event="view_item" />
       <nav className="mb-6 text-xs text-ink-500" aria-label="Trilha">
         <Link href="/" className="hover:text-brand-700">Início</Link> <span className="mx-1">/</span>
         {category && (
