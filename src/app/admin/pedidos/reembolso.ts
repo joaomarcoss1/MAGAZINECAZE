@@ -65,10 +65,13 @@ export async function refundOrder(orderId: string, returnCaseId: string | undefi
     if (audit?.error || audit?.data !== true) return { ...state, message: "Não foi possível registrar a solicitação de reembolso." };
     await refundMercadoPagoPayment(order.paymentId, value, key);
     const after = await mercadoPagoProvider.getPayment(order.paymentId);
-    await syncPayment(after);
+    if (!(await syncPayment(after))) return { ...state, message: "Confira o pagamento no Mercado Pago antes de solicitar novamente." };
     refresh();
-    return { key: randomUUID(), message: after.status === "refunded"
-      ? "Reembolso integral confirmado." : "Solicitação registrada no Mercado Pago. Confira o status no provedor." };
+    const amount = after.refundedCents ?? 0;
+    const full = after.status === "refunded" || amount === order.totalCents;
+    const partial = amount > (before.refundedCents ?? 0);
+    return { key: randomUUID(), message: full ? "Reembolso integral confirmado." : partial
+      ? "Reembolso parcial confirmado." : "Solicitação registrada no Mercado Pago. Confira o status no provedor." };
   } catch {
     return { ...state, message: "Não foi possível confirmar a operação. Consulte o Mercado Pago antes de repetir." };
   }

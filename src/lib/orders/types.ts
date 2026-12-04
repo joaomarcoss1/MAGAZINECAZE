@@ -50,6 +50,7 @@ export interface Order {
   totalCents: number;
   paymentMethod: PaymentMethod;
   paymentId: string | null;
+  refundedCents?: number;
   cardChallenge?: { externalResourceURL: string; creq: string } | null;
   pix: PixData | null;
   checkoutUrl: string | null;
