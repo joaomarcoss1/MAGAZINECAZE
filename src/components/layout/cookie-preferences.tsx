@@ -115,7 +115,7 @@ export function CookiePreferences() {
         <section aria-label="Preferências de cookies"
           className="fixed bottom-3 left-3 right-3 z-50 max-w-lg space-y-3 rounded-2xl border border-areia-200 bg-white p-4 text-sm text-ink-900 shadow-xl sm:right-auto">
           <h2 className="text-lg font-bold">Preferências de cookies</h2>
-          <p>Usamos cookies necessários para login, carrinho e segurança. As métricas medem visitas, compras e desempenho e ajudam a diagnosticar erros da aplicação. Cookies de marketing registram indicações de afiliados e campanhas da loja. Você pode ajustar a escolha pelo rodapé.</p>
+          <p>Usamos cookies necessários para login, carrinho e segurança. As métricas medem visitas, etapas do carrinho, compras e desempenho e ajudam a diagnosticar erros da aplicação. Cookies de marketing registram indicações de afiliados e campanhas da loja. Você pode ajustar a escolha pelo rodapé.</p>
           <Link href="/ajuda/privacidade" className="font-semibold text-brand-700 underline">Como usamos seus dados</Link>
           {draft && (
             <fieldset disabled={busy} className="grid gap-2 rounded-xl border border-areia-200 p-3">

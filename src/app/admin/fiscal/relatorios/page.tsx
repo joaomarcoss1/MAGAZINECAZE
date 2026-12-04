@@ -37,7 +37,9 @@ export default async function SalesReportPage({ searchParams }: {
     db.rpc("admin_visit_conversion", bounds),
   ]) : [null, null, null];
   if (result?.error || campaigns?.error || conversion?.error) throw new Error("Falha ao consultar os relatórios.");
-  const funnel = conversion?.data as { visits: number; with_order: number; with_payment: number } | undefined;
+  const funnel = conversion?.data as {
+    visits: number; with_view_item: number; with_add_to_cart: number; with_begin_checkout: number; with_order: number; with_payment: number;
+  } | undefined;
   const campaignRows = (campaigns?.data ?? []) as {
     source: string; medium: string | null; name: string | null; payments: number; gross: number;
   }[];
@@ -85,6 +87,9 @@ export default async function SalesReportPage({ searchParams }: {
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {[
                   ["Visitas medidas", count(funnel.visits)],
+                  ["Visitas com visualização de produto", count(funnel.with_view_item)],
+                  ["Visitas com adição ao carrinho", count(funnel.with_add_to_cart)],
+                  ["Visitas com início do checkout", count(funnel.with_begin_checkout)],
                   ["Visitas com pedido", count(funnel.with_order)],
                   ["Visitas com pagamento", count(funnel.with_payment)],
                   ["Conversão de visita em pagamento", percent(funnel.with_payment, funnel.visits)],

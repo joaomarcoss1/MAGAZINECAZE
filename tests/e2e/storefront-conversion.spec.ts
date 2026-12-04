@@ -21,7 +21,9 @@ test("conversão usa visitas autorizadas e conta uma compra por visita", async (
     const stats = async () => {
       const result = await read.rpc("admin_visit_conversion", { p_from: day(-1), p_to: day(1) });
       expect(result.error).toBeNull();
-      return result.data as { visits: number; with_order: number; with_payment: number };
+      return result.data as {
+        visits: number; with_view_item: number; with_add_to_cart: number; with_begin_checkout: number; with_order: number; with_payment: number;
+      };
     };
     const baseline = await stats();
     const headers = { Origin: baseURL! };
@@ -32,8 +34,20 @@ test("conversão usa visitas autorizadas e conta uma compra por visita", async (
     await page.goto("/produto/enem-completo-2027");
     const banner = page.getByRole("region", { name: "Preferências de cookies" });
     const registered = page.waitForResponse((response) => response.url().endsWith("/api/metricas/visita"));
+    const eventResponse = (event: string) => page.waitForResponse((response) =>
+      response.url().endsWith("/api/metricas/eventos") && response.request().postDataJSON()?.event === event);
+    const viewed = eventResponse("view_item");
     await banner.getByRole("button", { name: "Aceitar opcionais" }).click();
     expect((await registered).status()).toBe(204);
+    expect((await viewed).status()).toBe(204);
+    const added = eventResponse("add_to_cart");
+    const began = eventResponse("begin_checkout");
+    await page.getByRole("button", { name: "Comprar agora" }).first().click();
+    expect((await added).status()).toBe(204);
+    expect((await began).status()).toBe(204);
+    await expect.poll(async () => (await stats()).with_view_item).toBe(baseline.with_view_item + 1);
+    expect((await stats()).with_add_to_cart).toBe(baseline.with_add_to_cart + 1);
+    expect((await stats()).with_begin_checkout).toBe(baseline.with_begin_checkout + 1);
     expect((await record()).status()).toBe(204);
     const withVisit = await stats();
     expect(withVisit.visits).toBeGreaterThan(baseline.visits);

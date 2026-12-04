@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CreditCard, Loader2, Lock, MapPin, QrCode, UserRound } from "lucide-react";
 import { cartLineKey, cartHasPhysical, cartSavings, cartSubtotal, useCart } from "@/store/cart";
+import { StorefrontSignal } from "@/components/layout/storefront-signal";
 import { store } from "@/lib/config";
 import { cn, formatBRL, installments, pixPrice } from "@/lib/format";
 import { FreightOptions, type SelectedFreight } from "./freight-options";
@@ -157,6 +158,7 @@ export function CheckoutForm() {
 
   return (
     <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[1fr_400px]" noValidate>
+      <StorefrontSignal event="begin_checkout" />
       <div className="space-y-5">
         <Step n={1} title="Seus dados" icon={UserRound}>
           <div className="grid gap-4 sm:grid-cols-2">
