@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { storefrontTelemetryUrl } from "../src/lib/operations/storefront-telemetry";
 import { securityHeaders } from "../src/lib/security/headers";
 import { limitRequest } from "../src/lib/security/limits";
 import { verifyCheckoutChallenge } from "../src/lib/security/turnstile";
@@ -52,4 +53,13 @@ test("Turnstile rejeita token expirado ou repetido, ação errada e host diverge
   }
   fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 503 }));
   assert.equal(await verifyCheckoutChallenge("teste"), "unavailable");
+});
+
+test("telemetria da vitrine envia somente páginas públicas e remove parâmetros", () => {
+  const origin = "https://loja.example.com";
+  assert.equal(storefrontTelemetryUrl("/produto/curso-enem?utm_source=busca#faq", origin), origin + "/produto/curso-enem");
+  assert.equal(storefrontTelemetryUrl(origin + "/produtos?q=teste", origin), origin + "/produtos");
+  assert.equal(storefrontTelemetryUrl("/pedido/123?chave=exemplo", origin), null);
+  assert.equal(storefrontTelemetryUrl("/admin/fiscal", origin), null);
+  assert.equal(storefrontTelemetryUrl("https://outra.example.com/produtos", origin), null);
 });
