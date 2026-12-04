@@ -1,6 +1,6 @@
 # Fila de notificações de pagamento
 
-A migração `0063_payment_webhook_jobs.sql` cria uma fila por ID de pagamento. A rota do Mercado Pago valida a assinatura e só retorna HTTP 202 depois de persistir a entrada. O worker lê a situação atual no Mercado Pago e reaproveita a sincronização idempotente de pedidos.
+A migração `0063_payment_webhook_jobs.sql` cria uma fila por ID de pagamento. A rota do Mercado Pago valida a assinatura e só retorna HTTP 201 depois de persistir a entrada. O worker lê a situação atual no Mercado Pago e reaproveita a sincronização idempotente de pedidos.
 
 1. Aplique as migrações e programe `GET /api/cron/processar-pagamentos` com o cabeçalho `Authorization: Bearer <CRON_SECRET>` no ambiente de staging.
 2. Confira a execução com credenciais de teste e um evento do Mercado Pago.
