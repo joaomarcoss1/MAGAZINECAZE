@@ -7,6 +7,7 @@ import { consentChoice, consentMaxAgeSeconds, cookiePolicyVersion, visitorCookie
 import { limitRequest } from "@/lib/security/limits";
 import { createAdminClient } from "@/lib/supabase/server";
 
+import { campaignCookie } from "@/lib/campaign";
 import { affiliateCookie } from "@/lib/affiliate";
 
 export async function POST(request: NextRequest) {
@@ -35,7 +36,10 @@ export async function POST(request: NextRequest) {
     response.cookies.set(visitorCookie, visitor, {
       httpOnly: true, sameSite: "lax", secure: source.protocol === "https:", path: "/", maxAge: consentMaxAgeSeconds,
     });
-    if (!parsed.data.marketing) response.cookies.set(affiliateCookie, "", { path: "/", maxAge: 0 });
+    if (!parsed.data.marketing) {
+      response.cookies.set(affiliateCookie, "", { path: "/", maxAge: 0 });
+      response.cookies.set(campaignCookie, "", { path: "/", maxAge: 0 });
+    }
     return response;
   } catch {
     return NextResponse.json({ error: "Registro indisponível." }, { status: 503 });

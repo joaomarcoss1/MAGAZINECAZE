@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { campaign } from "@/lib/campaign";
 import { affiliateCode } from "@/lib/affiliate";
 import { Button } from "@/components/ui/button";
 import { cookieConsentKey, onlyEssential, readConsent, storeConsent, type ConsentChoice } from "@/lib/cookie-consent";
@@ -37,7 +38,16 @@ export function CookiePreferences() {
 
   useEffect(() => {
     if (!marketing || !process.env.NEXT_PUBLIC_SUPABASE_URL) return;
-    const code = affiliateCode.safeParse(new URLSearchParams(window.location.search).get("ref"));
+    const params = new URLSearchParams(window.location.search);
+    const tags = campaign.safeParse({
+      source: params.get("utm_source"), medium: params.get("utm_medium") ?? undefined, name: params.get("utm_campaign") ?? undefined,
+    });
+    if (tags.success && !path.startsWith("/admin")) {
+      void fetch("/api/origem/atribuir", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tags.data), keepalive: true,
+      }).catch(() => {});
+    }
+    const code = affiliateCode.safeParse(params.get("ref"));
     if (!code.success) return;
     void fetch("/api/afiliados/atribuir", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code.data }), keepalive: true,
@@ -82,7 +92,7 @@ export function CookiePreferences() {
         <section aria-label="Preferências de cookies"
           className="fixed bottom-3 left-3 right-3 z-50 max-w-lg space-y-3 rounded-2xl border border-areia-200 bg-white p-4 text-sm text-ink-900 shadow-xl sm:right-auto">
           <h2 className="text-lg font-bold">Preferências de cookies</h2>
-          <p>Usamos cookies necessários para login, carrinho e segurança. Cookies de marketing registram indicações de afiliados. Você pode ajustar a escolha pelo rodapé.</p>
+          <p>Usamos cookies necessários para login, carrinho e segurança. Cookies de marketing registram indicações de afiliados e campanhas da loja. Você pode ajustar a escolha pelo rodapé.</p>
           <Link href="/ajuda/privacidade" className="font-semibold text-brand-700 underline">Como usamos seus dados</Link>
           {draft && (
             <fieldset disabled={busy} className="grid gap-2 rounded-xl border border-areia-200 p-3">
