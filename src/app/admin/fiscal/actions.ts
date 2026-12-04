@@ -11,7 +11,7 @@ export async function queueFiscalDocument(id: string, _state: { message?: string
   if (!canAccessArea(user, "fiscal") || !z.uuid().safeParse(id).success) return { message: "Acesso negado." };
   if (form.get("confirm") !== "on") return { message: "Confirme a revisão do documento de teste." };
   const settings = focusSandboxSettings();
-  const db = createAdminClient();
+  const db = createAdminClient(user.id);
   if (!settings || !db) return { message: "Homologação indisponível." };
   const type = fiscalKind.safeParse(form.get("kind"));
   const raw = form.get("payload");

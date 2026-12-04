@@ -10,7 +10,8 @@ import { mercadoPagoProvider, refundMercadoPagoPayment } from "@/lib/payments/me
 import { syncPayment } from "@/lib/payments/sync";
 
 export async function refundOrder(orderId: string, returnCaseId: string | undefined, state: { key: string; message: string }, form: FormData) {
-  if (!canAccessArea(await getCurrentUser(), "fiscal") || !process.env.MERCADOPAGO_ACCESS_TOKEN) {
+  const staff = await getCurrentUser();
+  if (!canAccessArea(staff, "fiscal") || !process.env.MERCADOPAGO_ACCESS_TOKEN) {
     return { ...state, message: "Reembolso indisponível." };
   }
   if (form.get("confirmar") !== "on") return { ...state, message: "Confirme o reembolso antes de enviar." };
@@ -57,7 +58,12 @@ export async function refundOrder(orderId: string, returnCaseId: string | undefi
     if (before.status !== "approved" || (value !== undefined && value > order.totalCents - (before.refundedCents ?? 0))) {
       return { ...state, message: "Valor acima do saldo disponível ou pagamento inelegível." };
     }
-    await refundMercadoPagoPayment(order.paymentId, value, returnCaseId ?? state.key);
+    const key = returnCaseId ?? state.key;
+    const audit = await createAdminClient()?.rpc("audit_admin_refund_request", {
+      p_order: orderId, p_actor: staff.id, p_key: key,
+    });
+    if (audit?.error || audit?.data !== true) return { ...state, message: "Não foi possível registrar a solicitação de reembolso." };
+    await refundMercadoPagoPayment(order.paymentId, value, key);
     const after = await mercadoPagoProvider.getPayment(order.paymentId);
     await syncPayment(after);
     refresh();
