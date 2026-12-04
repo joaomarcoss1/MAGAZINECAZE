@@ -1,3 +1,4 @@
+import { processFiscalCancellations } from "@/lib/fiscal/cancellation";
 import { fiscalKind, focusSandboxRequest, focusSandboxSettings, reviewedFiscalPayload } from "@/lib/fiscal/focus";
 import { validCron } from "@/lib/security/cron";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -37,5 +38,7 @@ export async function GET(request: Request) {
       failures++;
     }
   }
-  return Response.json({ checked: claimed.data.length, failures }, { status: failures ? 503 : 200 });
+  const cancellations = await processFiscalCancellations(db, settings);
+  failures += cancellations.failures;
+  return Response.json({ checked: claimed.data.length, cancellations: cancellations.checked, failures }, { status: failures ? 503 : 200 });
 }
