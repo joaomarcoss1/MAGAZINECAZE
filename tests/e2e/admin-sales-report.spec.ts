@@ -22,8 +22,8 @@ test("relatório financeiro agrega pagamentos no dia local e restringe acesso", 
     const common = { customer: { name: "Comprador", email: "comprador@example.com" }, payment_method: "pix", created_at: "2019-06-10T12:00:00Z" };
     const inserted = await db.from("orders").insert([
       { ...common, number: numbers[0], status: "paid", paid_at: "2019-06-11T02:20:00Z", subtotal_cents: 2500, discount_cents: 500, total_cents: 2000, refunded_cents: 700 },
-      { ...common, number: numbers[1], status: "refunded", paid_at: "2019-06-10T18:00:00Z", subtotal_cents: 4000, discount_cents: 0, total_cents: 4000 },
-      { ...common, number: numbers[2], status: "pending", paid_at: null, subtotal_cents: 2100, discount_cents: 0, total_cents: 2100 },
+      { ...common, number: numbers[1], status: "refunded", paid_at: "2019-06-10T18:00:00Z", subtotal_cents: 4000, discount_cents: 0, total_cents: 4000, refunded_cents: 4000 },
+      { ...common, number: numbers[2], status: "pending", paid_at: null, subtotal_cents: 2100, discount_cents: 0, total_cents: 2100, refunded_cents: 0 },
     ]).select("id, number");
     expect(inserted.error).toBeNull();
     const product = await db.from("products").select("id,slug,title,type").eq("type", "ebook").limit(1).single();
