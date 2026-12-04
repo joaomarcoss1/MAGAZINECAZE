@@ -1,11 +1,10 @@
-import { createAdminClient } from "@/lib/supabase/server";
 import { getOrder } from "@/lib/orders/store";
 import { mercadoPagoProvider } from "@/lib/payments/mercadopago";
 import { trackingLabels, type Order } from "@/lib/orders/types";
 import { store } from "@/lib/config";
 import { renderOrderEmail } from "@/lib/notifications/order-email";
 import { sendOrderWhatsApp, whatsappSettings } from "@/lib/notifications/whatsapp";
-import { validCron } from "@/lib/security/cron";
+import { monitoredCron } from "@/lib/operations/monitored-cron";
 import { formatDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -19,14 +18,12 @@ async function confirmedPendingPix(order: Order) {
     && Date.parse(order.pix.expiresAt) > Date.now();
 }
 
-export async function GET(request: Request) {
-  if (!validCron(request)) return Response.json({ error: "Acesso negado." }, { status: 401 });
-  const db = createAdminClient();
+export const GET = monitoredCron("notifications", async (db) => {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.ORDER_EMAIL_FROM;
   const whatsapp = whatsappSettings();
   const emailEnabled = Boolean(apiKey && from);
-  if (!db || (!emailEnabled && !whatsapp.success) || !process.env.MERCADOPAGO_ACCESS_TOKEN) {
+  if ((!emailEnabled && !whatsapp.success) || !process.env.MERCADOPAGO_ACCESS_TOKEN) {
     return Response.json({ error: "Configuração incompleta." }, { status: 503 });
   }
   if (emailEnabled) {
@@ -99,4 +96,4 @@ export async function GET(request: Request) {
     }
   }
   return Response.json({ checked: data.length, failures }, { status: failures ? 503 : 200 });
-}
+});

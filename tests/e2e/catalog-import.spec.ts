@@ -62,6 +62,9 @@ test("admin revisa CSV e XLSX, confirma e consulta o resultado por SKU", async (
     expect(sheet.find((row) => row[0] === sku)?.slice(6, 9)).toEqual([3490, 0, "draft"]);
     const csv = await page.request.get("/api/admin/catalogo/arquivo");
     expect(await csv.text()).toContain('"IMPORT-E2E";"Livro da importação"');
+    await page.goto("/admin/operacao");
+    const jobs = page.getByRole("table", { name: "Últimas execuções dos processos" });
+    await expect(jobs.getByRole("row").filter({ hasText: "Importação de catálogo" })).toContainText("Concluído");
   } finally {
     await db.from("catalog_imports").delete().eq("created_by", adminId);
     await db.from("products").delete().eq("sku", sku);

@@ -1,6 +1,5 @@
 import { metric } from "@vercel/functions";
-import { validCron } from "@/lib/security/cron";
-import { createAdminClient } from "@/lib/supabase/server";
+import { monitoredCron } from "@/lib/operations/monitored-cron";
 import { mercadoPagoProvider, searchMercadoPagoPayments, cancelMercadoPagoPayment } from "@/lib/payments/mercadopago";
 import { getOrder, setOrderStatus } from "@/lib/orders/store";
 import { syncPayment } from "@/lib/payments/sync";
@@ -8,12 +7,8 @@ import { syncPayment } from "@/lib/payments/sync";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-export async function GET(request: Request) {
-  if (!validCron(request)) {
-    return Response.json({ error: "Acesso negado." }, { status: 401 });
-  }
-  const db = createAdminClient();
-  if (!db || !process.env.MERCADOPAGO_ACCESS_TOKEN) return Response.json({ error: "Configuração incompleta." }, { status: 503 });
+export const GET = monitoredCron("reconcile", async (db) => {
+  if (!process.env.MERCADOPAGO_ACCESS_TOKEN) return Response.json({ error: "Configuração incompleta." }, { status: 503 });
   const { data, error } = await db.from("orders").select("id").eq("status", "pending")
     .lt("created_at", new Date(Date.now() - 5 * 60_000).toISOString())
     .order("reconciled_at", { ascending: true, nullsFirst: true }).order("created_at").limit(20);
@@ -59,4 +54,4 @@ export async function GET(request: Request) {
   metric("payment.reconcile.checked", data.length);
   metric("payment.reconcile.failures", failures);
   return Response.json({ checked: data.length, failures }, { status: failures ? 503 : 200 });
-}
+});
