@@ -21,3 +21,9 @@ Se o Redis estiver indisponível, o sistema usa a origem. A métrica `shipping.c
 ## Métricas de navegação
 
 Habilite Web Analytics e Speed Insights no projeto da Vercel e use `NEXT_PUBLIC_VERCEL_ANALYTICS_ENABLED=1` e `NEXT_PUBLIC_VERCEL_SPEED_INSIGHTS_ENABLED=1` para incluir os scripts na análise. A loja só inicia os scripts após consentimento para métricas. Os filtros permanecem ativos após a revogação e limitam os eventos à home, às listagens, às categorias e aos produtos públicos. A URL enviada pelos filtros contém somente a origem e o caminho da página. [Web Analytics da Vercel](https://vercel.com/docs/analytics) · [Speed Insights da Vercel](https://vercel.com/docs/speed-insights)
+
+## Monitoramento de erros
+
+`SENTRY_DSN` habilita erros da aplicação no servidor. `NEXT_PUBLIC_SENTRY_DSN` habilita o diagnóstico no navegador após consentimento para métricas. A filtragem conserva a pilha técnica e retira cabeçalhos, corpos, dados do comprador, variáveis da pilha e mensagens livres.
+
+Defina `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` e `SENTRY_PROJECT` em builds confiáveis para enviar source maps ao projeto. O token de publicação fica somente no ambiente de build. Valide os source maps com uma exceção de teste em staging e confira a ausência de informações de compradores no evento recebido. [Configuração do Sentry para Next.js](https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/)
