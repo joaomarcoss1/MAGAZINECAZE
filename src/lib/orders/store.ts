@@ -3,7 +3,7 @@ import { cookiePolicyVersion } from "@/lib/cookie-consent";
 import type { MetaBrowser } from "@/lib/analytics/meta";
 import type { Campaign } from "@/lib/campaign";
 import { randomUUID } from "node:crypto";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { products as seedProducts } from "@/lib/catalog/seed";
 import type { OrderSearch } from "./admin-filters";
 import type { Order, OrderItem, OrderStatus, PaymentMethod } from "./types";
@@ -229,25 +229,28 @@ export function filteredOrderQuery<Columns extends string>(
   return query;
 }
 
-export async function listOrders(opts: OrderFilters & {
-  userId?: string; email?: string; limit?: number; offset?: number;
-} = {}): Promise<Order[]> {
+export async function listOrders(opts: OrderFilters & { limit?: number; offset?: number } = {}): Promise<Order[]> {
   const db = createAdminClient();
   const offset = opts.offset ?? 0;
   const limit = opts.limit ?? 100;
   if (!db) {
     return [...mem.orders.values()]
-      .filter((o) => (!opts.email || o.customer.email === opts.email)
-        && (!opts.status || o.status === opts.status) && (!opts.method || o.paymentMethod === opts.method)
+      .filter((o) => (!opts.status || o.status === opts.status) && (!opts.method || o.paymentMethod === opts.method)
         && (!opts.from || o.createdAt >= opts.from) && (!opts.before || o.createdAt < opts.before))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
       .slice(offset, offset + limit);
   }
-  let q = filteredOrderQuery(db, "*, order_items(*)", opts).order("created_at", { ascending: false })
+  const q = filteredOrderQuery(db, "*, order_items(*)", opts).order("created_at", { ascending: false })
     .order("id", { ascending: false }).range(offset, offset + limit - 1);
-  if (opts.userId && opts.email) q = q.or(`user_id.eq.${opts.userId},customer->>email.eq.${opts.email}`);
-  else if (opts.userId) q = q.eq("user_id", opts.userId);
   const { data } = await q;
+  return ((data ?? []) as OrderRow[]).map(rowToOrder);
+}
+
+export async function listCustomerOrders(): Promise<Order[]> {
+  const db = await createClient();
+  if (!db) return [];
+  const { data } = await db.rpc("my_customer_orders").select("*, order_items(*)")
+    .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(100);
   return ((data ?? []) as OrderRow[]).map(rowToOrder);
 }
 
