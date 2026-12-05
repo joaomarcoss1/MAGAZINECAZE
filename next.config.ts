@@ -5,6 +5,7 @@ import { validateEnv } from "./src/lib/env";
 
 import { imageRemotePatterns } from "./src/lib/catalog/image-origins";
 import { securityHeaders } from "./src/lib/security/headers";
+import { pixelSettings } from "./src/lib/analytics/pixels";
 
 validateEnv(process.env);
 
@@ -16,10 +17,19 @@ const nextConfig: NextConfig = {
   },
   experimental: { serverActions: { bodySizeLimit: "3mb" } },
   poweredByHeader: false,
+  async redirects() {
+    const pixels = pixelSettings();
+    return pixels ? [{
+      source: "/:path((?!integracoes/pixels$).*)",
+      has: [{ type: "host", value: pixels.frameHost.replaceAll(".", "\\.") }],
+      destination: pixels.shop + "/:path",
+      permanent: false,
+    }] : [];
+  },
   async headers() {
     return [
       {
-        source: "/:path*",
+        source: "/:path((?!integracoes/pixels$).*)",
         headers: securityHeaders(process.env),
       },
       { source: "/pedido/:id/cartao", headers: securityHeaders(process.env, true) },

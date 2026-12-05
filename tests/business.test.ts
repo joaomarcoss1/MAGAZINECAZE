@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import { bunnyPlayerUrl } from "../src/lib/courses/bunny";
 import { test } from "node:test";
+import { runInNewContext } from "node:vm";
 import { merchantGtin, merchantItem } from "../src/lib/catalog/merchant-format";
 import { isValidCPF } from "../src/lib/validators";
 import { installments, pixPrice } from "../src/lib/format";
@@ -11,6 +12,8 @@ import { verifyMercadoPagoSignature } from "../src/lib/payments/mercadopago";
 import { productSupplierSchema, supplierSchema } from "../src/lib/suppliers";
 import { buildGa4Purchase, ga4Purchase, ga4Settings, sendGa4Event } from "../src/lib/analytics/ga4";
 import { buildMetaPurchase, metaBrowser, metaPurchase, metaSettings, sendMetaPurchase } from "../src/lib/analytics/meta";
+import { pixelFramePolicy, pixelFrameScript } from "../src/lib/analytics/pixel-frame";
+import { pixelOrigins, pixelSettings } from "../src/lib/analytics/pixels";
 
 test("GA4 envia compra com identificador estável, preço líquido e frete separado", async (t) => {
   const env: NodeJS.ProcessEnv = {
@@ -95,6 +98,44 @@ test("Meta confirma compras com id estável e usa apenas metadados de marketing 
   assert.equal(await sendMetaPurchase(payload, settings), "failed");
   collector.mock.mockImplementation(async () => { throw new Error("delivery uncertain"); });
   assert.equal(await sendMetaPurchase(payload, settings), "failed");
+});
+
+test("pixels isolados só carregam os provedores para um evento válido da loja", () => {
+  assert.equal(pixelOrigins("https://loja.example", "https://loja.example"), null);
+  assert.equal(pixelOrigins("https://loja.example/path", "https://pixels.example"), null);
+  const settings = pixelSettings({
+    NODE_ENV: "test", NEXT_PUBLIC_SITE_URL: "https://loja.example", NEXT_PUBLIC_MARKETING_FRAME_ORIGIN: "https://pixels.example",
+    META_BROWSER_PIXEL_ENABLED: "1", META_PIXEL_ID: "12345678",
+    TIKTOK_BROWSER_PIXEL_ENABLED: "1", TIKTOK_PIXEL_ID: "A123456789",
+  })!;
+  const parent = {};
+  const scripts: string[] = [];
+  type Message = { source: object; origin: string; data: unknown };
+  let receive: (input: Message) => void = () => {};
+  const window = {
+    addEventListener(_event: string, listener: (input: Message) => void) { receive = listener; },
+    fbq: undefined as { queue: unknown[][] } | undefined,
+    ttq: undefined as unknown[][] | undefined,
+  };
+  runInNewContext(pixelFrameScript(settings), {
+    parent, window, document: { createElement: () => ({}), head: { append: (script: { src: string }) => scripts.push(script.src) } },
+  });
+  const data = {
+    event: "add_to_cart", value: 25, items: [{ item_id: "ba229fec-1ae3-4e42-9200-ae1700a608ae", quantity: 2, price: 12.5 }],
+  };
+  receive({ source: parent, origin: "https://estranho.example", data });
+  receive({ source: {}, origin: settings.shop, data });
+  receive({ source: parent, origin: settings.shop, data: { ...data, event: "constructor" } });
+  receive({ source: parent, origin: settings.shop, data: { ...data, items: [{ item_id: "person@example.com" }] } });
+  assert.equal(scripts.length, 0);
+  receive({ source: parent, origin: settings.shop, data });
+  receive({ source: parent, origin: settings.shop, data: { ...data, event: "begin_checkout" } });
+  assert.equal(scripts.length, 2);
+  assert.equal(window.fbq?.queue[2][2], "AddToCart");
+  assert.equal(window.fbq?.queue[3][2], "InitiateCheckout");
+  assert.equal(window.ttq?.[0][1], "AddToCart");
+  assert.equal(window.ttq?.[1][1], "InitiateCheckout");
+  assert.match(pixelFramePolicy(settings, "fixture"), /frame-ancestors https:\/\/loja\.example/);
 });
 
 test("CPF confere os dígitos verificadores", () => {

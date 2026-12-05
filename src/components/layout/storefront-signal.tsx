@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef } from "react";
-import { cookieConsentKey } from "@/lib/cookie-consent";
+import { cookieConsentKey, onlyEssential } from "@/lib/cookie-consent";
 import type { StorefrontEvent, StorefrontItem } from "@/lib/operations/storefront-events";
 import { trackStorefrontEvent } from "@/lib/operations/storefront-events-client";
 
 export function StorefrontSignal({ event, items }: { event: StorefrontEvent; items: StorefrontItem[] }) {
-  const sent = useRef(false);
+  const sent = useRef(onlyEssential);
   const report = useEffectEvent(() => {
-    if (!sent.current) sent.current = trackStorefrontEvent(event, items);
+    sent.current = trackStorefrontEvent(event, items, sent.current);
   });
   useEffect(() => {
     const onConsent = () => report();

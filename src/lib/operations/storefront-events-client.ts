@@ -1,18 +1,26 @@
 "use client";
 
-import { cookieConsentKey, readConsent } from "@/lib/cookie-consent";
+import { cookieConsentKey, onlyEssential, readConsent, type ConsentChoice } from "@/lib/cookie-consent";
+import { requestMarketingPixel } from "@/lib/analytics/pixel-client";
 import type { StorefrontEvent, StorefrontItem } from "./storefront-events";
 
-export function trackStorefrontEvent(event: StorefrontEvent, items: StorefrontItem[]) {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || typeof window === "undefined") return false;
+export function trackStorefrontEvent(event: StorefrontEvent, items: StorefrontItem[], sent: ConsentChoice = onlyEssential): ConsentChoice {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || typeof window === "undefined") return sent;
+  let choice: ConsentChoice | null;
   try {
-    if (!readConsent(localStorage.getItem(cookieConsentKey))?.analytics) return false;
+    choice = readConsent(localStorage.getItem(cookieConsentKey));
   } catch {
-    return false;
+    return sent;
   }
-  void fetch("/api/metricas/eventos", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ event, ...(items.length <= 30 ? { items } : {}) }), keepalive: true,
-  }).catch(() => {});
-  return true;
+  if (!choice) return sent;
+  if (choice.analytics && !sent.analytics) {
+    void fetch("/api/metricas/eventos", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event, ...(items.length <= 30 ? { items } : {}) }), keepalive: true,
+    }).catch(() => {});
+  }
+  return {
+    analytics: sent.analytics || choice.analytics,
+    marketing: sent.marketing || (choice.marketing && requestMarketingPixel(event, items)),
+  };
 }
