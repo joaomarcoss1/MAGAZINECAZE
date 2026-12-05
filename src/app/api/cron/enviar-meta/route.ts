@@ -2,17 +2,14 @@ import { metric } from "@vercel/functions";
 import { z } from "zod";
 import { buildMetaPurchase, metaPurchase, metaSettings, sendMetaPurchase } from "@/lib/analytics/meta";
 import { cookiePolicyVersion } from "@/lib/cookie-consent";
-import { validCron } from "@/lib/security/cron";
-import { createAdminClient } from "@/lib/supabase/server";
+import { monitoredCron } from "@/lib/operations/monitored-cron";
 
 export const maxDuration = 60;
 const batch = z.array(z.object({ order_id: z.uuid(), lease_id: z.uuid() }));
 
-export async function GET(request: Request) {
-  if (!validCron(request)) return Response.json({ error: "Acesso negado." }, { status: 401 });
+export const GET = monitoredCron("meta", async (db) => {
   const settings = metaSettings();
-  const db = settings && createAdminClient();
-  if (!settings || !db) return Response.json({ error: "Meta indisponível." }, { status: 503 });
+  if (!settings) return Response.json({ error: "Meta indisponível." }, { status: 503 });
   const start = performance.now();
   const claimed = await db.rpc("claim_checkout_conversions", { p_provider: "meta" });
   const jobs = batch.safeParse(claimed.data);
@@ -37,4 +34,4 @@ export async function GET(request: Request) {
   metric("analytics.meta.purchases", totals.sent, { outcome: "sent" });
   metric("analytics.meta.purchases", failures, { outcome: "error" });
   return Response.json(totals, { status: failures ? 503 : 200 });
-}
+});

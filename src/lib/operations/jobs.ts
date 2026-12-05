@@ -5,6 +5,8 @@ export const operationalJobs = {
   fiscal: "Documentos fiscais",
   suppliers: "Repasses por e-mail",
   imports: "Importação de catálogo",
+  ga4: "Envio de compras ao GA4",
+  meta: "Envio de compras à Meta",
 } as const;
 
 export type OperationalJob = keyof typeof operationalJobs;

@@ -6,6 +6,8 @@ export const operationalQueues = {
   fiscal: "Documentos fiscais",
   suppliers: "Repasses atrasados",
   imports: "Importações de catálogo",
+  ga4: "Compras no GA4",
+  meta: "Compras na Meta",
 };
 
 const total = z.number().int().nonnegative();

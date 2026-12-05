@@ -30,6 +30,12 @@ Defina `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` e `SENTRY_PROJECT` em builds confiávei
 
 ## Últimas execuções dos processos
 
-A migração `0066_job_health.sql` registra a última execução e o último sucesso de seis processos. O painel também mostra falhas consecutivas e o código HTTP. O estado “Sem execução registrada” indica que o job ainda não apresentou resultado ao banco. Confira o agendamento e a configuração quando o processo já deveria estar ativo.
+A migração `0066_job_health.sql` registra a última execução e o último sucesso dos processos. O painel também mostra falhas consecutivas e o código HTTP. O estado “Sem execução registrada” indica que o job ainda não apresentou resultado ao banco. Confira o agendamento e a configuração quando o processo já deveria estar ativo.
 
 A métrica `ops.job.run_ms` separa o processo e o resultado. Use a idade das filas junto com a última execução para distinguir atraso de processamento de falhas intermitentes.
+
+## Filas de conversão
+
+Com `0074_conversion_job_health.sql`, o painel e a sondagem operacional incluem os envios de compras ao GA4 e à Meta. Compare as pendências disponíveis, a espera e os itens em revisão com a última execução de cada cron. Um envio da Meta sem confirmação entra em revisão após vencer a reserva e pode ser conferido no Gerenciador de Eventos pelo identificador de conversão.
+
+As métricas existentes `analytics.ga4.purchases` e `analytics.meta.purchases` registram contagens por resultado. A saúde dos crons usa `ops.job.run_ms` com `job=ga4` ou `job=meta`. A sondagem inclui as duas filas nas métricas `ops.queue.ready`, `ops.queue.oldest_seconds` e `ops.queue.attention`.

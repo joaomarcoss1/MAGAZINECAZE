@@ -2,18 +2,15 @@ import { metric } from "@vercel/functions";
 import { z } from "zod";
 import { buildGa4Purchase, ga4Purchase, ga4Settings, sendGa4Event } from "@/lib/analytics/ga4";
 import { cookiePolicyVersion } from "@/lib/cookie-consent";
-import { validCron } from "@/lib/security/cron";
-import { createAdminClient } from "@/lib/supabase/server";
+import { monitoredCron } from "@/lib/operations/monitored-cron";
 
 export const maxDuration = 60;
 
 const batch = z.array(z.object({ order_id: z.uuid(), lease_id: z.uuid() }));
 
-export async function GET(request: Request) {
-  if (!validCron(request)) return Response.json({ error: "Acesso negado." }, { status: 401 });
+export const GET = monitoredCron("ga4", async (db) => {
   const settings = ga4Settings();
-  const db = settings && createAdminClient();
-  if (!settings || !db) return Response.json({ error: "GA4 indisponível." }, { status: 503 });
+  if (!settings) return Response.json({ error: "GA4 indisponível." }, { status: 503 });
   const start = performance.now();
   const claimed = await db.rpc("claim_ga4_purchases");
   const jobs = batch.safeParse(claimed.data);
@@ -34,4 +31,4 @@ export async function GET(request: Request) {
   metric("analytics.ga4.purchases", totals.sent, { outcome: "sent" });
   metric("analytics.ga4.purchases", failures, { outcome: "error" });
   return Response.json(totals, { status: failures ? 503 : 200 });
-}
+});
