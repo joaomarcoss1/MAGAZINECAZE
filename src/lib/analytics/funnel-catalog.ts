@@ -1,11 +1,8 @@
 import "server-only";
 import { getProductsByIds, getProductVariants } from "@/lib/catalog/repository";
-import type { StorefrontEvent, StorefrontItem } from "@/lib/operations/storefront-events";
-import { ga4Identity } from "./ga4";
+import type { StorefrontItem } from "@/lib/operations/storefront-events";
 
-export async function buildGa4Funnel(
-  event: StorefrontEvent, lines: StorefrontItem[], visitor: string, pseudonymKey: string,
-) {
+export async function storefrontEventValues(lines: StorefrontItem[]) {
   const productIds = [...new Set(lines.map((line) => line.id))];
   const variantProductIds = [...new Set(lines.flatMap((line) => line.variantId ? [line.id] : []))];
   const [products, variants] = await Promise.all([getProductsByIds(productIds), getProductVariants(variantProductIds)]);
@@ -21,8 +18,5 @@ export async function buildGa4Funnel(
     totalCents += quantity * cents;
     items.push({ item_id: variant ? variant.id : product.id, quantity, price: cents / 100 });
   }
-  return {
-    ...ga4Identity(visitor, pseudonymKey),
-    events: [{ name: event, params: { currency: "BRL", value: totalCents / 100, items } }],
-  };
+  return { currency: "BRL" as const, value: totalCents / 100, items };
 }

@@ -1,6 +1,7 @@
 import { localCatalogImageOrigin } from "../catalog/image-origins";
 import { sentryIngestOrigin } from "../operations/error-dsn";
 import { isProduction } from "../env";
+import { pixelSettings } from "../analytics/pixels";
 
 export function securityHeaders(env: NodeJS.ProcessEnv, card = false) {
   const turnstile = "https://challenges.cloudflare.com";
@@ -8,6 +9,7 @@ export function securityHeaders(env: NodeJS.ProcessEnv, card = false) {
   const analytics = "https://va.vercel-scripts.com https://vitals.vercel-insights.com";
   const supabase = env.NEXT_PUBLIC_SUPABASE_URL ? new URL(env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
   const sentry = sentryIngestOrigin(env.NEXT_PUBLIC_SENTRY_DSN) ?? "";
+  const pixels = pixelSettings(env)?.frame;
   const script = ["'self'", "'unsafe-inline'", turnstile, "https://va.vercel-scripts.com",
     ...(card ? ["https://sdk.mercadopago.com", "https://http2.mlstatic.com"] : []),
     ...(env.NODE_ENV === "development" ? ["'unsafe-eval'"] : [])];
@@ -18,7 +20,7 @@ export function securityHeaders(env: NodeJS.ProcessEnv, card = false) {
     [ "img-src 'self' data: blob:", localCatalogImageOrigin(env.NEXT_PUBLIC_SUPABASE_URL) ].filter(Boolean).join(" "),
     "font-src 'self'",
     `connect-src 'self' ${turnstile} ${analytics} ${sentry} https://viacep.com.br https://api.mercadopago.com ${supabase}${card ? " https://*.mercadopago.com https://*.mercadolibre.com https://*.mlstatic.com" : ""}`.trim(),
-    `frame-src ${turnstile} https://www.mercadopago.com.br https://www.youtube-nocookie.com${bunny}${card ? " https:" : ""}`,
+    `frame-src ${turnstile} https://www.mercadopago.com.br https://www.youtube-nocookie.com${bunny}${pixels ? " " + pixels : ""}${card ? " https:" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
