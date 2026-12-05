@@ -2,13 +2,27 @@
 
 Data do diagnóstico: 27/11/2026. Base: `6c1039cc6860293b2e39786deb10a05dd05f0932`.
 
+## Revisão da Fase 10
+
+| Etapa | Evidência para revisão |
+|---|---|
+| Checkout acessível | Seleção de pagamento pelo teclado, mensagens do Pix e foco nos campos inválidos. [PR #90](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/90) |
+| Desempenho móvel | Medianas Lighthouse locais de 97 na home e 99 na categoria, no produto e no checkout. O JavaScript respeitou os quatro orçamentos. [PR #92](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/92) |
+| Isolamento de pedidos | Migração 0073 e teste com duas contas no Supabase local, incluindo compra como convidado. [PR #93](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/93) |
+| Cobertura | 96,28% de linhas no conjunto documentado de regras de negócio, com mínimo de 80% no CI. [PR #94](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/94) |
+| Preparação do lançamento | Checklist, checagem de variáveis e sondagem HTTP somente de leitura. [PR #95](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/95) · [PR #96](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/96) |
+| Operação | Migração 0074 com saúde das filas e crons de GA4 e Meta. [PR #97](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/97) |
+| Testes móveis | WebKit e Chromium com bancos efêmeros separados no CI. [PR #98](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/98) |
+
+Os PRs estão empilhados. Revise as bases informadas em cada PR antes de juntar as alterações. A liberação das vendas depende do domínio, das credenciais, do catálogo real e das verificações fiscais e de pagamento. Registre as provas de staging e produção e acompanhe a abertura gradual pelo checklist. [Checklist de lançamento](GO-LIVE.md)
+
 ## Como avançar
 
 O proprietário pediu execução por fases, com controle entre entregas. Este documento divide a Fase 0 do PROMPT-PRODUCAO.md em etapas menores. Cada etapa termina com relatório, evidências e parada para revisão. A conclusão de uma etapa não autoriza automaticamente a seguinte.
 
 O prompt é o roteiro de requisitos; suas afirmações sobre o estado atual são verificadas no código. Nenhuma configuração comercial, identidade da empresa ou credencial deve ser inventada. Segredos serão configurados nos ambientes, não enviados em chat ou versionados.
 
-## Entrega atual: 0A — diagnóstico
+## Histórico da entrega 0A · diagnóstico
 
 - Repositório clonado do GitHub; nenhuma alteração funcional aplicada.
 - Comparação do ZIP: 95 arquivos de texto iguais após normalizar CRLF/LF e quatro imagens idênticas por SHA-256. Única diferença de conteúdo: `.gitignore`. GitHub será a fonte de trabalho.
@@ -92,9 +106,9 @@ A ordem numérica organiza o trabalho, mas não libera vendas antecipadamente: c
 - 5: escolha da plataforma de alunos e regras de acesso.
 - 8–10: infraestrutura, orçamento, domínio e decisão de lançamento.
 
-## Próximo ponto de controle
+## Ponto de controle registrado na etapa 0A
 
-Revisar o diagnóstico e autorizar a etapa 0B. A Fase 0 completa permanece pendente; a entrega 0A não modifica o funcionamento da loja.
+O diagnóstico foi disponibilizado para revisão antes da etapa 0B. A entrega 0A foi documental.
 
 ## Resultado da etapa 0B
 
