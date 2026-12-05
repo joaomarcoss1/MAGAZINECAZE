@@ -4,6 +4,7 @@ for (const method of ["Pix", "Cartão"] as const) {
   test(`compra de produto digital com ${method} simulado`, async ({ page }) => {
     await page.goto("/produto/enem-completo-2027");
     await page.getByRole("button", { name: "Comprar agora" }).first().click();
+    await expect(page).toHaveURL(/\/checkout$/);
     await page.getByLabel("Nome completo").fill("Cliente de Teste");
     await page.getByRole("textbox", { name: /^E-mail/ }).fill("comprador@example.com");
     await page.getByLabel("Celular (WhatsApp)").fill("85912345678");

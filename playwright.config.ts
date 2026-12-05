@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 const baseURL = "http://127.0.0.1:3210";
 
@@ -12,6 +12,14 @@ export default defineConfig({
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   use: { baseURL, trace: "retain-on-failure" },
+  projects: [
+    { name: "chromium", use: { browserName: "chromium" } },
+    {
+      name: "webkit-mobile",
+      use: devices["iPhone 13"],
+      testMatch: /\/(?:checkout|cookie-consent|account-auth)\.spec\.ts$/,
+    },
+  ],
   webServer: {
     command: "npm run start -- --hostname 127.0.0.1 --port 3210",
     url: baseURL,

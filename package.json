@@ -10,7 +10,8 @@
     "db:seed-sql": "node scripts/gen-seed.mjs src/lib/catalog/seed.ts > supabase/seed.sql",
     "test:env": "node --test tests/env.test.mjs",
     "test": "node scripts/test-unit.mjs",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project=chromium",
+    "test:e2e:mobile": "playwright test --project=webkit-mobile",
     "benchmark:http": "node scripts/benchmark-local.mjs"
   },
   "dependencies": {

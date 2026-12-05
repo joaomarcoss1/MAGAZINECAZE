@@ -5,6 +5,7 @@ import { Check, ShoppingCart } from "lucide-react";
 import type { Product } from "@/lib/catalog/types";
 import { useCart } from "@/store/cart";
 import { Button } from "@/components/ui/button";
+import { useHydrated } from "@/components/cart/use-hydrated";
 
 export function AddToCartButton({
   product,
@@ -20,6 +21,7 @@ export function AddToCartButton({
   const add = useCart((s) => s.add);
   const router = useRouter();
   const [added, setAdded] = useState(false);
+  const ready = useHydrated();
 
   if (buyNow) {
     return (
@@ -27,6 +29,7 @@ export function AddToCartButton({
         variant="buy"
         size={size}
         className={className}
+        disabled={!ready}
         onClick={() => {
           add(product);
           router.push("/checkout");
@@ -42,6 +45,7 @@ export function AddToCartButton({
       variant={added ? "pix" : "outline"}
       size={size}
       className={className}
+      disabled={!ready}
       onClick={() => {
         add(product);
         setAdded(true);

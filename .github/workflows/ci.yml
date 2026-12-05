@@ -24,6 +24,21 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
 
+  mobile:
+    name: Checkout e consentimento no WebKit móvel
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps webkit
+      - run: npm run test:e2e:mobile
+
   supabase:
     name: Checkout com Supabase local
     runs-on: ubuntu-latest
