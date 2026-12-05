@@ -1,5 +1,6 @@
 import "server-only";
 import { cookiePolicyVersion } from "@/lib/cookie-consent";
+import type { MetaBrowser } from "@/lib/analytics/meta";
 import type { Campaign } from "@/lib/campaign";
 import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -98,9 +99,9 @@ function rowToOrder(r: OrderRow): Order {
 export async function createOrder(
   data: Omit<Order, "id" | "number" | "createdAt" | "paidAt" | "status" | "paymentId" | "pix" | "checkoutUrl" | "reservationEndsAt">,
   key: string, digest: string,
-  attribution: { coupon?: string; affiliate?: string | null; campaign?: Campaign | null; visit?: string; ga4Visitor?: string } = {},
+  attribution: { coupon?: string; affiliate?: string | null; campaign?: Campaign | null; visit?: string; ga4Visitor?: string; meta?: MetaBrowser } = {},
 ): Promise<Order> {
-  const { coupon, affiliate, campaign, visit, ga4Visitor } = attribution;
+  const { coupon, affiliate, campaign, visit, ga4Visitor, meta } = attribution;
   const db = createAdminClient();
   if (!db) {
     if (coupon) throw new CheckoutConflict("Cupons exigem o catálogo conectado ao Supabase.");
@@ -129,7 +130,7 @@ export async function createOrder(
   }
 
   const attributed = coupon ? "create_checkout_with_coupon" : "create_checkout_order";
-  const operation = ga4Visitor ? "create_checkout_with_ga4"
+  const operation = ga4Visitor || meta ? "create_checkout_with_conversions"
     : visit ? "create_checkout_with_visit" : campaign ? "create_checkout_with_campaign" : attributed;
   const { data: id, error } = await db.rpc(operation, {
     p_order: {
@@ -143,7 +144,8 @@ export async function createOrder(
       type: i.type, unit_price_cents: i.unitPriceCents, quantity: i.quantity,
     })),
     p_key: key, p_digest: digest, ...(coupon ? { p_coupon: coupon } : {}), ...(campaign ? { p_tags: campaign } : {}), ...(visit ? { p_visit: visit } : {}),
-    ...(ga4Visitor ? { p_visitor: ga4Visitor, p_policy: cookiePolicyVersion } : {}),
+    ...(ga4Visitor || meta ? { p_analytics_visitor: ga4Visitor, p_policy: cookiePolicyVersion } : {}),
+    ...(meta ? { p_marketing_visitor: meta.visitor, p_user_agent: meta.userAgent, p_fbp: meta.fbp, p_fbc: meta.fbc } : {}),
   });
   if (error?.code === "P0001") throw new CheckoutConflict("Estoque insuficiente.");
   if (error?.code === "P0003") throw new CheckoutConflict("Cupom indisponível para este pedido.");
