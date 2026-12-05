@@ -24,25 +24,20 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
 
-  mobile:
-    name: Checkout e consentimento no WebKit móvel
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npx playwright install --with-deps webkit
-      - run: npm run test:e2e:mobile
-
   supabase:
-    name: Checkout com Supabase local
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Checkout com Supabase local
+            browser: chromium
+            suite: test:e2e
+          - name: Checkout e consentimento no WebKit móvel
+            browser: webkit
+            suite: test:e2e:mobile
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -53,9 +48,10 @@ jobs:
         with:
           version: 2.76.8
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: supabase start
       - name: Mede consultas com cinco mil produtos fictícios
+        if: matrix.browser == 'chromium'
         run: docker exec -i supabase_db_magazine-caze psql -X -U postgres -v ON_ERROR_STOP=1 < scripts/benchmark-catalog.sql
       - name: Exporta as credenciais efêmeras do banco local
         shell: bash
@@ -72,4 +68,4 @@ jobs:
             echo "SUPABASE_SERVICE_ROLE_KEY=$service"
           } >> "$GITHUB_ENV"
       - run: npm run build
-      - run: npm run test:e2e
+      - run: npm run ${{ matrix.suite }}
