@@ -16,8 +16,19 @@ for (const method of ["Pix", "Cartão"] as const) {
     await page.getByRole("button", { name: method === "Pix" ? /Pagar.*com Pix/ : /Pagar.*no cartão/ }).click();
     await expect(page).toHaveURL(/\/pedido\/[a-f0-9-]+/);
     await expect(page.getByRole("heading", { name: /Finalize o pagamento/ })).toBeVisible();
+    if (method === "Pix") {
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, "clipboard", {
+          configurable: true, value: { writeText: async () => { throw new Error("Clipboard unavailable"); } },
+        });
+      });
+      await page.getByRole("button", { name: "Copiar", exact: true }).click();
+      await expect(page.getByRole("textbox", { name: "Código Pix copia e cola" })).toBeFocused();
+      await expect(page.getByRole("status").filter({ hasText: "Código selecionado" })).toBeVisible();
+    }
     await page.getByRole("button", { name: "Simular pagamento aprovado" }).click();
     await expect(page.getByRole("heading", { name: /Pagamento aprovado/ })).toBeVisible();
+    await expect(page.locator('[aria-live="polite"]').filter({ hasText: /Pagamento aprovado/ })).toBeVisible();
     if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
       await expect(page.getByRole("link", { name: "Entre na conta para acessar" })).toBeVisible();
     } else {
@@ -77,3 +88,27 @@ for (const method of ["Pix", "Cartão"] as const) {
     }
   });
 }
+
+test("checkout mantém rótulos, foco e seleção de pagamento pelo teclado", async ({ page }) => {
+  await page.goto("/produto/enem-completo-2027");
+  const skip = page.getByRole("link", { name: "Ir para o conteúdo" });
+  await skip.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  await page.getByRole("button", { name: "Só necessários" }).click();
+  await page.getByRole("button", { name: "Comprar agora" }).first().click();
+  const pix = page.getByRole("radio", { name: /^Pix/ });
+  const card = page.getByRole("radio", { name: /^Cartão de crédito/ });
+  await pix.press("ArrowRight");
+  await expect(card).toBeChecked();
+  await expect(card).toBeFocused();
+  const outline = await card.locator("..").evaluate((label) => getComputedStyle(label).outlineStyle);
+  expect(outline).toBe("solid");
+  await card.press("ArrowLeft");
+  await expect(pix).toBeChecked();
+  await page.getByRole("button", { name: /Pagar.*com Pix/ }).click();
+  const name = page.getByRole("textbox", { name: "Nome completo" });
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toHaveAccessibleDescription("Informe nome e sobrenome");
+  await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveAccessibleDescription("E-mail inválido");
+});

@@ -50,9 +50,11 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         ) : (
           <XCircle className="mx-auto size-16 text-coral-500" />
         )}
-        <h1 className="mt-4 text-3xl font-extrabold">
-          {paid ? "Pagamento aprovado! 🎉" : pending ? "Quase lá! Finalize o pagamento" : orderStatusLabel[order.status]}
-        </h1>
+        <div aria-live="polite" aria-atomic="true">
+          <h1 className="mt-4 text-3xl font-extrabold">
+            {paid ? "Pagamento aprovado! 🎉" : pending ? "Quase lá! Finalize o pagamento" : orderStatusLabel[order.status]}
+          </h1>
+        </div>
         <p className="mt-2 text-ink-500">
           Pedido <strong className="text-ink-900">{order.number}</strong> · {formatDate(order.createdAt)}
         </p>
