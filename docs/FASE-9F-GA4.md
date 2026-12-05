@@ -1,6 +1,6 @@
 # Fase 9F · Compras no GA4
 
-A loja coloca uma compra na fila após o pagamento ser aprovado, se havia consentimento para métricas no checkout. Antes de enviar, o servidor confere novamente o consentimento e o status do pedido. Uma mudança de preferência descarta o evento pendente. A mensagem contém um identificador pseudônimo, o UUID do pedido, os itens, o valor líquido e o frete. O Google usa o UUID no campo `transaction_id` para conciliar possíveis reenvios. [Referência de comércio eletrônico e deduplicação](https://support.google.com/analytics/answer/12313109)
+A loja coloca uma compra na fila após o pagamento ser aprovado, se havia consentimento para métricas no checkout. Antes de enviar, o servidor confere novamente o consentimento e o status do pedido. Uma mudança de preferência descarta o evento pendente. A mensagem contém um identificador pseudônimo, uma referência exclusiva de conversão, os itens, o valor líquido e o frete. O Google usa a referência no campo `transaction_id` para conciliar possíveis reenvios. [Referência de comércio eletrônico e deduplicação](https://support.google.com/analytics/answer/12313109)
 
 ## Homologação
 

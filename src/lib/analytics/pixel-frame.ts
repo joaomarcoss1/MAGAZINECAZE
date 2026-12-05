@@ -22,7 +22,7 @@ export function pixelFrameScript(settings: Settings) {
   const config = JSON.stringify({ shop: settings.shop, meta: settings.meta, tiktok: settings.tiktok }).replace(/</g, "\\u003c");
   return `(() => {
     const settings = ${config};
-    const names = { view_item: "ViewContent", add_to_cart: "AddToCart", begin_checkout: "InitiateCheckout" };
+    const names = { view_item: "ViewContent", add_to_cart: "AddToCart", begin_checkout: "InitiateCheckout", purchase: "Purchase" };
     const load = (url) => {
       const tag = document.createElement("script");
       tag.src = url;
@@ -68,20 +68,27 @@ export function pixelFrameScript(settings: Settings) {
         || !Number.isFinite(data.value) || data.value < 0) return;
       if (!data.items.every((item) => item && typeof item.item_id === "string" && /^[0-9a-f-]{36}$/i.test(item.item_id)
         && Number.isInteger(item.quantity) && item.quantity > 0 && Number.isFinite(item.price) && item.price >= 0)) return;
+      const purchase = data.event === "purchase";
+      if (purchase && ((data.provider !== "meta" && data.provider !== "tiktok")
+        || typeof data.event_id !== "string" || !/^[0-9a-f-]{36}$/i.test(data.event_id))) return;
       const event = names[data.event];
       const common = { currency: "BRL", value: data.value, content_type: "product" };
-      if (settings.meta) {
+      if (settings.meta && (!purchase || data.provider === "meta")) {
         if (!window.fbq) meta();
-        window.fbq("trackSingle", settings.meta, event, {
+        const params = {
           ...common, content_ids: data.items.map((item) => item.item_id),
           contents: data.items.map((item) => ({ id: item.item_id, quantity: item.quantity, item_price: item.price })),
-        });
+        };
+        if (purchase) window.fbq("trackSingle", settings.meta, event, params, { eventID: data.event_id });
+        else window.fbq("trackSingle", settings.meta, event, params);
       }
-      if (settings.tiktok) {
+      if (settings.tiktok && (!purchase || data.provider === "tiktok")) {
         if (!window.ttq) tiktok();
-        window.ttq.track(event, {
+        const params = {
           ...common, contents: data.items.map((item) => ({ content_id: item.item_id, quantity: item.quantity, price: item.price })),
-        });
+        };
+        if (purchase) window.ttq.track(event, params, { event_id: data.event_id });
+        else window.ttq.track(event, params);
       }
     });
   })();`;

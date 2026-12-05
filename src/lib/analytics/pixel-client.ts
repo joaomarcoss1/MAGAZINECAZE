@@ -1,6 +1,7 @@
 "use client";
 
 import { cookieConsentKey, readConsent } from "@/lib/cookie-consent";
+import { z } from "zod";
 import type { StorefrontEvent, StorefrontItem } from "@/lib/operations/storefront-events";
 import { marketingEvent, pixelFramePath, pixelOrigins, type MarketingEvent } from "./pixels";
 
@@ -61,4 +62,20 @@ export function requestMarketingPixel(event: StorefrontEvent, items: StorefrontI
     if (parsed.success) dispatchPixel(frameOrigin, parsed.data);
   }).catch(() => {});
   return true;
+}
+
+export function requestPurchasePixel(order: string) {
+  if (!origins || window.location.origin !== origins.shop || !marketingAllowed()) return;
+  const frameOrigin = origins.frame;
+  void fetch("/api/metricas/pixels/compra", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order }), keepalive: true,
+  }).then(async (response) => {
+    if (response.status !== 200) return;
+    const parsed = z.array(marketingEvent).max(2).safeParse(await response.json());
+    if (parsed.success) {
+      for (const message of parsed.data) {
+        if (message.event === "purchase") dispatchPixel(frameOrigin, message);
+      }
+    }
+  }).catch(() => {});
 }

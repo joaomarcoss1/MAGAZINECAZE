@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getProductVariants, getProductsByIds } from "@/lib/catalog/repository";
 import { ga4Settings } from "@/lib/analytics/ga4";
 import { metaBrowser, metaSettings } from "@/lib/analytics/meta";
+import { pixelSettings } from "@/lib/analytics/pixels";
 import { consentedVisitor } from "@/lib/consent-server";
 import { measuredVisit } from "@/lib/visit-server";
 import { checkoutCampaign } from "@/lib/campaign-server";
@@ -107,10 +108,13 @@ async function checkout(req: NextRequest, trace: PaymentTrace) {
     }
     const discount = input.method === "pix" ? subtotal - pixPrice(subtotal) : 0;
     const total = subtotal - discount + shipping;
+    const pixels = pixelSettings();
+    const metaEnabled = Boolean(metaSettings());
     const [affiliate, campaign, visit, marketingVisitor] = await Promise.all([
-      checkoutAffiliate(req), checkoutCampaign(req), measuredVisit(req), metaSettings() && consentedVisitor(req, "marketing"),
+      checkoutAffiliate(req), checkoutCampaign(req), measuredVisit(req),
+      (metaEnabled || pixels?.tiktok) ? consentedVisitor(req, "marketing") : null,
     ]);
-    const meta = marketingVisitor ? metaBrowser(
+    const meta = metaEnabled && marketingVisitor ? metaBrowser(
       marketingVisitor, req.headers.get("user-agent"), req.cookies.get("_fbp")?.value, req.cookies.get("_fbc")?.value,
     ) : undefined;
     const order = await createOrder({
@@ -127,6 +131,8 @@ async function checkout(req: NextRequest, trace: PaymentTrace) {
     }, key.data, digest, {
       coupon: input.coupon, affiliate, campaign, visit: visit?.key,
       ga4Visitor: ga4Settings() ? visit?.visitor : undefined, meta,
+      browserPixels: marketingVisitor && (pixels?.tiktok || (pixels?.meta && meta))
+        ? { visitor: marketingVisitor, meta: Boolean(pixels.meta && meta), tiktok: Boolean(pixels.tiktok) } : undefined,
     });
     trace.orderId = order.id;
     return await paymentFor(order, input.cardBrick);
