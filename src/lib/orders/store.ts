@@ -1,4 +1,5 @@
 import "server-only";
+import { cookiePolicyVersion } from "@/lib/cookie-consent";
 import type { Campaign } from "@/lib/campaign";
 import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -96,8 +97,10 @@ function rowToOrder(r: OrderRow): Order {
 
 export async function createOrder(
   data: Omit<Order, "id" | "number" | "createdAt" | "paidAt" | "status" | "paymentId" | "pix" | "checkoutUrl" | "reservationEndsAt">,
-  key: string, digest: string, coupon?: string, affiliate?: string | null, campaign?: Campaign | null, visit?: string | null,
+  key: string, digest: string,
+  attribution: { coupon?: string; affiliate?: string | null; campaign?: Campaign | null; visit?: string; ga4Visitor?: string } = {},
 ): Promise<Order> {
+  const { coupon, affiliate, campaign, visit, ga4Visitor } = attribution;
   const db = createAdminClient();
   if (!db) {
     if (coupon) throw new CheckoutConflict("Cupons exigem o catálogo conectado ao Supabase.");
@@ -126,7 +129,8 @@ export async function createOrder(
   }
 
   const attributed = coupon ? "create_checkout_with_coupon" : "create_checkout_order";
-  const operation = visit ? "create_checkout_with_visit" : campaign ? "create_checkout_with_campaign" : attributed;
+  const operation = ga4Visitor ? "create_checkout_with_ga4"
+    : visit ? "create_checkout_with_visit" : campaign ? "create_checkout_with_campaign" : attributed;
   const { data: id, error } = await db.rpc(operation, {
     p_order: {
       number: newOrderNumber(), user_id: data.userId, customer: data.customer,
@@ -139,6 +143,7 @@ export async function createOrder(
       type: i.type, unit_price_cents: i.unitPriceCents, quantity: i.quantity,
     })),
     p_key: key, p_digest: digest, ...(coupon ? { p_coupon: coupon } : {}), ...(campaign ? { p_tags: campaign } : {}), ...(visit ? { p_visit: visit } : {}),
+    ...(ga4Visitor ? { p_visitor: ga4Visitor, p_policy: cookiePolicyVersion } : {}),
   });
   if (error?.code === "P0001") throw new CheckoutConflict("Estoque insuficiente.");
   if (error?.code === "P0003") throw new CheckoutConflict("Cupom indisponível para este pedido.");

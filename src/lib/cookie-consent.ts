@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const cookiePolicyVersion = "2026-12-04.4";
+export const cookiePolicyVersion = "2026-12-05";
 export const visitorCookie = "caze-cookie-visitor";
 export const consentMaxAgeSeconds = 180 * 24 * 60 * 60;
 export const cookieConsentKey = "caze-preferencias-cookies";
