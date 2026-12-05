@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { validateEnv } from "../src/lib/env.ts";
 
@@ -48,4 +49,20 @@ test("produção fora da Vercel também exige HTTPS", () => {
     ...configured, VERCEL_ENV: undefined, APP_ENV: "production",
     NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
   }), /NEXT_PUBLIC_SITE_URL/);
+});
+
+test("verificação de lançamento informa nomes de variáveis sem imprimir valores", () => {
+  const env = { ...configured, CRON_SECRET: "cron-fixture", RESEND_API_KEY: "email-fixture", ORDER_EMAIL_FROM: "Loja <loja@example.com>" };
+  const run = (overrides = {}) => spawnSync(process.execPath, [
+    "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "scripts/check-production.mjs",
+  ], { env: { ...env, ...overrides }, encoding: "utf8" });
+
+  const valid = run();
+  assert.equal(valid.status, 0, valid.stderr);
+  const missing = run({ CRON_SECRET: "", NEXT_PUBLIC_SITE_URL: "https://loja.example/caminho", MERCADOPAGO_WEBHOOK_SECRET: "" });
+  assert.equal(missing.status, 1);
+  for (const name of ["CRON_SECRET", "NEXT_PUBLIC_SITE_URL", "MERCADOPAGO_WEBHOOK_SECRET"]) assert.match(missing.stderr, new RegExp(name));
+  for (const secret of ["email-fixture", env.MERCADOPAGO_ACCESS_TOKEN, env.SUPABASE_SERVICE_ROLE_KEY]) {
+    assert.equal(missing.stderr.includes(secret), false);
+  }
 });

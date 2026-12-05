@@ -50,7 +50,7 @@ Veja as instruções de [ambientes, migrações e CI](docs/AMBIENTES-E-CI.md) pa
 
 ## Colocando para vender de verdade
 
-1. **Supabase:** crie um projeto, rode `supabase/migrations/0001_init.sql` e, se quiser, `supabase/seed.sql` no SQL Editor.
+1. **Supabase.** Crie projetos separados de homologação e produção e aplique todas as migrações numeradas. Use os dados de exemplo apenas no ambiente local. [Ambientes e migrações](docs/AMBIENTES-E-CI.md)
 2. **Torne-se admin:** crie sua conta em `/entrar` e rode no SQL Editor:
    ```sql
    update profiles set role = 'admin' where id = (select id from auth.users where email = 'seu@email.com');
@@ -59,6 +59,8 @@ Veja as instruções de [ambientes, migrações e CI](docs/AMBIENTES-E-CI.md) pa
 4. **Mercado Pago:** pegue o Access Token e configure o webhook apontando para `https://SEU-DOMINIO/api/webhooks/mercadopago` (evento: Pagamentos). Copie a assinatura secreta.
 5. **Variáveis:** copie `.env.example` para `.env.local` (ou para as variáveis da Vercel) e preencha.
 6. **Deploy:** importe o repositório na Vercel.
+
+Use o [checklist de lançamento](docs/GO-LIVE.md) para registrar as provas de pagamento, entrega, fiscal, backup e DNS. O comando `npm run check:production` confere a configuração básica no ambiente da execução e mostra os nomes das variáveis pendentes.
 
 ## Estrutura
 
