@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { validateEnv } from "../src/lib/env.ts";
+import { checkRelease } from "../scripts/release-checks.mjs";
 
 const configured = {
   VERCEL_ENV: "production",
@@ -65,4 +66,34 @@ test("verificação de lançamento informa nomes de variáveis sem imprimir valo
   for (const secret of ["email-fixture", env.MERCADOPAGO_ACCESS_TOKEN, env.SUPABASE_SERVICE_ROLE_KEY]) {
     assert.equal(missing.stderr.includes(secret), false);
   }
+});
+
+test("sondagem de release usa apenas GET e sinaliza perda de proteção ou domínio incorreto", async () => {
+  const site = "https://loja.example";
+  const html = { "Content-Type": "text/html", "Content-Security-Policy": "frame-ancestors 'none'" };
+  const headers = { "Content-Type": "application/xml" };
+  const sitemap = (origin) => "<sitemapindex><sitemap><loc>" + origin + "/bloco.xml</loc></sitemap></sitemapindex>";
+  const pages = (broken) => ({
+    "/": () => new Response(broken ? "Modo demonstração" : "Magazine Cazé", { headers: html }),
+    "/checkout": () => new Response("Finalizar compra", { headers: html }),
+    "/conta": () => new Response(null, { status: 307, headers: { Location: broken ? "https://errado.example/entrar" : "/entrar?next=/conta" } }),
+    "/robots.txt": () => new Response("Sitemap: " + site + "/sitemap.xml\r\n"),
+    "/sitemap.xml": () => new Response(sitemap(broken ? "https://errado.example" : site), { headers }),
+    "/api/cron/sondar-operacao": () => new Response(null, { status: broken ? 200 : 401 }),
+    "/produto/curso-teste": () => new Response("Produto público", { headers: html }),
+  });
+  const fixture = (broken) => async (url, options) => {
+    assert.equal(url.origin, site);
+    assert.equal(options.method, "GET");
+    assert.equal(options.redirect, "manual");
+    assert.equal(options.headers, undefined);
+    return pages(broken)[url.pathname]();
+  };
+
+  const clean = await checkRelease(site, "curso-teste", fixture(false));
+  assert.equal(clean.length, 7);
+  assert.ok(clean.every(({ ok }) => ok));
+  const rejected = (await checkRelease(site, undefined, fixture(true))).filter(({ ok }) => !ok);
+  assert.equal(rejected.length, 4);
+  await assert.rejects(checkRelease("http://loja.example", undefined, fixture(false)), /origem HTTPS/);
 });
