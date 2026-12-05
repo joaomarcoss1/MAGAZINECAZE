@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { fiscalKind, focusSandboxRequest, focusSandboxSettings, requestFiscalCancellation, reviewedFiscalPayload } from "./focus";
-import { createAdminClient } from "@/lib/supabase/server";
+import type { createAdminClient } from "@/lib/supabase/server";
 
 const itemSchema = z.object({
   id: z.uuid(), kind: fiscalKind, payload: z.unknown(), cancel_reason: z.string(),
