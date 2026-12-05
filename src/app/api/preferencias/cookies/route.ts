@@ -3,12 +3,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/config";
-import { consentChoice, consentMaxAgeSeconds, cookiePolicyVersion, visitorCookie } from "@/lib/cookie-consent";
+import { consentMaxAgeSeconds, cookiePolicyVersion, visitorCookie } from "@/lib/cookie-consent";
 import { limitRequest } from "@/lib/security/limits";
 import { createAdminClient } from "@/lib/supabase/server";
 
 import { campaignCookie } from "@/lib/campaign";
 import { affiliateCookie } from "@/lib/affiliate";
+
+const consentChoice = z.object({ analytics: z.boolean(), marketing: z.boolean() }).strict();
 
 export async function POST(request: NextRequest) {
   const origin = z.url({ protocol: /^https?$/ }).safeParse(request.headers.get("origin"));

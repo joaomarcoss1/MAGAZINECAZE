@@ -43,7 +43,7 @@ export async function Header() {
                 <strong className="text-sm">WhatsApp</strong>
               </span>
             </a>}
-            <Link
+            <Link prefetch={false}
               href="/conta"
               aria-label="Minha conta"
               className="flex items-center gap-2 rounded-xl px-2 py-2 text-white transition hover:bg-white/10"
@@ -62,14 +62,14 @@ export async function Header() {
 
       <nav className="border-b border-areia-200 bg-white" aria-label="Categorias">
         <div className="container-page scrollbar-none flex h-11 items-center gap-1 overflow-x-auto">
-          <Link
+          <Link prefetch={false}
             href="/produtos?ordem=mais-vendidos"
             className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-bold text-sol-700 hover:bg-sol-50"
           >
             🔥 Mais vendidos
           </Link>
           {categories.map((c) => (
-            <Link
+            <Link prefetch={false}
               key={c.slug}
               href={`/categoria/${c.slug}`}
               className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-ink-700 hover:bg-brand-50 hover:text-brand-800"

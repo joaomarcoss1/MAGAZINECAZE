@@ -55,7 +55,7 @@ export function Footer() {
             <ul className="space-y-2.5 text-sm">
               {g.links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="text-brand-200 transition hover:text-caja-300">
+                  <Link prefetch={false} href={l.href} className="text-brand-200 transition hover:text-caja-300">
                     {l.label}
                   </Link>
                 </li>
