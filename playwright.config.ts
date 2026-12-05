@@ -27,6 +27,8 @@ export default defineConfig({
       MERCADOPAGO_ACCESS_TOKEN: "",
       MERCADOPAGO_WEBHOOK_SECRET: "",
       CRON_SECRET: "caze-test-cron",
+      GA4_PURCHASE_ENABLED: "0",
+      GA4_FUNNEL_ENABLED: "0",
       MELHOR_ENVIO_WEBHOOK_SECRET: "melhor-envio-webhook-e2e",
       MELHOR_ENVIO_SANDBOX: "1",
       PRIVACY_ACCOUNT_DELETION_ENABLED: "1",
