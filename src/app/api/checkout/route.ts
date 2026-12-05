@@ -3,6 +3,8 @@ import { z } from "zod";
 import { NextResponse, type NextRequest } from "next/server";
 import { getProductVariants, getProductsByIds } from "@/lib/catalog/repository";
 import { ga4Settings } from "@/lib/analytics/ga4";
+import { metaBrowser, metaSettings } from "@/lib/analytics/meta";
+import { consentedVisitor } from "@/lib/consent-server";
 import { measuredVisit } from "@/lib/visit-server";
 import { checkoutCampaign } from "@/lib/campaign-server";
 import { checkoutAffiliate } from "@/lib/affiliate-server";
@@ -105,7 +107,12 @@ async function checkout(req: NextRequest, trace: PaymentTrace) {
     }
     const discount = input.method === "pix" ? subtotal - pixPrice(subtotal) : 0;
     const total = subtotal - discount + shipping;
-    const [affiliate, campaign, visit] = await Promise.all([checkoutAffiliate(req), checkoutCampaign(req), measuredVisit(req)]);
+    const [affiliate, campaign, visit, marketingVisitor] = await Promise.all([
+      checkoutAffiliate(req), checkoutCampaign(req), measuredVisit(req), metaSettings() && consentedVisitor(req, "marketing"),
+    ]);
+    const meta = marketingVisitor ? metaBrowser(
+      marketingVisitor, req.headers.get("user-agent"), req.cookies.get("_fbp")?.value, req.cookies.get("_fbc")?.value,
+    ) : undefined;
     const order = await createOrder({
       userId: user?.id ?? null,
       customer: input.customer,
@@ -119,7 +126,7 @@ async function checkout(req: NextRequest, trace: PaymentTrace) {
       paymentMethod: input.method,
     }, key.data, digest, {
       coupon: input.coupon, affiliate, campaign, visit: visit?.key,
-      ga4Visitor: ga4Settings() ? visit?.visitor : undefined,
+      ga4Visitor: ga4Settings() ? visit?.visitor : undefined, meta,
     });
     trace.orderId = order.id;
     return await paymentFor(order, input.cardBrick);

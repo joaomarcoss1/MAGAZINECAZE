@@ -10,6 +10,7 @@ import { buildBrCode } from "../src/lib/payments/brcode";
 import { verifyMercadoPagoSignature } from "../src/lib/payments/mercadopago";
 import { productSupplierSchema, supplierSchema } from "../src/lib/suppliers";
 import { buildGa4Purchase, ga4Purchase, ga4Settings, sendGa4Event } from "../src/lib/analytics/ga4";
+import { buildMetaPurchase, metaBrowser, metaPurchase, metaSettings, sendMetaPurchase } from "../src/lib/analytics/meta";
 
 test("GA4 envia compra com identificador estável, preço líquido e frete separado", async (t) => {
   const env: NodeJS.ProcessEnv = {
@@ -49,6 +50,51 @@ test("GA4 envia compra com identificador estável, preço líquido e frete separ
   assert.equal(await sendGa4Event(payload, settings), "failed");
   collector.mock.mockImplementation(async () => { throw new Error("network unavailable"); });
   assert.equal(await sendGa4Event(payload, settings), "retry");
+});
+
+test("Meta confirma compras com id estável e usa apenas metadados de marketing permitidos", async (t) => {
+  const env: NodeJS.ProcessEnv = {
+    NODE_ENV: "test",
+    META_CONVERSIONS_ENABLED: "1", META_PIXEL_ID: "12345678", META_CONVERSIONS_TOKEN: "token-fixture",
+    META_EXTERNAL_ID_SECRET: "segredo-apenas-para-teste-sem-provedor",
+    META_TEST_EVENT_CODE: "TEST12345", NEXT_PUBLIC_SITE_URL: "https://example.com/?email=fixture",
+  };
+  const settings = metaSettings(env)!;
+  assert.ok(settings);
+  assert.equal(metaSettings({ ...env, META_CONVERSIONS_ENABLED: "0" }), null);
+  const visitor = "e94a53e2-5a06-41b2-98c8-9e53faddf61c";
+  assert.equal(metaBrowser(visitor, null), undefined);
+  const browser = metaBrowser(visitor, "fixture-agent", "fb.2.1796073200000.12345", "email@example.org")!;
+  assert.equal(browser.fbc, undefined);
+  const purchase = metaPurchase.parse({
+    visitor, order_id: "b0dcc459-c907-4fdf-bce3-8e3205a1551f",
+    paid_at: "2026-11-30T14:00:00+00:00", subtotal_cents: 2250, discount_cents: 250, shipping_cents: 900,
+    items: [{ item_id: "ba229fec-1ae3-4e42-9200-ae1700a608ae", quantity: 2, unit_price_cents: 1125 }],
+    user_agent: browser.userAgent, fbp: browser.fbp, fbc: null,
+    customer: { email: "fixture@example.com" },
+  });
+  const payload = buildMetaPurchase(purchase, settings);
+  assert.deepEqual(payload, buildMetaPurchase(purchase, settings));
+  const event = payload.data[0];
+  assert.equal(payload.test_event_code, "TEST12345");
+  assert.equal(event.event_name, "Purchase");
+  assert.equal(event.event_id, purchase.order_id);
+  assert.equal(event.event_source_url, "https://example.com/checkout");
+  assert.match(event.user_data.external_id[0], /^[a-f0-9]{64}$/);
+  assert.equal(event.user_data.fbp, browser.fbp);
+  assert.deepEqual(event.custom_data, {
+    currency: "BRL", value: 29, content_type: "product", contents: [{ id: purchase.items[0].item_id, quantity: 2 }],
+  });
+  assert.ok(!JSON.stringify(payload).includes("fixture@example.com"));
+  const collector = t.mock.method(globalThis, "fetch", async () => Response.json({ events_received: 1 }));
+  assert.equal(await sendMetaPurchase(payload, settings), "sent");
+  const [url, options] = collector.mock.calls[0].arguments;
+  assert.equal(String(url), "https://graph.facebook.com/v25.0/12345678/events");
+  assert.equal(new Headers(options?.headers).get("Authorization"), "Bearer token-fixture");
+  collector.mock.mockImplementation(async () => Response.json({ events_received: 0 }));
+  assert.equal(await sendMetaPurchase(payload, settings), "failed");
+  collector.mock.mockImplementation(async () => { throw new Error("delivery uncertain"); });
+  assert.equal(await sendMetaPurchase(payload, settings), "failed");
 });
 
 test("CPF confere os dígitos verificadores", () => {
