@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, ShoppingCart } from "lucide-react";
-import type { Product } from "@/lib/catalog/types";
+import type { CartProduct } from "@/lib/catalog/product-display";
 import { useCart } from "@/store/cart";
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/components/cart/use-hydrated";
@@ -13,7 +13,7 @@ export function AddToCartButton({
   size = "md",
   buyNow = false,
 }: {
-  product: Product & { variantId?: string };
+  product: CartProduct;
   className?: string;
   size?: "sm" | "md" | "lg";
   buyNow?: boolean;

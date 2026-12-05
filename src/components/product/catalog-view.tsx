@@ -5,6 +5,7 @@ import type { ProductType } from "@/lib/catalog/types";
 import { productTypeLabel } from "@/lib/catalog/types";
 import { cn, formatBRL } from "@/lib/format";
 import { CatalogGrid } from "./catalog-grid";
+import { ProductCard } from "./product-card";
 import { catalogQuery, pageSize, priceRanges, type CatalogParams } from "@/lib/catalog/pagination";
 import { SortSelect } from "./sort-select";
 
@@ -130,7 +131,10 @@ export async function CatalogView({
             </p>
           )}
           {products.length ? (
-            <CatalogGrid key={href({ pagina: String(page) })} page={page} total={total} filters={filters} initial={products} />
+            <CatalogGrid key={href({ pagina: String(page) })} page={page} total={total} filters={filters}
+              initialIds={products.map((product) => product.id)}>
+              {products.map((product) => <ProductCard key={product.id} product={product} />)}
+            </CatalogGrid>
           ) : (
             <div className="flex flex-col items-center rounded-2xl border border-dashed border-areia-300 bg-white py-16 text-center">
               <SearchX className="size-12 text-ink-200" />

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { catalogQuery } from "@/lib/catalog/pagination";
 import { getProductPage } from "@/lib/catalog/repository";
+import { productCardData } from "@/lib/catalog/product-display";
 
 const filters = z.object({
   q: z.string().max(120).optional(),
@@ -19,5 +20,5 @@ export async function loadCatalogPage(input: unknown) {
   const parsed = filters.safeParse(input);
   if (!parsed.success) throw new Error("Filtros inválidos.");
   const { products, total } = await getProductPage(catalogQuery(parsed.data));
-  return { products: products.map((p) => ({ ...p, deliveryPath: null })), total };
+  return { products: products.map(productCardData), total };
 }

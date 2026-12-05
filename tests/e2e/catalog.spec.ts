@@ -15,6 +15,7 @@ test("busca em português pagina resultados e carrega mais no celular", async ({
     const suggestions = await (await page.request.get("/api/catalogo/sugestoes?q=adm")).json();
     expect(suggestions.some((suggestion: { title: string }) => suggestion.title.startsWith("Administração pública"))).toBe(true);
     await page.goto("/produtos?q=administracao+publica&tipo=ebook&ate=1000&ordem=menor-preco");
+    await page.getByRole("button", { name: "Só necessários" }).click();
     await expect(page.getByText("30 produtos", { exact: true })).toBeVisible();
     const cards = page.locator("article");
     await expect(cards).toHaveCount(24);
@@ -30,7 +31,10 @@ test("busca em português pagina resultados e carrega mais no celular", async ({
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Carregar mais" }).click();
     await expect(cards).toHaveCount(30);
+    expect(new Set(await cards.locator("h3").allTextContents()).size).toBe(30);
     await expect(page.getByRole("button", { name: "Carregar mais" })).toHaveCount(0);
+    await cards.last().getByRole("button", { name: "Adicionar ao carrinho" }).click();
+    await expect(page.getByRole("link", { name: "Carrinho com 1 item" })).toBeVisible();
   } finally {
     const removed = await db.from("products").delete().in("slug", rows.map((row) => row.slug));
     expect(removed.error).toBeNull();
