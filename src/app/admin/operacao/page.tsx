@@ -15,7 +15,7 @@ export default async function OperationsPage() {
   const db = await createClient();
   if (!db) notFound();
   const [result, jobs] = await Promise.all([
-    db.rpc("operational_status"),
+    db.rpc("operational_status_with_conversions"),
     db.from("operational_job_health").select("job,finished_at,succeeded_at,duration_ms,http_status,failures_in_a_row").returns<JobHealth[]>(),
   ]);
   const parsed = operationalSnapshot.safeParse(result.data);
