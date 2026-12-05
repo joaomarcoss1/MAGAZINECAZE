@@ -19,7 +19,7 @@ supabase status
 Copie .env.example para .env.local. Use a URL local, a chave anon e a chave service_role que a CLI listar. Deixe o Mercado Pago vazio para simulação. O comando supabase db reset recria o banco **local**, aplica migrações e importa o seed. Ele apaga alterações feitas no banco local.
 
 ```sh
-npm test
+npm run test:coverage
 npm run lint
 npm run build
 npx tsc --noEmit
@@ -38,4 +38,4 @@ Para testar no navegador com Supabase, exporte também as três variáveis local
 
 ## Checks obrigatórios no GitHub
 
-Depois de aprovar a introdução do CI, em Settings → Rules → Rulesets, proteja a branch padrão e exija pull request e os dois checks gerados pelo workflow CI. Selecione os nomes exibidos pelo GitHub, correspondentes a “Lint, types, unitários e checkout demo” e “Checkout com Supabase local”. Confirme em um PR de teste que ambos são obrigatórios antes de tratar o merge como protegido.
+Depois de aprovar a introdução do CI, em Settings → Rules → Rulesets, proteja a branch padrão e exija pull request com os checks “Lint, types, unitários e checkout demo”, “Checkout com Supabase local” e “Checkout e consentimento no WebKit móvel”. Chromium e WebKit usam bancos locais efêmeros separados no CI. Confirme a regra em um PR de teste.
