@@ -10,16 +10,19 @@ import { AddToCartButton } from "./add-to-cart-button";
 import { FreightPreview } from "@/components/checkout/freight-options";
 import { Price } from "@/components/ui/price";
 import type { Product, ProductVariant } from "@/lib/catalog/types";
+import type { CartProduct } from "@/lib/catalog/product-display";
 
-function chooseProduct(product: Product, variant?: ProductVariant) {
+type Purchasable = CartProduct & Pick<Product, "stock">;
+
+function chooseProduct(product: Purchasable, variant?: ProductVariant) {
   return variant ? { ...product, variantId: variant.id, priceCents: variant.price_cents,
     compareAtCents: null, title: product.title + " — " + variant.label, stock: variant.stock } : product;
 }
 
 export function ProductPurchase({ product, variants, companion }: {
-  product: Product;
+  product: Purchasable;
   variants: ProductVariant[];
-  companion?: { product: Product; variants: ProductVariant[] };
+  companion?: { product: Purchasable; variants: ProductVariant[] };
 }) {
   const router = useRouter();
   const addTogether = useCart((state) => state.addTogether);

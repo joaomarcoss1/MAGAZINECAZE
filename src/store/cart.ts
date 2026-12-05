@@ -4,12 +4,9 @@ import { persist } from "zustand/middleware";
 import { trackStorefrontEvent } from "@/lib/operations/storefront-events-client";
 import type { StorefrontItem } from "@/lib/operations/storefront-events";
 import type { Product } from "@/lib/catalog/types";
+import { cartProduct, type CartProduct } from "@/lib/catalog/product-display";
 
-export type CartItem = Pick<
-  Product,
-  "id" | "slug" | "title" | "type" | "priceCents" | "compareAtCents" | "coverTheme" | "coverIcon" | "imageUrl"
-> & { quantity: number; variantId?: string };
-type CartProduct = Product & { variantId?: string } | CartItem;
+export type CartItem = CartProduct & { quantity: number };
 
 export const cartLineKey = ({ id, variantId }: { id: string; variantId?: string }) => variantId ? id + ":" + variantId : id;
 
@@ -31,9 +28,7 @@ function addItem(items: CartItem[], p: CartProduct, qty: number): CartItem[] {
     return items.map((item) => cartLineKey(item) === key
       ? { ...item, quantity: Math.min(maxQty(item.type), item.quantity + qty) } : item);
   }
-  const { id, slug, variantId, title, type, priceCents, compareAtCents, coverTheme, coverIcon, imageUrl } = p;
-  return [...items, { id, slug, variantId, title, type, priceCents, compareAtCents, coverTheme, coverIcon, imageUrl,
-    quantity: Math.min(maxQty(type), qty) }];
+  return [...items, { ...cartProduct(p), quantity: Math.min(maxQty(p.type), qty) }];
 }
 
 function addedLines(previous: CartItem[], next: CartItem[]): StorefrontItem[] {

@@ -16,3 +16,14 @@ Cada execução padrão usa três amostras por rota. A mediana precisa atingir 9
 | Checkout com item | 270 KiB |
 
 Os números são de laboratório. Confirme a medição em staging com catálogo real e serviços configurados antes do lançamento. Os arquivos JSON e o resumo são gravados em `test-results/lighthouse`. [Notas de desempenho do Lighthouse](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring)
+
+## Resultado da Fase 10D
+
+| Rota | Lighthouse móvel | JavaScript transferido |
+|---|---:|---:|
+| Home | 97 | 239,4 KiB |
+| Categoria ENEM e Vestibulares | 99 | 188,1 KiB |
+| Produto ENEM Completo 2027 | 99 | 239,4 KiB |
+| Checkout com item | 99 | 197,4 KiB |
+
+Medianas de três amostras da compilação local da loja de demonstração. A atribuição de campanha carrega sob demanda. A primeira página do catálogo é renderizada no servidor, e o navegador recebe apenas os dados necessários para mostrar novas páginas e usar o carrinho.

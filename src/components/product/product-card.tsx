@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Product } from "@/lib/catalog/types";
+import { cartProduct, type ProductCardData } from "@/lib/catalog/product-display";
 import { isDigital } from "@/lib/catalog/types";
 import { Badge, badgeTone } from "@/components/ui/badge";
 import { Price } from "@/components/ui/price";
@@ -8,7 +8,7 @@ import { ProductCover } from "./product-cover";
 import { AddToCartButton } from "./add-to-cart-button";
 import { Download, Truck } from "lucide-react";
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product }: { product: ProductCardData }) {
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-areia-200 bg-white shadow-[var(--shadow-card)] transition duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
       <Link prefetch={false} href={`/produto/${product.slug}`} className="relative block" aria-label={product.title}>
@@ -42,23 +42,13 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </div>
         {product.type === "fisico" ? <Link prefetch={false} href={`/produto/${product.slug}`} className="relative z-10 mt-1 rounded-lg border p-2 text-center text-sm font-semibold">Ver opções</Link> :
-          <AddToCartButton product={product} className="relative z-10 mt-1 w-full" size="sm" />}
+          <AddToCartButton product={cartProduct(product)} className="relative z-10 mt-1 w-full" size="sm" />}
       </div>
     </article>
   );
 }
 
-export function ProductGrid({ products }: { products: Product[] }) {
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-      {products.map((p) => (
-        <ProductCard key={p.id} product={p} />
-      ))}
-    </div>
-  );
-}
-
-export function ProductRail({ products }: { products: Product[] }) {
+export function ProductRail({ products }: { products: ProductCardData[] }) {
   return (
     <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
       {products.map((p) => (

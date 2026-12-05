@@ -6,8 +6,6 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { storefrontTelemetryUrl } from "@/lib/operations/storefront-telemetry";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { campaign } from "@/lib/campaign";
-import { affiliateCode } from "@/lib/affiliate";
 import { Button } from "@/components/ui/button";
 import { cookieConsentKey, onlyEssential, readConsent, storeConsent, type ConsentChoice } from "@/lib/cookie-consent";
 
@@ -60,18 +58,9 @@ export function CookiePreferences() {
   useEffect(() => {
     if (!marketing || !process.env.NEXT_PUBLIC_SUPABASE_URL) return;
     const params = new URLSearchParams(window.location.search);
-    const tags = campaign.safeParse({
-      source: params.get("utm_source"), medium: params.get("utm_medium") ?? undefined, name: params.get("utm_campaign") ?? undefined,
-    });
-    if (tags.success && !path.startsWith("/admin")) {
-      void fetch("/api/origem/atribuir", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tags.data), keepalive: true,
-      }).catch(() => {});
-    }
-    const code = affiliateCode.safeParse(params.get("ref"));
-    if (!code.success) return;
-    void fetch("/api/afiliados/atribuir", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code.data }), keepalive: true,
+    if (!params.has("ref") && (!params.has("utm_source") || path.startsWith("/admin"))) return;
+    void import("@/lib/operations/marketing-attribution").then(({ attributeVisit }) => {
+      if (readConsent(snapshot())?.marketing) attributeVisit(params, !path.startsWith("/admin"));
     }).catch(() => {});
   }, [marketing, path]);
   const [open, setOpen] = useState(false);

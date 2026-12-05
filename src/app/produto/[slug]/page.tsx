@@ -14,7 +14,9 @@ import { WishlistButton } from "@/components/product/wishlist-button";
 import { formatBRL, formatDate, pixPrice } from "@/lib/format";
 import { PresentationVideo } from "@/components/product/presentation-video";
 import { ProductGallery } from "@/components/product/product-gallery";
+import { ProductCover } from "@/components/product/product-cover";
 import { ProductPurchase } from "@/components/product/product-purchase";
+import { cartProduct } from "@/lib/catalog/product-display";
 import { ProductRail } from "@/components/product/product-card";
 import { Badge, badgeTone } from "@/components/ui/badge";
 import { Price } from "@/components/ui/price";
@@ -55,7 +57,10 @@ export default async function ProductPage({ params }: Props) {
     const options = (companionVariants ?? []).filter((variant) => variant.product_id === item.id);
     return options.length ? options.some((variant) => variant.stock > 0) : (item.stock ?? 1) > 0;
   });
-  const companion = companionProduct && { product: companionProduct, variants: (companionVariants ?? []).filter((variant) => variant.product_id === companionProduct.id) };
+  const companion = companionProduct && {
+    product: { ...cartProduct(companionProduct), stock: companionProduct.stock },
+    variants: (companionVariants ?? []).filter((variant) => variant.product_id === companionProduct.id),
+  };
   const digital = isDigital(product);
 
   const kit = kitDetails?.items ?? [];
@@ -82,7 +87,11 @@ export default async function ProductPage({ params }: Props) {
 
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[1.2fr_1fr]">
         <div>
-          <ProductGallery product={{ title: product.title, type: product.type, coverTheme: product.coverTheme, coverIcon: product.coverIcon, imageUrl: product.imageUrl }} images={images} />
+          {product.imageUrl || images.length > 0 ? (
+            <ProductGallery product={{ title: product.title, type: product.type, coverTheme: product.coverTheme, coverIcon: product.coverIcon, imageUrl: product.imageUrl }} images={images} />
+          ) : (
+            <ProductCover product={product} size="hero" className="aspect-[4/3] rounded-3xl shadow-[var(--shadow-card)]" />
+          )}
           {product.presentationVideoId && <PresentationVideo id={product.presentationVideoId} title={product.title} />}
           {!!kit.length && (
             <section className="mt-4 rounded-xl border border-areia-200 p-4">
@@ -128,7 +137,7 @@ export default async function ProductPage({ params }: Props) {
             </>}
             <div className="mt-5 grid gap-3">
               {product.accessDays && <p className="text-sm font-semibold">Acesso por {product.accessDays} dias após a aprovação do pagamento</p>}
-              <ProductPurchase key={product.id} product={product} variants={variants} companion={companion} />
+              <ProductPurchase key={product.id} product={{ ...cartProduct(product), stock: product.stock }} variants={variants} companion={companion} />
               {!isDemoMode && <WishlistButton key={product.id} productId={product.id} returnPath={"/produto/" + product.slug} />}
             </div>
             {!variants.length && product.stock !== null && product.stock < 30 && (
