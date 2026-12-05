@@ -12,24 +12,30 @@ export const ga4Purchase = z.object({
   items: z.array(z.object({ item_id: z.uuid(), quantity: z.number().int().positive(), unit_price_cents: cents })).min(1).max(200),
 });
 
-export function ga4Settings(env: NodeJS.ProcessEnv = process.env) {
+export function ga4Settings(env: NodeJS.ProcessEnv = process.env, feature: "purchase" | "funnel" = "purchase") {
   const id = env.GA4_MEASUREMENT_ID?.trim() ?? "";
   const key = env.GA4_API_SECRET?.trim();
   const pseudonymKey = env.GA4_CLIENT_ID_SECRET?.trim();
-  return env.GA4_PURCHASE_ENABLED === "1" && /^G-[A-Z0-9]{4,20}$/.test(id) && key && pseudonymKey && pseudonymKey.length >= 32
+  const enabled = feature === "purchase" ? env.GA4_PURCHASE_ENABLED : env.GA4_FUNNEL_ENABLED;
+  return enabled === "1" && /^G-[A-Z0-9]{4,20}$/.test(id) && key && pseudonymKey && pseudonymKey.length >= 32
     ? { id, key, pseudonymKey } : null;
 }
 
+export function ga4Identity(visitor: string, pseudonymKey: string) {
+  const pseudonym = createHmac("sha256", pseudonymKey).update("ga4-client:" + visitor).digest();
+  return {
+    client_id: pseudonym.readUInt32BE(0) + "." + pseudonym.readUInt32BE(4),
+    consent: { ad_user_data: "DENIED", ad_personalization: "DENIED" },
+  };
+}
+
 export function buildGa4Purchase(purchase: z.infer<typeof ga4Purchase>, pseudonymKey: string) {
-  const pseudonym = createHmac("sha256", pseudonymKey).update("ga4-client:" + purchase.visitor).digest();
-  const clientId = pseudonym.readUInt32BE(0) + "." + pseudonym.readUInt32BE(4);
   const gross = purchase.items.reduce((sum, line) => sum + line.quantity * line.unit_price_cents, 0);
   const value = Math.max(0, purchase.subtotal_cents - purchase.discount_cents);
   const ratio = gross ? value / gross : 0;
   return {
-    client_id: clientId,
+    ...ga4Identity(purchase.visitor, pseudonymKey),
     timestamp_micros: Date.parse(purchase.paid_at) * 1000,
-    consent: { ad_user_data: "DENIED", ad_personalization: "DENIED" },
     events: [{
       name: "purchase",
       params: {
@@ -42,7 +48,10 @@ export function buildGa4Purchase(purchase: z.infer<typeof ga4Purchase>, pseudony
   };
 }
 
-export async function sendGa4Purchase(message: ReturnType<typeof buildGa4Purchase>, settings: NonNullable<ReturnType<typeof ga4Settings>>) {
+export async function sendGa4Event(
+  message: ReturnType<typeof ga4Identity> & { events: Array<{ name: string; params: object }>; timestamp_micros?: number },
+  settings: NonNullable<ReturnType<typeof ga4Settings>>,
+) {
   const endpoint = new URL("https://www.google-analytics.com/mp/collect");
   endpoint.searchParams.set("measurement_id", settings.id);
   endpoint.searchParams.set("api_secret", settings.key);

@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { trackStorefrontEvent } from "@/lib/operations/storefront-events-client";
+import type { StorefrontItem } from "@/lib/operations/storefront-events";
 import type { Product } from "@/lib/catalog/types";
 
 export type CartItem = Pick<
@@ -35,30 +36,38 @@ function addItem(items: CartItem[], p: CartProduct, qty: number): CartItem[] {
     quantity: Math.min(maxQty(type), qty) }];
 }
 
+function addedLines(previous: CartItem[], next: CartItem[]): StorefrontItem[] {
+  const quantities = new Map(previous.map((item) => [cartLineKey(item), item.quantity]));
+  return next.flatMap((item) => {
+    const quantity = item.quantity - (quantities.get(cartLineKey(item)) ?? 0);
+    return quantity > 0 ? [{ id: item.id, variantId: item.variantId, quantity }] : [];
+  });
+}
+
 export const useCart = create<CartState>()(
   persist(
     (set) => ({
       items: [],
       add: (p, qty = 1) => {
-        let added = false;
+        let added: StorefrontItem[] = [];
         set((s) => {
           const items = addItem(s.items, p, qty);
-          added = cartCount(items) > cartCount(s.items);
+          added = addedLines(s.items, items);
           return { items };
         });
-        if (added) trackStorefrontEvent("add_to_cart");
+        if (added.length) trackStorefrontEvent("add_to_cart", added);
       },
       addTogether: (first, second) => {
         let accepted = false;
-        let added = false;
+        let added: StorefrontItem[] = [];
         set((s) => {
           const items = addItem(addItem(s.items, first, 1), second, 1);
           if (items.length > 30) return s;
           accepted = true;
-          added = cartCount(items) > cartCount(s.items);
+          added = addedLines(s.items, items);
           return { items };
         });
-        if (added) trackStorefrontEvent("add_to_cart");
+        if (added.length) trackStorefrontEvent("add_to_cart", added);
         return accepted;
       },
       setQuantity: (id, qty) =>

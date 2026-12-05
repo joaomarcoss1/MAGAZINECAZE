@@ -68,7 +68,7 @@ export default async function ProductPage({ params }: Props) {
   return (
     <div className="container-page py-8">
       <JsonLd data={jsonLd} />
-      <StorefrontSignal event="view_item" />
+      <StorefrontSignal key={product.id} event="view_item" items={[{ id: product.id, quantity: 1 }]} />
       <nav className="mb-6 text-xs text-ink-500" aria-label="Trilha">
         <Link href="/" className="hover:text-brand-700">Início</Link> <span className="mx-1">/</span>
         {category && (

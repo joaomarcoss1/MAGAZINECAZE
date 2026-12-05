@@ -26,6 +26,9 @@ test("conversão usa visitas autorizadas e conta uma compra por visita", async (
       };
     };
     const baseline = await stats();
+    const product = await db.from("products").select("id").eq("slug", "enem-completo-2027").single();
+    expect(product.error).toBeNull();
+    const expectedLine = { id: product.data!.id, quantity: 1 };
     const headers = { Origin: baseURL! };
     const record = () => page.request.post("/api/metricas/visita", { headers });
     expect((await record()).status()).toBe(204);
@@ -39,12 +42,18 @@ test("conversão usa visitas autorizadas e conta uma compra por visita", async (
     const viewed = eventResponse("view_item");
     await banner.getByRole("button", { name: "Aceitar opcionais" }).click();
     expect((await registered).status()).toBe(204);
-    expect((await viewed).status()).toBe(204);
+    const viewedResult = await viewed;
+    expect(viewedResult.status()).toBe(204);
+    expect(viewedResult.request().postDataJSON()).toEqual({ event: "view_item", items: [expectedLine] });
     const added = eventResponse("add_to_cart");
     const began = eventResponse("begin_checkout");
     await page.getByRole("button", { name: "Comprar agora" }).first().click();
-    expect((await added).status()).toBe(204);
-    expect((await began).status()).toBe(204);
+    const addedResult = await added;
+    const beganResult = await began;
+    expect(addedResult.status()).toBe(204);
+    expect(addedResult.request().postDataJSON()).toEqual({ event: "add_to_cart", items: [expectedLine] });
+    expect(beganResult.status()).toBe(204);
+    expect(beganResult.request().postDataJSON()).toEqual({ event: "begin_checkout", items: [expectedLine] });
     await expect.poll(async () => (await stats()).with_view_item).toBe(baseline.with_view_item + 1);
     expect((await stats()).with_add_to_cart).toBe(baseline.with_add_to_cart + 1);
     expect((await stats()).with_begin_checkout).toBe(baseline.with_begin_checkout + 1);
@@ -52,8 +61,6 @@ test("conversão usa visitas autorizadas e conta uma compra por visita", async (
     const withVisit = await stats();
     expect(withVisit.visits).toBeGreaterThan(baseline.visits);
 
-    const product = await db.from("products").select("id").eq("slug", "enem-completo-2027").single();
-    expect(product.error).toBeNull();
     const result = await page.request.post("/api/checkout", {
       headers: { "Idempotency-Key": checkout },
       data: { items: [{ id: product.data!.id, quantity: 1 }], method: "pix",

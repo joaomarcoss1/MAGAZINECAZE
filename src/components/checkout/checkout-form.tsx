@@ -158,7 +158,7 @@ export function CheckoutForm() {
 
   return (
     <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[1fr_400px]" noValidate>
-      <StorefrontSignal event="begin_checkout" />
+      <StorefrontSignal event="begin_checkout" items={lines} />
       <div className="space-y-5">
         <Step n={1} title="Seus dados" icon={UserRound}>
           <div className="grid gap-4 sm:grid-cols-2">

@@ -1,6 +1,6 @@
 import { metric } from "@vercel/functions";
 import { z } from "zod";
-import { buildGa4Purchase, ga4Purchase, ga4Settings, sendGa4Purchase } from "@/lib/analytics/ga4";
+import { buildGa4Purchase, ga4Purchase, ga4Settings, sendGa4Event } from "@/lib/analytics/ga4";
 import { cookiePolicyVersion } from "@/lib/cookie-consent";
 import { validCron } from "@/lib/security/cron";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     const result = await db.rpc("ga4_purchase_payload", { ...lease, p_policy: cookiePolicyVersion });
     const data = ga4Purchase.safeParse(result.data);
     const outcome = result.error ? "retry" : result.data === null ? "discarded" :
-      data.success ? await sendGa4Purchase(buildGa4Purchase(data.data, settings.pseudonymKey), settings) : "failed";
+      data.success ? await sendGa4Event(buildGa4Purchase(data.data, settings.pseudonymKey), settings) : "failed";
     const done = await db.rpc("finish_ga4_purchase", { ...lease, p_state: outcome });
     totals[done.error || done.data !== true ? "retry" : outcome]++;
   }

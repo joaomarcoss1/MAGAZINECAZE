@@ -9,7 +9,7 @@ import { shippingFor } from "../src/lib/shipping";
 import { buildBrCode } from "../src/lib/payments/brcode";
 import { verifyMercadoPagoSignature } from "../src/lib/payments/mercadopago";
 import { productSupplierSchema, supplierSchema } from "../src/lib/suppliers";
-import { buildGa4Purchase, ga4Purchase, ga4Settings, sendGa4Purchase } from "../src/lib/analytics/ga4";
+import { buildGa4Purchase, ga4Purchase, ga4Settings, sendGa4Event } from "../src/lib/analytics/ga4";
 
 test("GA4 envia compra com identificador estável, preço líquido e frete separado", async (t) => {
   const env: NodeJS.ProcessEnv = {
@@ -40,15 +40,15 @@ test("GA4 envia compra com identificador estável, preço líquido e frete separ
   assert.deepEqual(payload.consent, { ad_user_data: "DENIED", ad_personalization: "DENIED" });
 
   const collector = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 204 }));
-  assert.equal(await sendGa4Purchase(payload, settings), "sent");
+  assert.equal(await sendGa4Event(payload, settings), "sent");
   const [url, options] = collector.mock.calls[0].arguments;
   assert.equal(String(url), "https://www.google-analytics.com/mp/collect?measurement_id=G-TEST1234&api_secret=fixture");
   assert.equal(options?.redirect, "error");
   assert.deepEqual(JSON.parse(String(options?.body)), payload);
   collector.mock.mockImplementation(async () => new Response(null, { status: 400 }));
-  assert.equal(await sendGa4Purchase(payload, settings), "failed");
+  assert.equal(await sendGa4Event(payload, settings), "failed");
   collector.mock.mockImplementation(async () => { throw new Error("network unavailable"); });
-  assert.equal(await sendGa4Purchase(payload, settings), "retry");
+  assert.equal(await sendGa4Event(payload, settings), "retry");
 });
 
 test("CPF confere os dígitos verificadores", () => {
