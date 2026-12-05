@@ -55,7 +55,7 @@ export async function CatalogView({
   return (
     <div className="container-page py-8">
       <nav className="mb-4 text-xs text-ink-500" aria-label="Trilha">
-        <Link href="/" className="hover:text-brand-700">Início</Link> <span className="mx-1">/</span>
+        <Link prefetch={false} href="/" className="hover:text-brand-700">Início</Link> <span className="mx-1">/</span>
         <span className="text-ink-700">{title}</span>
       </nav>
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -75,11 +75,11 @@ export async function CatalogView({
             <div>
               <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-400">Categorias</h2>
               <div className="scrollbar-none flex gap-1 overflow-x-auto lg:block lg:space-y-0.5">
-                <Link href={href({ categoria: undefined })} className={cn(chip(!query.category), "shrink-0")}>
+                <Link prefetch={false} href={href({ categoria: undefined })} className={cn(chip(!query.category), "shrink-0")}>
                   Todas
                 </Link>
                 {categories.map((c) => (
-                  <Link key={c.slug} href={href({ categoria: c.slug })} className={cn(chip(params.categoria === c.slug), "shrink-0")}>
+                  <Link prefetch={false} key={c.slug} href={href({ categoria: c.slug })} className={cn(chip(params.categoria === c.slug), "shrink-0")}>
                     {c.parentSlug ? "↳ " : ""}{c.name} ({count("category", c.slug)})
                   </Link>
                 ))}
@@ -89,9 +89,9 @@ export async function CatalogView({
           <div>
             <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-400">Formato</h2>
             <div className="scrollbar-none flex gap-1 overflow-x-auto lg:block lg:space-y-0.5">
-              <Link href={href({ tipo: undefined })} className={cn(chip(!type), "shrink-0")}>Todos</Link>
+              <Link prefetch={false} href={href({ tipo: undefined })} className={cn(chip(!type), "shrink-0")}>Todos</Link>
               {(Object.keys(productTypeLabel) as ProductType[]).map((t) => (
-                <Link key={t} href={href({ tipo: t })} className={cn(chip(type === t), "shrink-0")}>
+                <Link prefetch={false} key={t} href={href({ tipo: t })} className={cn(chip(type === t), "shrink-0")}>
                   {productTypeLabel[t]} ({count("type", t)})
                 </Link>
               ))}
@@ -100,9 +100,9 @@ export async function CatalogView({
           <div>
             <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-400">Preço</h2>
             <div className="scrollbar-none flex gap-1 overflow-x-auto lg:block lg:space-y-0.5">
-              <Link href={href({ ate: undefined })} className={cn(chip(!maxPrice), "shrink-0")}>Qualquer valor</Link>
+              <Link prefetch={false} href={href({ ate: undefined })} className={cn(chip(!maxPrice), "shrink-0")}>Qualquer valor</Link>
               {priceRanges.map((p) => (
-                <Link key={p} href={href({ ate: String(p) })} className={cn(chip(maxPrice === p), "shrink-0")}>
+                <Link prefetch={false} key={p} href={href({ ate: String(p) })} className={cn(chip(maxPrice === p), "shrink-0")}>
                   Até {formatBRL(p)} ({count("price", String(p))})
                 </Link>
               ))}
@@ -111,9 +111,9 @@ export async function CatalogView({
           {(attributes.length > 0 || query.attribute) && (
             <div>
               <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-400">Atributos</h2>
-              <Link href={href({ atributo: undefined, valor: undefined })} className={chip(!query.attribute)}>Todos os atributos</Link>
+              <Link prefetch={false} href={href({ atributo: undefined, valor: undefined })} className={chip(!query.attribute)}>Todos os atributos</Link>
               {attributes.map((option) => (
-                <Link key={JSON.stringify([option.facet, option.label])}
+                <Link prefetch={false} key={JSON.stringify([option.facet, option.label])}
                   href={href({ atributo: option.facet, valor: option.label })}
                   className={chip(query.attribute?.name === option.facet && query.attribute.value === option.label)}>
                   {option.facet}: {option.label} ({option.total})
@@ -136,16 +136,16 @@ export async function CatalogView({
               <SearchX className="size-12 text-ink-200" />
               <p className="mt-4 font-bold text-ink-900">Nenhum produto encontrado</p>
               <p className="mt-1 text-sm text-ink-500">Tente outros termos ou remova alguns filtros.</p>
-              <Link href={basePath} className="mt-4 text-sm font-semibold text-brand-600 hover:underline">
+              <Link prefetch={false} href={basePath} className="mt-4 text-sm font-semibold text-brand-600 hover:underline">
                 Limpar filtros
               </Link>
             </div>
           )}
           {(page > 1 || page * pageSize < total) && (
             <nav aria-label="Paginação do catálogo" className="mt-6 flex items-center justify-center gap-5 text-sm">
-              {page > 1 && <Link href={href({ pagina: String(page - 1) })}>Anterior</Link>}
+              {page > 1 && <Link prefetch={false} href={href({ pagina: String(page - 1) })}>Anterior</Link>}
               <span>Página {page}</span>
-              {page * pageSize < total && <Link className="hidden sm:inline" href={href({ pagina: String(page + 1) })}>Próxima</Link>}
+              {page * pageSize < total && <Link prefetch={false} className="hidden sm:inline" href={href({ pagina: String(page + 1) })}>Próxima</Link>}
             </nav>
           )}
         </div>

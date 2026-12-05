@@ -12,7 +12,8 @@
     "test": "node scripts/test-unit.mjs",
     "test:e2e": "playwright test --project=chromium",
     "test:e2e:mobile": "playwright test --project=webkit-mobile",
-    "benchmark:http": "node scripts/benchmark-local.mjs"
+    "benchmark:http": "node scripts/benchmark-local.mjs",
+    "audit:performance": "node scripts/lighthouse-mobile.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.2.8",
@@ -53,6 +54,8 @@
     "esbuild": "0.25.10",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "lighthouse": "13.7.0",
+    "puppeteer-core": "26.0.0",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3"
   }

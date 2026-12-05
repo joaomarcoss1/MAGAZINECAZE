@@ -1,20 +1,19 @@
-import { z } from "zod";
-
 export const cookiePolicyVersion = "2026-12-05.4";
 export const visitorCookie = "caze-cookie-visitor";
 export const consentMaxAgeSeconds = 180 * 24 * 60 * 60;
 export const cookieConsentKey = "caze-preferencias-cookies";
 
-export const consentChoice = z.object({ analytics: z.boolean(), marketing: z.boolean() }).strict();
-export type ConsentChoice = z.infer<typeof consentChoice>;
+export type ConsentChoice = { analytics: boolean; marketing: boolean };
 export const onlyEssential: ConsentChoice = { analytics: false, marketing: false };
-const pref = z.object({ version: z.literal(cookiePolicyVersion), expires: z.number(), choice: consentChoice });
 
 export function readConsent(value: string | null | undefined, now = Date.now()): ConsentChoice | null {
   if (!value) return null;
   try {
-    const parsed = pref.safeParse(JSON.parse(value));
-    return parsed.success && parsed.data.expires > now ? parsed.data.choice : null;
+    const pref = JSON.parse(value);
+    if (pref?.version !== cookiePolicyVersion || !Number.isFinite(pref.expires) || pref.expires <= now) return null;
+    const choice = pref.choice;
+    if (typeof choice?.analytics !== "boolean" || typeof choice.marketing !== "boolean" || Object.keys(choice).length !== 2) return null;
+    return { analytics: choice.analytics, marketing: choice.marketing };
   } catch {
     return null;
   }

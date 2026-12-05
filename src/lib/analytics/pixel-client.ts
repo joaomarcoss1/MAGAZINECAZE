@@ -51,7 +51,7 @@ function dispatchPixel(origin: string, event: MarketingEvent) {
 }
 
 export function requestMarketingPixel(event: StorefrontEvent, items: StorefrontItem[]) {
-  if (!origins || window.location.origin !== origins.shop || !items.length || items.length > 30) return false;
+  if (!origins || window.location.origin !== origins.shop || !marketingAllowed()) return;
   const frameOrigin = origins.frame;
   void fetch("/api/metricas/pixels", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -61,7 +61,6 @@ export function requestMarketingPixel(event: StorefrontEvent, items: StorefrontI
     const parsed = marketingEvent.safeParse(await response.json());
     if (parsed.success) dispatchPixel(frameOrigin, parsed.data);
   }).catch(() => {});
-  return true;
 }
 
 export function requestPurchasePixel(order: string) {

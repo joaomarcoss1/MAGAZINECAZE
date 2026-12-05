@@ -11,7 +11,7 @@ import { Download, Truck } from "lucide-react";
 export function ProductCard({ product }: { product: Product }) {
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-areia-200 bg-white shadow-[var(--shadow-card)] transition duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
-      <Link href={`/produto/${product.slug}`} className="relative block" aria-label={product.title}>
+      <Link prefetch={false} href={`/produto/${product.slug}`} className="relative block" aria-label={product.title}>
         <ProductCover product={product} hideLabel={Boolean(product.badge)} className="aspect-[4/3] transition duration-300 group-hover:brightness-105" />
         {product.badge && (
           <Badge tone={badgeTone(product.badge)} className="absolute left-3 top-3 shadow-sm">
@@ -21,7 +21,7 @@ export function ProductCard({ product }: { product: Product }) {
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <Rating value={product.rating} count={product.reviewsCount} />
-        <Link href={`/produto/${product.slug}`} className="after:absolute after:inset-0 after:content-['']">
+        <Link prefetch={false} href={`/produto/${product.slug}`} className="after:absolute after:inset-0 after:content-['']">
           <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-ink-900 group-hover:text-brand-700">
             {product.title}
           </h3>
@@ -41,7 +41,7 @@ export function ProductCard({ product }: { product: Product }) {
             </>
           )}
         </div>
-        {product.type === "fisico" ? <Link href={`/produto/${product.slug}`} className="relative z-10 mt-1 rounded-lg border p-2 text-center text-sm font-semibold">Ver opções</Link> :
+        {product.type === "fisico" ? <Link prefetch={false} href={`/produto/${product.slug}`} className="relative z-10 mt-1 rounded-lg border p-2 text-center text-sm font-semibold">Ver opções</Link> :
           <AddToCartButton product={product} className="relative z-10 mt-1 w-full" size="sm" />}
       </div>
     </article>
