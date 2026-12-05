@@ -5,6 +5,7 @@ const cents = z.number().int().nonnegative();
 export const ga4Purchase = z.object({
   visitor: z.uuid(),
   order_id: z.uuid(),
+  event_key: z.uuid().nullish(),
   paid_at: z.iso.datetime({ offset: true }),
   shipping_cents: cents,
   subtotal_cents: cents,
@@ -39,7 +40,7 @@ export function buildGa4Purchase(purchase: z.infer<typeof ga4Purchase>, pseudony
     events: [{
       name: "purchase",
       params: {
-        transaction_id: purchase.order_id, currency: "BRL", value: value / 100, shipping: purchase.shipping_cents / 100,
+        transaction_id: purchase.event_key ?? purchase.order_id, currency: "BRL", value: value / 100, shipping: purchase.shipping_cents / 100,
         items: purchase.items.map((line) => ({
           item_id: line.item_id, quantity: line.quantity, price: Math.round(line.unit_price_cents * ratio * 10_000) / 1_000_000,
         })),

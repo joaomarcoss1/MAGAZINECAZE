@@ -26,6 +26,7 @@ test("GA4 envia compra com identificador estável, preço líquido e frete separ
   assert.equal(ga4Settings({ ...env, GA4_PURCHASE_ENABLED: "0" }), null);
   const input = ga4Purchase.parse({
     visitor: "e94a53e2-5a06-41b2-98c8-9e53faddf61c", order_id: "b0dcc459-c907-4fdf-bce3-8e3205a1551f",
+    event_key: "f453a7ba-3cb9-4dc8-bae8-54f3e9c3326c",
     paid_at: "2026-11-30T14:00:00+00:00", subtotal_cents: 2250, discount_cents: 250, shipping_cents: 900,
     items: [{ item_id: "ba229fec-1ae3-4e42-9200-ae1700a608ae", quantity: 2, unit_price_cents: 1125 }],
     customer: { email: "fixture@example.com" },
@@ -34,10 +35,11 @@ test("GA4 envia compra com identificador estável, preço líquido e frete separ
   assert.deepEqual(payload, buildGa4Purchase(input, settings.pseudonymKey));
   assert.match(payload.client_id, /^\d+\.\d+$/);
   assert.ok(!JSON.stringify(payload).includes(input.visitor));
+  assert.ok(!JSON.stringify(payload).includes(input.order_id));
   assert.ok(!JSON.stringify(payload).includes("fixture@example.com"));
   assert.deepEqual(payload.events, [{
     name: "purchase", params: {
-      transaction_id: input.order_id, currency: "BRL", value: 20, shipping: 9,
+      transaction_id: input.event_key, currency: "BRL", value: 20, shipping: 9,
       items: [{ item_id: input.items[0].item_id, quantity: 2, price: 10 }],
     },
   }]);
@@ -71,6 +73,7 @@ test("Meta confirma compras com id estável e usa apenas metadados de marketing 
   assert.equal(browser.fbc, undefined);
   const purchase = metaPurchase.parse({
     visitor, order_id: "b0dcc459-c907-4fdf-bce3-8e3205a1551f",
+    event_key: "f453a7ba-3cb9-4dc8-bae8-54f3e9c3326c",
     paid_at: "2026-11-30T14:00:00+00:00", subtotal_cents: 2250, discount_cents: 250, shipping_cents: 900,
     items: [{ item_id: "ba229fec-1ae3-4e42-9200-ae1700a608ae", quantity: 2, unit_price_cents: 1125 }],
     user_agent: browser.userAgent, fbp: browser.fbp, fbc: null,
@@ -81,7 +84,7 @@ test("Meta confirma compras com id estável e usa apenas metadados de marketing 
   const event = payload.data[0];
   assert.equal(payload.test_event_code, "TEST12345");
   assert.equal(event.event_name, "Purchase");
-  assert.equal(event.event_id, purchase.order_id);
+  assert.equal(event.event_id, purchase.event_key);
   assert.equal(event.event_source_url, "https://example.com/checkout");
   assert.match(event.user_data.external_id[0], /^[a-f0-9]{64}$/);
   assert.equal(event.user_data.fbp, browser.fbp);
@@ -135,6 +138,15 @@ test("pixels isolados só carregam os provedores para um evento válido da loja"
   assert.equal(window.fbq?.queue[3][2], "InitiateCheckout");
   assert.equal(window.ttq?.[0][1], "AddToCart");
   assert.equal(window.ttq?.[1][1], "InitiateCheckout");
+  const id = "f453a7ba-3cb9-4dc8-bae8-54f3e9c3326c";
+  receive({ source: parent, origin: settings.shop, data: { ...data, event: "purchase", provider: "meta", event_id: id } });
+  assert.equal(window.fbq?.queue[4][2], "Purchase");
+  assert.equal((window.fbq?.queue[4][4] as { eventID?: string }).eventID, id);
+  assert.equal(window.ttq?.length, 2);
+  receive({ source: parent, origin: settings.shop, data: { ...data, event: "purchase", provider: "tiktok", event_id: id } });
+  assert.equal(window.ttq?.[2][1], "Purchase");
+  assert.equal((window.ttq?.[2][3] as { event_id?: string }).event_id, id);
+  assert.equal(window.fbq?.queue.length, 5);
   assert.match(pixelFramePolicy(settings, "fixture"), /frame-ancestors https:\/\/loja\.example/);
 });
 

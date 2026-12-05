@@ -40,7 +40,7 @@ export function buildMetaPurchase(purchase: z.infer<typeof metaPurchase>, settin
   return {
     data: [{
       event_name: "Purchase",
-      event_id: purchase.order_id,
+      event_id: purchase.event_key ?? purchase.order_id,
       event_time: Math.floor(Date.parse(purchase.paid_at) / 1000),
       action_source: "website",
       event_source_url: settings.checkoutUrl,

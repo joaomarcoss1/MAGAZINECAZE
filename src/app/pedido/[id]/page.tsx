@@ -12,6 +12,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { formatBRL, formatDate } from "@/lib/format";
 import { PixPanel, SimulateButton } from "@/components/order/pix-panel";
 import { StatusWatcher } from "@/components/order/status-watcher";
+import { PurchasePixel } from "@/components/order/purchase-pixel";
+import { pixelSettings } from "@/lib/analytics/pixels";
 import { ButtonLink } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Seu pedido", robots: { index: false } };
@@ -38,6 +40,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   return (
     <div className="container-page max-w-4xl py-10">
       {pending && <StatusWatcher orderId={order.id} />}
+      {paid && !simulated && pixelSettings() && <PurchasePixel orderId={order.id} />}
 
       <div className="text-center">
         {paid ? (

@@ -31,10 +31,14 @@ export function pixelSettings(env: NodeJS.ProcessEnv = process.env) {
   return meta || tiktok ? { ...origins, meta, tiktok } : null;
 }
 
-export const marketingEvent = z.object({
+const browserEvent = z.object({
   event: z.enum(storefrontEvents),
   value: z.number().nonnegative(),
   items: z.array(z.object({ item_id: z.uuid(), quantity: z.number().int().positive(), price: z.number().nonnegative() }).strict()).min(1).max(30),
 }).strict();
 
+export const browserPurchase = browserEvent.omit({ event: true }).extend({
+  provider: z.enum(["meta", "tiktok"]), event_id: z.uuid(),
+});
+export const marketingEvent = z.union([browserEvent, browserPurchase.extend({ event: z.literal("purchase") })]);
 export type MarketingEvent = z.infer<typeof marketingEvent>;

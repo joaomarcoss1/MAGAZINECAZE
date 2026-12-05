@@ -1,6 +1,6 @@
 # Fase 9H · Conversions API da Meta
 
-O checkout prepara uma conversão `Purchase` se o comprador consentiu com marketing. A confirmação do pagamento libera a fila, que revalida o consentimento e o status do pedido antes de enviar. O evento usa o UUID do pedido em `event_id`, o valor pago em BRL e os identificadores de catálogo. A origem é a URL pública do checkout. Para correspondência, a Meta recebe um identificador pseudônimo, o agente do navegador e os cookies `_fbp` e `_fbc` válidos quando disponíveis. [Parâmetros para eventos web](https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/v25.0/)
+O checkout prepara uma conversão `Purchase` se o comprador consentiu com marketing. A confirmação do pagamento libera a fila, que revalida o consentimento e o status do pedido antes de enviar. O evento usa uma referência exclusiva de conversão em `event_id`, o valor pago em BRL e os identificadores de catálogo. A origem é a URL pública do checkout. Para correspondência, a Meta recebe um identificador pseudônimo, o agente do navegador e os cookies `_fbp` e `_fbc` válidos quando disponíveis. [Parâmetros para eventos web](https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/v25.0/)
 
 ## Homologação
 

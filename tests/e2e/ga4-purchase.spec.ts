@@ -49,7 +49,8 @@ test("a fila GA4 espera pagamento e descarta uma compra com consentimento revoga
     const lease = { p_order: order, p_lease: claimed[0].lease_id };
     const payload = () => db.rpc("ga4_purchase_payload", { ...lease, p_policy: cookiePolicyVersion }).throwOnError();
     const measured = (await payload()).data;
-    expect(Object.keys(measured).sort()).toEqual(["discount_cents", "items", "order_id", "paid_at", "shipping_cents", "subtotal_cents", "visitor"]);
+    expect(Object.keys(measured).sort()).toEqual(["discount_cents", "event_key", "items", "order_id", "paid_at", "shipping_cents", "subtotal_cents", "visitor"]);
+    expect(measured.event_key).not.toBe(order);
     expect(measured.items).toEqual([{ item_id: product.id, quantity: 1, unit_price_cents: product.price_cents }]);
     expect((await choice(false)).error).toBeNull();
     expect((await payload()).data).toBeNull();

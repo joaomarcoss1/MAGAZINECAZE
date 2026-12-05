@@ -99,9 +99,12 @@ function rowToOrder(r: OrderRow): Order {
 export async function createOrder(
   data: Omit<Order, "id" | "number" | "createdAt" | "paidAt" | "status" | "paymentId" | "pix" | "checkoutUrl" | "reservationEndsAt">,
   key: string, digest: string,
-  attribution: { coupon?: string; affiliate?: string | null; campaign?: Campaign | null; visit?: string; ga4Visitor?: string; meta?: MetaBrowser } = {},
+  attribution: {
+    coupon?: string; affiliate?: string | null; campaign?: Campaign | null; visit?: string; ga4Visitor?: string;
+    meta?: MetaBrowser; browserPixels?: { visitor: string; meta: boolean; tiktok: boolean };
+  } = {},
 ): Promise<Order> {
-  const { coupon, affiliate, campaign, visit, ga4Visitor, meta } = attribution;
+  const { coupon, affiliate, campaign, visit, ga4Visitor, meta, browserPixels } = attribution;
   const db = createAdminClient();
   if (!db) {
     if (coupon) throw new CheckoutConflict("Cupons exigem o catálogo conectado ao Supabase.");
@@ -130,7 +133,8 @@ export async function createOrder(
   }
 
   const attributed = coupon ? "create_checkout_with_coupon" : "create_checkout_order";
-  const operation = ga4Visitor || meta ? "create_checkout_with_conversions"
+  const operation = browserPixels ? "create_checkout_with_browser_purchases"
+    : ga4Visitor || meta ? "create_checkout_with_conversions"
     : visit ? "create_checkout_with_visit" : campaign ? "create_checkout_with_campaign" : attributed;
   const { data: id, error } = await db.rpc(operation, {
     p_order: {
@@ -144,8 +148,10 @@ export async function createOrder(
       type: i.type, unit_price_cents: i.unitPriceCents, quantity: i.quantity,
     })),
     p_key: key, p_digest: digest, ...(coupon ? { p_coupon: coupon } : {}), ...(campaign ? { p_tags: campaign } : {}), ...(visit ? { p_visit: visit } : {}),
-    ...(ga4Visitor || meta ? { p_analytics_visitor: ga4Visitor, p_policy: cookiePolicyVersion } : {}),
-    ...(meta ? { p_marketing_visitor: meta.visitor, p_user_agent: meta.userAgent, p_fbp: meta.fbp, p_fbc: meta.fbc } : {}),
+    ...(ga4Visitor || meta || browserPixels ? { p_analytics_visitor: ga4Visitor, p_policy: cookiePolicyVersion } : {}),
+    ...(meta ? { p_user_agent: meta.userAgent, p_fbp: meta.fbp, p_fbc: meta.fbc } : {}),
+    ...(meta || browserPixels ? { p_marketing_visitor: browserPixels?.visitor ?? meta?.visitor } : {}),
+    ...(browserPixels ? { p_meta_pixel: browserPixels.meta, p_tiktok_pixel: browserPixels.tiktok } : {}),
   });
   if (error?.code === "P0001") throw new CheckoutConflict("Estoque insuficiente.");
   if (error?.code === "P0003") throw new CheckoutConflict("Cupom indisponível para este pedido.");
