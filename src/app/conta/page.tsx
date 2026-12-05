@@ -4,7 +4,7 @@ import { LogOut, Shield } from "lucide-react";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/config";
-import { listOrders } from "@/lib/orders/store";
+import { listCustomerOrders } from "@/lib/orders/store";
 import { createAdminClient } from "@/lib/supabase/server";
 import { Library, OrdersList } from "@/components/account/orders-list";
 import { LocalOrders } from "@/components/account/local-orders";
@@ -27,7 +27,7 @@ export default async function AccountPage() {
   if (!user) redirect("/entrar?next=/conta");
   const db = createAdminClient();
   const [orders, access, renewal, affiliate] = await Promise.all([
-    listOrders({ userId: user.id, email: user.email }),
+    listCustomerOrders(),
     db?.rpc("customer_access_periods", { p_user: user.id }),
     db?.rpc("customer_renewal_offers", { p_user: user.id }),
     db?.from("affiliates").select("code").eq("user_id", user.id).maybeSingle(),
