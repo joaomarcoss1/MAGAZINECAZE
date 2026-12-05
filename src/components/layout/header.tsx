@@ -29,7 +29,7 @@ export async function Header() {
         <div className="container-page flex flex-wrap items-center gap-x-6 gap-y-3 py-3 lg:flex-nowrap">
           <Logo light />
           <SearchBar className="order-last w-full lg:order-none lg:flex-1" />
-          <nav className="ml-auto flex items-center gap-1 lg:ml-0">
+          <nav aria-label="Conta e carrinho" className="ml-auto flex items-center gap-1 lg:ml-0">
             {store.whatsapp && <a
               href={`https://wa.me/${store.whatsapp}`}
               target="_blank"
@@ -45,6 +45,7 @@ export async function Header() {
             </a>}
             <Link
               href="/conta"
+              aria-label="Minha conta"
               className="flex items-center gap-2 rounded-xl px-2 py-2 text-white transition hover:bg-white/10"
             >
               <UserRound className="size-6" />
@@ -63,7 +64,7 @@ export async function Header() {
         <div className="container-page scrollbar-none flex h-11 items-center gap-1 overflow-x-auto">
           <Link
             href="/produtos?ordem=mais-vendidos"
-            className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-bold text-sol-600 hover:bg-sol-50"
+            className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-bold text-sol-700 hover:bg-sol-50"
           >
             🔥 Mais vendidos
           </Link>

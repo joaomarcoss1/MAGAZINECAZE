@@ -51,6 +51,7 @@
   --color-mandacaru-500: #1f9d6b;
   --color-mandacaru-600: #158055;
   --color-mandacaru-700: #136646;
+  --color-mandacaru-800: #0e5238;
 
   --color-areia-50: #fcfaf6;
   --color-areia-100: #f7f2e9;
@@ -75,6 +76,7 @@
   html {
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
+    scroll-padding-top: 13rem;
   }
   body {
     background: var(--color-areia-50);
@@ -92,6 +94,16 @@
   :focus-visible {
     outline: 2px solid var(--color-brand-500);
     outline-offset: 2px;
+  }
+  header :focus-visible {
+    outline-color: var(--color-caja-400);
+    box-shadow: 0 0 0 2px var(--color-brand-950);
+  }
+  @media (min-width: 64rem) {
+    html { scroll-padding-top: 10rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
   }
 }
 

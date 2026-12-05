@@ -33,8 +33,13 @@ export async function POST(req: NextRequest) {
 async function checkout(req: NextRequest, trace: PaymentTrace) {
   const parsed = checkoutSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
+    const fields = z.flattenError(parsed.error).fieldErrors;
+    const inputErrors: Record<string, string[]> = {};
+    for (const issue of parsed.error.issues) {
+      if (issue.path.length > 1) (inputErrors[issue.path.join(".")] ??= []).push(issue.message);
+    }
     return NextResponse.json(
-      { error: "Dados inválidos", fields: z.flattenError(parsed.error).fieldErrors },
+      { error: "Dados inválidos", fields: { ...fields, ...inputErrors } },
       { status: 422 },
     );
   }
