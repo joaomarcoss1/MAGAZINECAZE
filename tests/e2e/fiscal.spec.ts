@@ -26,9 +26,18 @@ test("pagamento abre caso fiscal e reembolso encaminha revisão", async ({ reque
     expect((await db.from("profiles").update({ role: "admin" }).eq("id", user)).error).toBeNull();
     expect((await queue()).data).toBe(true);
     expect((await queue()).data).toBe(false);
+    const production = await db.rpc("queue_fiscal_document_in", {
+      p_environment: "production", p_order: id, p_kind: "nfe", p_payload: { cnpj_emitente: "12345678000195" }, p_user: user,
+    });
+    expect(production.error).toBeNull();
+    expect(production.data).toBe(true);
     const jobs = await Promise.all([db.rpc("claim_fiscal_documents"), db.rpc("claim_fiscal_documents")]);
     expect(jobs.map((job) => job.error)).toEqual([null, null]);
     expect(jobs.flatMap((job) => job.data).filter((job) => job.order_id === id)).toHaveLength(1);
+    expect(jobs.flatMap((job) => job.data).find((job) => job.order_id === id)?.environment).toBe("sandbox");
+    const liveQueue = await db.rpc("claim_fiscal_documents_in", { p_environment: "production" });
+    expect(liveQueue.error).toBeNull();
+    expect(liveQueue.data).toEqual(expect.arrayContaining([expect.objectContaining({ order_id: id, environment: "production" })]));
     expect((await db.rpc("close_checkout_order", { p_order: id, p_status: "refunded", p_payment: "fiscal-test" })).data).toBe(true);
     expect((await db.from("fiscal_cases").select("status").eq("order_id", id).single()).data?.status).toBe("refund_review");
     expect((await queue()).data).toBe(false);

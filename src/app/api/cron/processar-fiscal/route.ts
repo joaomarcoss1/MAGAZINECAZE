@@ -1,13 +1,14 @@
 import { processFiscalCancellations } from "@/lib/fiscal/cancellation";
-import { fiscalKind, focusSandboxRequest, focusSandboxSettings, reviewedFiscalPayload } from "@/lib/fiscal/focus";
+import { fiscalKind, fiscalPayloadMatchesBuyer, focusRequest, focusSettings, maySubmitFiscal, reviewedFiscalPayload } from "@/lib/fiscal/focus";
 import { monitoredCron } from "@/lib/operations/monitored-cron";
 
 export const maxDuration = 60;
 
 export const GET = monitoredCron("fiscal", async (db) => {
-  const settings = focusSandboxSettings();
-  if (!settings) return Response.json({ error: "Homologação fiscal indisponível." }, { status: 503 });
-  const claimed = await db.rpc("claim_fiscal_documents");
+  const settings = focusSettings();
+  if (!settings) return Response.json({ error: "Integração fiscal indisponível." }, { status: 503 });
+  const production = settings.environment === "production";
+  const claimed = await db.rpc("claim_fiscal_documents_in", { p_environment: settings.environment });
   if (claimed.error || !Array.isArray(claimed.data)) return Response.json({ error: "Fila indisponível." }, { status: 503 });
 
   let failures = 0;
@@ -15,18 +16,24 @@ export const GET = monitoredCron("fiscal", async (db) => {
     try {
       const kind = fiscalKind.parse(item.kind);
       const payload = reviewedFiscalPayload(kind, item.payload, settings.account);
-      if (!payload) throw new Error("Emitente da homologação divergente.");
-      const before = await focusSandboxRequest(settings.token, kind, item.id);
-      const owner = await db.from("orders").select("status").eq("id", item.order_id).single();
+      if (!payload || item.environment !== settings.environment) throw new Error("Documento fiscal divergente.");
+      const owner = await db.from("orders").select("status,customer").eq("id", item.order_id).single();
       if (owner.error) throw owner.error;
-      const canSubmit = owner.data.status === "paid" && (!before || (before.status === "rejected" && item.status === "queued"));
+      const before = await focusRequest(settings.environment, settings.token, kind, item.id);
+      const canSubmit = maySubmitFiscal(settings.environment, owner.data.status, item.status, before?.status);
       let state = before;
       if (canSubmit) {
-        const started = await db.from("fiscal_documents").update({ status: "processing" }).eq("id", item.id).eq("attempts", item.attempts);
+        if (production && !fiscalPayloadMatchesBuyer(kind, payload, owner.data.customer?.cpf ?? "")) {
+          throw new Error("Destinatário da nota não corresponde ao pedido.");
+        }
+        const started = await db.from("fiscal_documents").update({ status: "processing" })
+          .eq("id", item.id).eq("attempts", item.attempts).select("id").maybeSingle();
         if (started.error) throw started.error;
-        state = await focusSandboxRequest(settings.token, kind, item.id, payload);
+        if (!started.data) continue;
+        state = await focusRequest(settings.environment, settings.token, kind, item.id, payload);
       }
-      const status = state?.status === "processing" && item.attempts >= 18 ? "review" : state?.status ?? "blocked";
+      const unresolved = state?.status === "processing" || (!state && production && item.status === "processing");
+      const status = unresolved ? item.attempts >= 18 ? "review" : "processing" : state?.status ?? "blocked";
       const saved = await db.from("fiscal_documents").update({ status, provider_number: state?.number ?? null })
         .eq("id", item.id).eq("attempts", item.attempts);
       if (saved.error) throw saved.error;
@@ -35,7 +42,7 @@ export const GET = monitoredCron("fiscal", async (db) => {
       failures++;
     }
   }
-  const cancellations = await processFiscalCancellations(db, settings);
+  const cancellations = production ? { checked: 0, failures: 0 } : await processFiscalCancellations(db, settings);
   failures += cancellations.failures;
   return Response.json({ checked: claimed.data.length, cancellations: cancellations.checked, failures }, { status: failures ? 503 : 200 });
 });
