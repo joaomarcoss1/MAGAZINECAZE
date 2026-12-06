@@ -19,7 +19,7 @@ if (process.argv.includes("--coverage")) {
     "src/lib/catalog/{admin-query,merchant-format,pagination,product-content,product-display}.ts",
     "src/lib/courses/bunny.ts",
     "src/lib/digital/pdf-watermark.ts",
-    "src/lib/fiscal/{cancellation,focus,xml}.ts",
+    "src/lib/fiscal/{cancellation,focus,focus-files,xml}.ts",
     "src/lib/orders/{admin-filters,admin-search-token,types}.ts",
     "src/lib/payments/{brcode,card-session,mercadopago,mock}.ts",
     "src/lib/shipping/{carrier-response,free-shipping,label-data,tracking-webhook}.ts",
