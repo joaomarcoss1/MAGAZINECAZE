@@ -77,7 +77,10 @@ export async function focusSandboxRequest(token: string, kind: FiscalKind, id: s
   return focusRequest("sandbox", token, kind, id, payload);
 }
 
-export async function focusRequest(environment: FiscalEnvironment, token: string, kind: FiscalKind, id: string, payload?: Record<string, unknown>) {
+export async function focusRequest(
+  environment: FiscalEnvironment, token: string, kind: FiscalKind, id: string, payload?: Record<string, unknown>,
+  identity?: { account: string; number: string | null },
+) {
   const reference = z.uuid().parse(id).replaceAll("-", "");
   const url = fiscalOrigins[environment] + "/v2/" + kind + (payload ? "?ref=" : "/") + reference;
   const response = await fetch(url, {
@@ -91,14 +94,21 @@ export async function focusRequest(environment: FiscalEnvironment, token: string
   if (!payload && response.status === 404) return null;
   if (payload && [400, 415, 422].includes(response.status)) return { status: "rejected", number: null } as const;
   if (!response.ok) throw new Error("A Focus NFe não confirmou a operação.");
-  return normalizeFiscalResult(await response.json());
+  const answer: unknown = await response.json();
+  const result = normalizeFiscalResult(answer);
+  if (identity) {
+    const reported = z.object({ ref: z.string(), cnpj_emitente: z.string() }).safeParse(answer);
+    if (!reported.success || reported.data.ref !== reference || normalizedCnpj(reported.data.cnpj_emitente) !== identity.account ||
+      (identity.number !== null && result.number !== identity.number)) throw new Error("Identidade do documento fiscal divergente.");
+  }
+  return result;
 }
 
 export const fiscalCancellationReason = z.string().trim().min(15).max(255);
 
-export async function requestFiscalCancellation(token: string, kind: FiscalKind, id: string, reason: string) {
+export async function requestFiscalCancellation(environment: FiscalEnvironment, token: string, kind: FiscalKind, id: string, reason: string) {
   const reference = z.uuid().parse(id).replaceAll("-", "");
-  const response = await fetch("https://homologacao.focusnfe.com.br/v2/" + kind + "/" + reference, {
+  const response = await fetch(fiscalOrigins[environment] + "/v2/" + kind + "/" + reference, {
     method: "DELETE", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(4000),
     headers: { Authorization: "Basic " + Buffer.from(token + ":").toString("base64"),
       "Content-Type": "application/json", Accept: "application/json" },

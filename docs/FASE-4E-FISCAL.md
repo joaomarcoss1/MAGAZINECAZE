@@ -16,6 +16,12 @@ Aplique `0075_fiscal_environments.sql`. Só configure `FOCUS_NFE_MODE=production
 
 Na área **Fiscal**, revise o JSON com o contador e confirme a emissão. O servidor confere o emitente, o CPF do destinatário e o estado do pedido. Cada ambiente tem sua própria fila e protocolo. Se o envio ficar sem resposta, o worker consulta a mesma referência até confirmar o estado ou pedir revisão. [Ambientes da Focus NFe](https://doc.focusnfe.com.br/reference/ambiente)
 
-Após autorização, publique os arquivos oficiais pelo [portal de notas](FASE-4F-NOTAS.md). Cancelamentos de produção seguem o fluxo acordado com o contador no provedor. A execução de teste usa respostas simuladas e deixa a emissão real como evidência de lançamento.
+Após autorização, publique os arquivos oficiais pelo [portal de notas](FASE-4F-NOTAS.md). A execução de teste usa respostas simuladas e deixa a emissão real como evidência de lançamento.
 
 [Referências na Focus NFe](https://doc.focusnfe.com.br/reference/referencia) · [NF-e](https://doc.focusnfe.com.br/reference/emitir_nfe) · [NFS-e municipal](https://doc.focusnfe.com.br/reference/emitir_nfse) · [NFS-e Nacional](https://doc.focusnfe.com.br/reference/emitir_dps_nacional)
+
+## Cancelamento assistido de NF-e após reembolso
+
+Aplique 0076_fiscal_refund_cancellation.sql. Depois do reembolso integral, o Financeiro pode revisar uma NF-e autorizada em produção com o contador. Confirme a elegibilidade do cancelamento, incluindo o prazo aplicável e se houve circulação de mercadoria. Registre a justificativa e confirme o envio em **Admin → Fiscal**. O reembolso coloca o caso em revisão fiscal.
+
+A fila confere emitente, referência e reembolso antes do envio. Se a resposta for incerta, o worker consulta a mesma referência e encaminha a pendência para conferência se o estado continuar indefinido. NFS-e municipal, NFS-e Nacional e operações que exigem outro tratamento seguem o procedimento do contador. [Cancelamento de NF-e na Focus NFe](https://doc.focusnfe.com.br/reference/cancelar_nfe)

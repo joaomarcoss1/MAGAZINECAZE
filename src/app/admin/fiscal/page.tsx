@@ -51,8 +51,9 @@ export default async function FiscalAdmin() {
                 <li key={doc.id} className="space-y-1">
                   <p>{fiscalKinds[doc.kind]} · {doc.environment === "production" ? "Produção" : "Homologação"} · {states[doc.status]}{doc.provider_number && " · " + doc.provider_number}</p>
                   {doc.cancel_status && <p className="font-medium">{cancelStates[doc.cancel_status]}</p>}
-                  {environment === "sandbox" && doc.environment === "sandbox" && doc.status === "authorized" && (!doc.cancel_status || doc.cancel_status === "rejected") &&
-                    <FiscalCancelForm documentId={doc.id} />}
+                  {environment === doc.environment && doc.status === "authorized" && (!doc.cancel_status || doc.cancel_status === "rejected") &&
+                    (environment === "sandbox" || (row.status === "refund_review" && doc.kind === "nfe")) &&
+                    <FiscalCancelForm documentId={doc.id} environment={environment} />}
                 </li>
               ))}
             </ul>

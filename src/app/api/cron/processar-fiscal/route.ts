@@ -42,7 +42,7 @@ export const GET = monitoredCron("fiscal", async (db) => {
       failures++;
     }
   }
-  const cancellations = production ? { checked: 0, failures: 0 } : await processFiscalCancellations(db, settings);
+  const cancellations = await processFiscalCancellations(db, settings);
   failures += cancellations.failures;
   return Response.json({ checked: claimed.data.length, cancellations: cancellations.checked, failures }, { status: failures ? 503 : 200 });
 });

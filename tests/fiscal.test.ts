@@ -44,48 +44,77 @@ test("emissão em produção consulta submissões pendentes sem repetir envio in
   assert.equal(maySubmitFiscal("sandbox", "paid", "processing"), true);
 });
 
-test("fila fiscal envia cancelamento uma vez e encaminha falhas recorrentes para revisão", async (t) => {
-  const id = "a8bf2d52-671e-45a5-97c0-000000000000";
-  const repeatedId = "a8bf2d52-671e-45a5-97c0-000000000001";
-  const reviewId = "a8bf2d52-671e-45a5-97c0-000000000002";
-  const base = { kind: "nfe", payload: { cnpj_emitente: "12345678000195" }, cancel_reason: "Cancelamento homologado na fila de teste" };
-  const rows = [
-    { ...base, id, cancel_sent_at: null, cancel_attempts: 1 },
-    { ...base, id: repeatedId, cancel_sent_at: "2026-11-29", cancel_attempts: 2 },
-    { ...base, id: reviewId, payload: { cnpj_emitente: "12345678000295" }, cancel_sent_at: null, cancel_attempts: 6 },
-  ];
-  const updates: Array<{ id?: string; fields: Record<string, unknown> }> = [];
-  const db = {
-    rpc: async () => ({ data: rows }),
-    from: () => ({
-      update(fields: Record<string, unknown>) {
-        const update: (typeof updates)[number] = { fields };
-        updates.push(update);
-        const query = {
-          eq(column: string, value: string) { if (column === "id") update.id = value; return query; },
-          is: () => query,
-          select: () => query,
-          maybeSingle: async () => ({ data: { id }, error: null }),
-          then: (resolve: (result: { error: null }) => void) => resolve({ error: null }),
-        };
-        return query;
+for (const environment of ["sandbox", "production"] as const) {
+  test("fila fiscal limita o envio e trata revisões em " + environment, async (t) => {
+    const id = "a8bf2d52-671e-45a5-97c0-000000000000";
+    const repeatedId = "a8bf2d52-671e-45a5-97c0-000000000001";
+    const reviewId = "a8bf2d52-671e-45a5-97c0-000000000002";
+    const paidId = "a8bf2d52-671e-45a5-97c0-000000000003";
+    const wrongRef = "a8bf2d52-671e-45a5-97c0-000000000004";
+    const account = "12345678000195";
+    const production = environment === "production";
+    const base = { order_id: id, environment, provider_number: "7", kind: "nfe", payload: { cnpj_emitente: "12345678000195" }, cancel_reason: "Cancelamento homologado na fila de teste" };
+    const rows = [
+      { ...base, id, cancel_sent_at: null, cancel_attempts: 1 },
+      { ...base, id: repeatedId, cancel_sent_at: "2026-11-29", cancel_attempts: 2 },
+      { ...base, id: reviewId, payload: { cnpj_emitente: "12345678000295" }, cancel_sent_at: null, cancel_attempts: 6 },
+    ];
+    if (production) {
+      rows.push({ ...base, id: paidId, order_id: paidId, cancel_sent_at: null, cancel_attempts: 6 });
+      rows.push({ ...base, id: wrongRef, cancel_sent_at: null, cancel_attempts: 6 });
+    }
+    const updates: Array<{ id?: string; fields: Record<string, unknown> }> = [];
+    const db = {
+      rpc: async (name: string, args: { p_environment: string }) => {
+        assert.equal(name, "claim_fiscal_cancellations_in");
+        assert.equal(args.p_environment, environment);
+        return { data: rows };
       },
-    }),
-  } as unknown as Parameters<typeof processFiscalCancellations>[0];
-  const fetcher = t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input);
-    assert.ok(url.startsWith("https://homologacao.focusnfe.com.br/v2/nfe/"));
-    return Response.json({ status: init?.method === "DELETE" || url.endsWith(repeatedId.replaceAll("-", "")) ? "cancelado" : "autorizado" });
+      from: (table: string) => ({
+        select: () => ({ eq: (_key: string, orderId: string) => ({
+          single: async () => {
+            assert.equal(table, "orders");
+            return { data: { status: orderId === paidId ? "paid" : "refunded" }, error: null };
+          },
+        }) }),
+        update(fields: Record<string, unknown>) {
+          const update: (typeof updates)[number] = { fields };
+          updates.push(update);
+          const query = {
+            eq(column: string, value: string) { if (column === "id") update.id = value; return query; },
+            is: () => query,
+            select: () => query,
+            maybeSingle: async () => ({ data: { id }, error: null }),
+            then: (resolve: (result: { error: null }) => void) => resolve({ error: null }),
+          };
+          return query;
+        },
+      }),
+    } as unknown as Parameters<typeof processFiscalCancellations>[0];
+    const fetcher = t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      assert.ok(url.startsWith(production ? "https://api.focusnfe.com.br/v2/nfe/" : "https://homologacao.focusnfe.com.br/v2/nfe/"));
+      const ref = url.split("/").at(-1);
+      return Response.json({
+        ref: ref === wrongRef.replaceAll("-", "") ? "outro-documento" : ref, cnpj_emitente: account, numero: "7",
+        status: init?.method === "DELETE" || url.endsWith(repeatedId.replaceAll("-", "")) ? "cancelado" : "autorizado",
+      });
+    });
+    const outcome = await processFiscalCancellations(db, { token: "fixture", environment, account });
+    assert.deepEqual(outcome, production ? { checked: 5, failures: 3 } : { checked: 3, failures: 1 });
+    assert.deepEqual(fetcher.mock.calls.map(({ arguments: [, init] }) => init?.method),
+      production ? ["GET", "DELETE", "GET", "GET", "GET"] : ["GET", "DELETE", "GET"]);
+    assert.equal(updates.find((entry) => entry.id === id && entry.fields.status)?.fields.status, "cancelled");
+    assert.equal(updates.find((entry) => entry.id === repeatedId)?.fields.status, "cancelled");
+    assert.deepEqual(updates.find((entry) => entry.id === reviewId)?.fields, { cancel_status: "review" });
+    if (production) {
+      assert.deepEqual(updates.find((entry) => entry.id === paidId)?.fields, { cancel_status: "review" });
+      assert.deepEqual(updates.find((entry) => entry.id === wrongRef)?.fields, { cancel_status: "review" });
+    }
+    fetcher.mock.mockImplementation(async () => new Response(null, { status: 404 }));
+    assert.equal(await focusSandboxRequest("fixture", "nfe", id), null);
   });
-  const outcome = await processFiscalCancellations(db, { token: "fixture", account: "12345678000195" });
-  assert.deepEqual(outcome, { checked: 3, failures: 1 });
-  assert.deepEqual(fetcher.mock.calls.map(({ arguments: [, init] }) => init?.method), ["GET", "DELETE", "GET"]);
-  assert.equal(updates.find((entry) => entry.id === id && entry.fields.status)?.fields.status, "cancelled");
-  assert.equal(updates.find((entry) => entry.id === repeatedId)?.fields.status, "cancelled");
-  assert.deepEqual(updates.find((entry) => entry.id === reviewId)?.fields, { cancel_status: "review" });
-  fetcher.mock.mockImplementation(async () => new Response(null, { status: 404 }));
-  assert.equal(await focusSandboxRequest("fixture", "nfe", id), null);
-});
+}
 
 test("valida o emitente por modelo fiscal e trata estados retornados pela Focus", () => {
   const cnpj = "12345678000195";
@@ -121,9 +150,9 @@ test("cancelamento usa DELETE em homologação e trata retorno incerto", async (
     assert.deepEqual(JSON.parse(String(init.body)), { justificativa: reason });
     return responses.shift()!;
   });
-  assert.equal(await requestFiscalCancellation("token-ficticio", "nfe", id, reason), "cancelled");
-  assert.equal(await requestFiscalCancellation("token-ficticio", "nfe", id, reason), "rejected");
-  assert.equal(await requestFiscalCancellation("token-ficticio", "nfe", id, reason), "checking");
+  assert.equal(await requestFiscalCancellation("sandbox", "token-ficticio", "nfe", id, reason), "cancelled");
+  assert.equal(await requestFiscalCancellation("sandbox", "token-ficticio", "nfe", id, reason), "rejected");
+  assert.equal(await requestFiscalCancellation("sandbox", "token-ficticio", "nfe", id, reason), "checking");
   assert.equal(fetchMock.mock.callCount(), 3);
 });
 

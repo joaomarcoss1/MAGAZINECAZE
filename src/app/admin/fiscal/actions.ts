@@ -42,13 +42,17 @@ export async function queueFiscalDocument(id: string, _state: { message?: string
 export async function queueFiscalCancellation(id: string, _state: { message?: string }, form: FormData): Promise<{ message?: string }> {
   const user = await getCurrentUser();
   if (!canAccessArea(user, "fiscal") || !z.uuid().safeParse(id).success) return { message: "Acesso negado." };
-  if (focusSettings()?.environment !== "sandbox") return { message: "Homologação indisponível." };
+  const settings = focusSettings();
+  if (!settings) return { message: "Integração fiscal indisponível." };
+  if (form.get("environment") !== settings.environment) return { message: "O ambiente fiscal mudou. Atualize a página." };
   const reason = fiscalCancellationReason.safeParse(form.get("reason"));
   if (!reason.success || form.get("confirm") !== "on") return { message: "Confirme o cancelamento e informe uma justificativa de 15 a 255 caracteres." };
-  const result = await createAdminClient(user.id)?.rpc("queue_fiscal_cancellation", {
-    p_document: id, p_reason: reason.data, p_user: user.id,
+  const result = await createAdminClient(user.id)?.rpc("queue_fiscal_cancellation_in", {
+    p_environment: settings.environment, p_document: id, p_reason: reason.data, p_user: user.id,
   });
   if (result?.error || result?.data !== true) return { message: "Confira a situação do documento antes de solicitar o cancelamento." };
   revalidatePath("/admin/fiscal");
-  return { message: "Cancelamento enviado para a fila de homologação." };
+  return { message: settings.environment === "production"
+    ? "Cancelamento da NF-e enviado para a fila de produção."
+    : "Cancelamento enviado para a fila de homologação." };
 }
