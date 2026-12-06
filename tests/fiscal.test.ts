@@ -5,6 +5,7 @@ import {
   normalizeFiscalResult, requestFiscalCancellation, reviewedFiscalPayload,
 } from "../src/lib/fiscal/focus";
 import { processFiscalCancellations } from "../src/lib/fiscal/cancellation";
+import { downloadAuthorizedNfe, nfeMatchesAuthorization } from "../src/lib/fiscal/focus-files";
 import { fiscalXmlMatchesBuyer } from "../src/lib/fiscal/xml";
 
 test("emissão assistida só usa o endpoint de produção com configuração explícita", async (t) => {
@@ -124,4 +125,45 @@ test("cancelamento usa DELETE em homologação e trata retorno incerto", async (
   assert.equal(await requestFiscalCancellation("token-ficticio", "nfe", id, reason), "rejected");
   assert.equal(await requestFiscalCancellation("token-ficticio", "nfe", id, reason), "checking");
   assert.equal(fetchMock.mock.callCount(), 3);
+});
+
+test("consulta NF-e autorizada e aceita somente os arquivos da nota em produção", async (t) => {
+  const id = "a8bf2d52-671e-45a5-97c0-000000000000";
+  const account = "12345678000195";
+  const key = "9".repeat(44);
+  const root = "/arquivos/" + account + "/202612/";
+  const metadata = {
+    status: "autorizado", cnpj_emitente: account, ref: id.replaceAll("-", ""), numero: "7",
+    chave_nfe: "NFe" + key, caminho_xml_nota_fiscal: root + "XMLs/" + key + "-nfe.xml",
+    caminho_danfe: root + "DANFEs/" + key + ".pdf",
+  };
+  const xml = '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe>' +
+    '<ide><tpAmb>1</tpAmb><nNF>7</nNF></ide><emit><CNPJ>' + account + '</CNPJ></emit>' +
+    '<dest><CPF>52998224725</CPF></dest></infNFe></NFe><protNFe><infProt>' +
+    '<tpAmb>1</tpAmb><chNFe>' + key + '</chNFe><cStat>100</cStat></infProt></protNFe></nfeProc>';
+  const fetch = t.mock.method(globalThis, "fetch", async (url: string, options?: RequestInit) => {
+    assert.equal(options?.redirect, "error");
+    if (url.includes("/v2/nfe/")) return Response.json(metadata);
+    return new Response(url.endsWith(".pdf") ? "%PDF-fixture" : xml);
+  });
+  const result = await downloadAuthorizedNfe("test", account, id);
+  assert.equal(result?.number, "7");
+  assert.equal(result?.pdf.toString(), "%PDF-fixture");
+  assert.equal(result?.xml.toString(), xml);
+  assert.deepEqual(fetch.mock.calls.map(({ arguments: [url] }) => url), [
+    "https://api.focusnfe.com.br/v2/nfe/" + metadata.ref,
+    "https://api.focusnfe.com.br" + metadata.caminho_danfe,
+    "https://api.focusnfe.com.br" + metadata.caminho_xml_nota_fiscal,
+  ]);
+  assert.equal(nfeMatchesAuthorization(Buffer.from(xml.replace("<tpAmb>1", "<tpAmb>2")), key, account, "7"), false);
+  assert.equal(nfeMatchesAuthorization(Buffer.from(xml.replace("<nNF>7</nNF>", "<nNF>7</nNF><nNF>7</nNF>")), key, account, "7"), false);
+  assert.equal(nfeMatchesAuthorization(Buffer.from(xml), "8".repeat(44), account, "7"), false);
+  assert.equal(nfeMatchesAuthorization(Buffer.from("<!DOCTYPE nfeProc>" + xml), key, account, "7"), false);
+
+  for (const path of ["//invalid.example/" + key + ".pdf", root + "../" + key + ".pdf", root + "wrong.pdf"]) {
+    fetch.mock.resetCalls();
+    metadata.caminho_danfe = path;
+    assert.equal(await downloadAuthorizedNfe("test", account, id), null);
+    assert.equal(fetch.mock.callCount(), 1);
+  }
 });

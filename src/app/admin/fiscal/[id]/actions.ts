@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { fiscalFilesBucket } from "@/lib/fiscal/customer-invoices";
-import { fiscalKind } from "@/lib/fiscal/focus";
+import { downloadAuthorizedNfe } from "@/lib/fiscal/focus-files";
+import { fiscalKind, focusSettings, type FiscalKind } from "@/lib/fiscal/focus";
 import { fiscalXmlMatchesBuyer } from "@/lib/fiscal/xml";
 import { getOrder } from "@/lib/orders/store";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -22,18 +23,40 @@ export async function publishInvoice(id: string, _state: { message?: string }, f
     !pdf.size || !xml.size || pdf.size + xml.size > 2_500_000) {
     return { message: "Informe o número e anexe os arquivos PDF e XML. Os dois juntos devem ter até 2,5 MB." };
   }
-  const pdfBytes = Buffer.from(await pdf.arrayBuffer());
-  const xmlBytes = Buffer.from(await xml.arrayBuffer());
+  return publishInvoiceFiles(id, admin.id, kind.data, number.data, Buffer.from(await pdf.arrayBuffer()), Buffer.from(await xml.arrayBuffer()));
+}
+
+export async function importAuthorizedNfe(id: string, documentId: string, _state: { message?: string }, form: FormData): Promise<{ message?: string }> {
+  const admin = await getCurrentUser();
+  if (!canAccessArea(admin, "fiscal") || !z.tuple([z.uuid(), z.uuid()]).safeParse([id, documentId]).success) {
+    return { message: "Acesso negado." };
+  }
+  if (form.get("confirm") !== "on") return { message: "Confirme a publicação no portal do cliente." };
+  const settings = focusSettings();
+  const db = createAdminClient(admin.id);
+  if (settings?.environment !== "production" || !db) return { message: "Integração fiscal de produção indisponível." };
+  const result = await db.from("fiscal_documents").select("provider_number").eq("id", documentId).eq("order_id", id)
+    .eq("environment", "production").eq("kind", "nfe").eq("status", "authorized").is("cancel_status", null).maybeSingle();
+  if (result.error || !result.data) return { message: "NF-e autorizada indisponível para este pedido." };
+
+  const files = await downloadAuthorizedNfe(settings.token, settings.account, documentId).catch(() => null);
+  if (!files || (result.data.provider_number && result.data.provider_number !== files.number)) {
+    return { message: "Não foi possível conferir os arquivos oficiais. Revise a NF-e no provedor fiscal." };
+  }
+  return publishInvoiceFiles(id, admin.id, "nfe", files.number, files.pdf, files.xml);
+}
+
+async function publishInvoiceFiles(id: string, actorId: string, kind: FiscalKind, number: string, pdfBytes: Buffer, xmlBytes: Buffer) {
   const order = await getOrder(id);
   if (!pdfBytes.subarray(0, 5).equals(Buffer.from("%PDF-")) || !order || !fiscalXmlMatchesBuyer(xmlBytes, order.customer.cpf)) {
     return { message: "Confira o formato dos arquivos e o CPF do destinatário ou tomador no XML." };
   }
 
-  const db = createAdminClient(admin.id);
+  const db = createAdminClient(actorId);
   if (!db) return { message: "Banco indisponível." };
-  const digest = createHash("sha256").update(String(pdf.size) + ":").update(pdfBytes).update(xmlBytes).digest("hex");
+  const digest = createHash("sha256").update(String(pdfBytes.length) + ":").update(pdfBytes).update(xmlBytes).digest("hex");
   const reserved = await db.rpc("reserve_customer_invoice", {
-    p_order: id, p_kind: kind.data, p_number: number.data, p_digest: digest, p_user: admin.id,
+    p_order: id, p_kind: kind, p_number: number, p_digest: digest, p_user: actorId,
   });
   if (reserved.error || !reserved.data) return { message: "Confira o pedido e se este número já tem arquivos associados." };
   const bucket = db.storage.from(fiscalFilesBucket);
@@ -48,7 +71,7 @@ export async function publishInvoice(id: string, _state: { message?: string }, f
       return { message: "Não foi possível enviar os dois arquivos. Tente novamente com os mesmos arquivos." };
     }
   }
-  const result = await db.rpc("publish_customer_invoice", { p_invoice: reserved.data, p_user: admin.id });
+  const result = await db.rpc("publish_customer_invoice", { p_invoice: reserved.data, p_user: actorId });
   if (result.error || !result.data) return { message: "Não foi possível liberar os arquivos ao cliente." };
   revalidatePath("/admin/fiscal/" + id);
   revalidatePath("/conta/notas");

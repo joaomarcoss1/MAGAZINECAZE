@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/input";
-import { publishInvoice } from "./actions";
+import { importAuthorizedNfe, publishInvoice } from "./actions";
 
 export function PublishInvoiceForm({ orderId }: { orderId: string }) {
   const [state, action, pending] = useActionState(publishInvoice.bind(null, orderId), {});
@@ -19,6 +19,22 @@ export function PublishInvoiceForm({ orderId }: { orderId: string }) {
       <Field label="Arquivo XML" name="xml" type="file" accept=".xml" required />
       <label className="flex items-center gap-2 text-sm"><input name="confirm" type="checkbox" required /> Confirmei que os arquivos autorizados correspondem ao pedido.</label>
       <Button type="submit" variant="outline" disabled={pending}>Publicar nota fiscal</Button>
+      {state.message && <p role="status">{state.message}</p>}
+    </form>
+  );
+}
+
+export function ImportAuthorizedNfeForm({ orderId, documentId, number }: {
+  orderId: string; documentId: string; number: string | null;
+}) {
+  const [state, action, pending] = useActionState(importAuthorizedNfe.bind(null, orderId, documentId), {});
+  return (
+    <form action={action} className="grid max-w-lg gap-3">
+      <p className="font-semibold">NF-e autorizada{number && " " + number}</p>
+      <label className="flex items-center gap-2 text-sm">
+        <input name="confirm" type="checkbox" required /> Confirmo a publicação do DANFE e do XML no portal do cliente.
+      </label>
+      <Button type="submit" variant="outline" disabled={pending}>Importar e publicar NF-e</Button>
       {state.message && <p role="status">{state.message}</p>}
     </form>
   );
