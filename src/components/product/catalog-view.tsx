@@ -74,7 +74,7 @@ export async function CatalogView({
         <aside className="space-y-6">
           {!basePath.startsWith("/categoria") && (
             <div>
-              <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-400">Categorias</h2>
+              <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-500">Categorias</h2>
               <div className="scrollbar-none flex gap-1 overflow-x-auto lg:block lg:space-y-0.5">
                 <Link prefetch={false} href={href({ categoria: undefined })} className={cn(chip(!query.category), "shrink-0")}>
                   Todas
@@ -88,7 +88,7 @@ export async function CatalogView({
             </div>
           )}
           <div>
-            <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-400">Formato</h2>
+            <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-500">Formato</h2>
             <div className="scrollbar-none flex gap-1 overflow-x-auto lg:block lg:space-y-0.5">
               <Link prefetch={false} href={href({ tipo: undefined })} className={cn(chip(!type), "shrink-0")}>Todos</Link>
               {(Object.keys(productTypeLabel) as ProductType[]).map((t) => (
@@ -99,7 +99,7 @@ export async function CatalogView({
             </div>
           </div>
           <div>
-            <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-400">Preço</h2>
+            <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-500">Preço</h2>
             <div className="scrollbar-none flex gap-1 overflow-x-auto lg:block lg:space-y-0.5">
               <Link prefetch={false} href={href({ ate: undefined })} className={cn(chip(!maxPrice), "shrink-0")}>Qualquer valor</Link>
               {priceRanges.map((p) => (
@@ -111,7 +111,7 @@ export async function CatalogView({
           </div>
           {(attributes.length > 0 || query.attribute) && (
             <div>
-              <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-400">Atributos</h2>
+              <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-500">Atributos</h2>
               <Link prefetch={false} href={href({ atributo: undefined, valor: undefined })} className={chip(!query.attribute)}>Todos os atributos</Link>
               {attributes.map((option) => (
                 <Link prefetch={false} key={JSON.stringify([option.facet, option.label])}

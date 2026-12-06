@@ -18,7 +18,7 @@ export function Price({
     <div>
       {compareAtCents && off ? (
         <div className={cn("flex items-center gap-2", lg ? "text-sm" : "text-xs")}>
-          <span className="text-ink-400 line-through">{formatBRL(compareAtCents)}</span>
+          <span className="text-ink-500 line-through">{formatBRL(compareAtCents)}</span>
           <span className="rounded bg-mandacaru-100 px-1.5 py-0.5 font-bold text-mandacaru-700">-{off}%</span>
         </div>
       ) : null}

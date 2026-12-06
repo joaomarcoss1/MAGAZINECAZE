@@ -50,8 +50,6 @@ export async function Header() {
             >
               <UserRound className="size-6" />
               <span className="hidden text-left text-xs leading-tight sm:block">
-                Olá! Entre
-                <br />
                 <strong className="text-sm">Minha conta</strong>
               </span>
             </Link>

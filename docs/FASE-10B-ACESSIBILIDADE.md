@@ -20,3 +20,9 @@
 Os valores usam os tokens do tema e a fórmula de luminância relativa. As combinações de texto da tabela superam 4,5:1 e os contornos superam 3:1. [Contraste de texto](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [Contraste de componentes](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
 
 `tests/e2e/checkout.spec.ts` cobre teclado, foco após erro, descrição acessível, cópia manual do Pix e aprovação no checkout simulado. A validação manual com leitores de tela e no checkout hospedado permanece na homologação.
+
+## Auditoria automatizada da loja
+
+O teste `accessibility.spec.ts` roda axe-core na home, na categoria, na página de produto e no checkout com item. A navegação pública inclui o banner de cookies. O CI executa as regras automatizáveis de nível A e AA disponíveis para WCAG 2.0, 2.1 e 2.2 em Chromium e WebKit móvel. Cada falha inclui a regra, o elemento afetado e o relatório do axe como anexo.
+
+Os ajustes contemplam contraste de preços anteriores, selos e rótulos de filtros, nomes acessíveis dos links do cabeçalho e do carrinho e a área de toque do link de privacidade. A verificação com leitor de tela e com o checkout hospedado complementa o teste automático.
