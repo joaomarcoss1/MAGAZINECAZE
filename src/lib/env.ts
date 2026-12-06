@@ -33,6 +33,23 @@ export function isProduction(env: NodeJS.ProcessEnv) {
   return env.VERCEL_ENV === "production" || env.APP_ENV === "production";
 }
 
+const checkoutAccessMode = z.enum(["open", "pilot", "paused"]);
+
+function pilotEmails(env: NodeJS.ProcessEnv) {
+  return (env.CHECKOUT_PILOT_EMAILS ?? "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
+}
+
+export function checkoutAccess(
+  env: NodeJS.ProcessEnv, user: { email: string; emailVerified: boolean } | null, buyerEmail: string,
+): "allowed" | "invitation_required" | "paused" {
+  const mode = env.CHECKOUT_ACCESS_MODE?.trim() || "open";
+  if (mode === "open") return "allowed";
+  if (mode !== "pilot") return "paused";
+  const email = user?.email.toLowerCase();
+  return user?.emailVerified && email === buyerEmail.toLowerCase() && pilotEmails(env).includes(email)
+    ? "allowed" : "invitation_required";
+}
+
 export function validateEnv(env: NodeJS.ProcessEnv) {
   const production = isProduction(env);
   const values = Object.fromEntries(
@@ -86,6 +103,14 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
   if (values.BUNNY_STREAM_LIBRARY_ID || values.BUNNY_STREAM_EMBED_KEY) {
     if (!z.string().regex(/^\d+$/).safeParse(values.BUNNY_STREAM_LIBRARY_ID).success) invalid.push("BUNNY_STREAM_LIBRARY_ID");
     if (!values.BUNNY_STREAM_EMBED_KEY) invalid.push("BUNNY_STREAM_EMBED_KEY");
+  }
+  if (values.CHECKOUT_ACCESS_MODE && !checkoutAccessMode.safeParse(values.CHECKOUT_ACCESS_MODE.trim()).success) {
+    invalid.push("CHECKOUT_ACCESS_MODE");
+  }
+  if (values.CHECKOUT_ACCESS_MODE?.trim() === "pilot") {
+    if (!database) invalid.push("NEXT_PUBLIC_SUPABASE_URL");
+    const emails = pilotEmails(env);
+    if (!emails.length || emails.some((email) => !z.email().safeParse(email).success)) invalid.push("CHECKOUT_PILOT_EMAILS");
   }
   if (invalid.length) throw new Error(`Configuração inválida: ${invalid.join(", ")}`);
 }

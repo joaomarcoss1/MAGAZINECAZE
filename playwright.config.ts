@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const baseURL = "http://127.0.0.1:3210";
 
+const pilotEmail = process.env.E2E_CHECKOUT_PILOT_EMAIL ?? "";
 const databaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 if (databaseUrl && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(databaseUrl).hostname)) {
   throw new Error("Os testes E2E só podem usar um Supabase local.");
@@ -34,6 +35,8 @@ export default defineConfig({
       UPSTASH_REDIS_REST_TOKEN: "",
       MERCADOPAGO_ACCESS_TOKEN: "",
       MERCADOPAGO_WEBHOOK_SECRET: "",
+      CHECKOUT_ACCESS_MODE: pilotEmail ? "pilot" : "open",
+      CHECKOUT_PILOT_EMAILS: pilotEmail,
       CRON_SECRET: "caze-test-cron",
       GA4_PURCHASE_ENABLED: "0",
       GA4_FUNNEL_ENABLED: "0",

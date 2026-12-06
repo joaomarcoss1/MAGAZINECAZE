@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { validateEnv } from "../src/lib/env.ts";
+import { checkoutAccess, validateEnv } from "../src/lib/env.ts";
 import { checkRelease } from "../scripts/release-checks.mjs";
 
 const configured = {
@@ -96,4 +96,22 @@ test("sondagem de release usa apenas GET e sinaliza perda de proteção ou domí
   const rejected = (await checkRelease(site, undefined, fixture(true))).filter(({ ok }) => !ok);
   assert.equal(rejected.length, 4);
   await assert.rejects(checkRelease("http://loja.example", undefined, fixture(false)), /origem HTTPS/);
+});
+
+test("checkout piloto usa o e-mail confirmado da sessao e o mesmo e-mail no pedido", () => {
+  const invite = "convidado@example.com";
+  const user = { email: invite, emailVerified: true };
+  const pilot = { CHECKOUT_ACCESS_MODE: "pilot", CHECKOUT_PILOT_EMAILS: " Convidado@Example.com , lista@example.com " };
+  assert.equal(checkoutAccess({}, null, invite), "allowed");
+  assert.equal(checkoutAccess(pilot, user, invite.toUpperCase()), "allowed");
+  assert.equal(checkoutAccess(pilot, null, invite), "invitation_required");
+  assert.equal(checkoutAccess(pilot, { ...user, emailVerified: false }, invite), "invitation_required");
+  assert.equal(checkoutAccess(pilot, user, "lista@example.com"), "invitation_required");
+  assert.equal(checkoutAccess(pilot, { ...user, email: "fora@example.com" }, "fora@example.com"), "invitation_required");
+  assert.equal(checkoutAccess({ CHECKOUT_ACCESS_MODE: "paused" }, user, invite), "paused");
+  assert.equal(checkoutAccess({ CHECKOUT_ACCESS_MODE: "invalido" }, user, invite), "paused");
+  assert.doesNotThrow(() => validateEnv({ ...configured, ...pilot }));
+  assert.throws(() => validateEnv({ ...configured, CHECKOUT_ACCESS_MODE: "pilot" }), /CHECKOUT_PILOT_EMAILS/);
+  assert.throws(() => validateEnv({ ...configured, ...pilot, CHECKOUT_PILOT_EMAILS: "invalido" }), /CHECKOUT_PILOT_EMAILS/);
+  assert.throws(() => validateEnv(pilot), /NEXT_PUBLIC_SUPABASE_URL/);
 });

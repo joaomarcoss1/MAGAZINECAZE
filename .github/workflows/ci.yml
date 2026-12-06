@@ -69,3 +69,8 @@ jobs:
           } >> "$GITHUB_ENV"
       - run: npm run build
       - run: npm run ${{ matrix.suite }}
+      - name: Confere o piloto de compras com contas locais
+        if: matrix.browser == 'chromium'
+        env:
+          E2E_CHECKOUT_PILOT_EMAIL: checkout-piloto@example.com
+        run: npm run test:e2e -- checkout-pilot.spec.ts

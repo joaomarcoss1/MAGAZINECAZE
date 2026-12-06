@@ -24,7 +24,9 @@ Registre a revisão Git, o ID do deployment de produção, o responsável pela l
 
 ## Abertura gradual de 72 horas
 
-1. Depois de registrar as verificações de produção, convide uma lista pequena para comprar e mantenha a divulgação restrita durante as primeiras 72 horas.
+1. Depois de registrar as verificações de produção, defina CHECKOUT_ACCESS_MODE=pilot e informe os e-mails convidados em CHECKOUT_PILOT_EMAILS, separados por vírgula. Após o deploy, confirme com uma conta de teste convidada que o e-mail confirmado da conta coincide com o e-mail do pedido. Confira que uma conta de fora da lista e um visitante sem sessão recebem uma mensagem de acesso por convite. Mantenha a divulgação restrita por 72 horas.
 2. Acompanhe pagamentos aprovados e pendentes, idade das filas, entrega digital ou física, reembolsos, notas e chamados de suporte. Registre a revisão ao fim de cada dia e investigue discrepâncias pelo ID do pedido.
-3. Em caso de cobrança sem confirmação, quebra de entrega, erro fiscal ou exposição de dados, suspenda a ampliação e siga o runbook. Reavalie os pedidos afetados antes de retomar. [Resposta a incidentes](runbooks/INCIDENTES-DA-LOJA.md)
-4. Ao fim das 72 horas, a operação revisa as pendências e registra a decisão de abertura pública.
+3. Em caso de cobrança sem confirmação, quebra de entrega, erro fiscal ou exposição de dados, suspenda a ampliação e siga o runbook. Quando o incidente exigir suspensão de novas compras, use CHECKOUT_ACCESS_MODE=paused e faça um novo deploy. Reavalie os pedidos afetados antes de retomar. [Resposta a incidentes](runbooks/INCIDENTES-DA-LOJA.md)
+4. Ao fim das 72 horas, a operação revisa as pendências e registra a decisão de abertura pública. Para liberar compras ao público, defina CHECKOUT_ACCESS_MODE=open, remova a lista e confirme o checkout após o deploy.
+
+Os modos pilot e paused restringem pedidos novos. As tentativas válidas que já têm um pedido poderão ser retomadas com a mesma chave de checkout. A consulta de pedidos e o processamento de webhooks continuam disponíveis.
