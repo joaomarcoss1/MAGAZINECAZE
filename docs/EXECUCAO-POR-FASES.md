@@ -2,6 +2,16 @@
 
 Data do diagnóstico: 27/11/2026. Base: `6c1039cc6860293b2e39786deb10a05dd05f0932`.
 
+## Entregas de 06/12/2026
+
+| Fase | Entrega para revisão |
+|---|---|
+| 4 | Emissão assistida com filas separadas por ambiente, importação do DANFE e do XML, cancelamento de NF-e após revisão do reembolso e estado no portal. [PR #99](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/99) · [PR #100](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/100) · [PR #102](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/102) · [PR #103](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/103) |
+| 9 | Consulta dos registros SPF, DKIM e DMARC informados pela operação. [PR #104](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/104) |
+| 10 | Controle de novas compras por convite e pausa. Auditoria automatizada das quatro telas principais em Chromium e WebKit móvel. [PR #101](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/101) · [Acessibilidade](FASE-10B-ACESSIBILIDADE.md) |
+
+O contador precisa definir e aprovar os dados tributários antes da emissão em produção. A validação de lançamento ainda depende das evidências de staging e produção, incluindo DNS e entrega de e-mail, compra e reembolso controlados, nota fiscal, backup, alertas e janela do piloto. [Checklist de lançamento](GO-LIVE.md)
+
 ## Revisão da Fase 10
 
 | Etapa | Evidência para revisão |

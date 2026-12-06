@@ -18,7 +18,7 @@ export default defineConfig({
     {
       name: "webkit-mobile",
       use: devices["iPhone 13"],
-      testMatch: /\/(?:checkout|cookie-consent|account-auth)\.spec\.ts$/,
+      testMatch: /\/(?:accessibility|checkout|cookie-consent|account-auth)\.spec\.ts$/,
     },
   ],
   webServer: {

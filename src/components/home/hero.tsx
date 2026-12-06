@@ -62,7 +62,7 @@ export function Hero({ spotlight }: { spotlight: Product[] }) {
             </Link>
             <div className="absolute -bottom-6 left-4 right-4 flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-[var(--shadow-lift)] sm:left-8 sm:right-auto sm:min-w-80">
               <div>
-                <p className="text-xs font-semibold text-sol-600">{main.badge ?? "Destaque"}</p>
+                <p className="text-xs font-semibold text-sol-700">{main.badge ?? "Destaque"}</p>
                 <p className="font-bold text-ink-900">{main.title}</p>
                 <p className="text-sm text-ink-500">
                   por <strong className="text-ink-900">{formatBRL(main.priceCents)}</strong>

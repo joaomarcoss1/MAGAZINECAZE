@@ -17,11 +17,11 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Logo({ light = false, className }: { light?: boolean; className?: string }) {
   return (
-    <Link href="/" className={cn("flex items-center gap-2.5", className)} aria-label="Magazine Cazé — início">
+    <Link href="/" className={cn("flex items-center gap-2.5", className)}>
       <LogoMark className="size-10 shrink-0" />
       <span className="leading-none">
         <span className={cn("block text-[11px] font-semibold uppercase tracking-[0.2em]", light ? "text-brand-200" : "text-brand-500")}>
-          Magazine
+          Magazine{" "}
         </span>
         <span className={cn("block font-display text-2xl font-extrabold tracking-tight", light ? "text-white" : "text-brand-800")}>
           Cazé

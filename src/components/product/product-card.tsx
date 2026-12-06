@@ -11,14 +11,14 @@ import { Download, Truck } from "lucide-react";
 export function ProductCard({ product }: { product: ProductCardData }) {
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-areia-200 bg-white shadow-[var(--shadow-card)] transition duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
-      <Link prefetch={false} href={`/produto/${product.slug}`} className="relative block" aria-label={product.title}>
+      <div className="relative">
         <ProductCover product={product} hideLabel={Boolean(product.badge)} className="aspect-[4/3] transition duration-300 group-hover:brightness-105" />
         {product.badge && (
           <Badge tone={badgeTone(product.badge)} className="absolute left-3 top-3 shadow-sm">
             {product.badge}
           </Badge>
         )}
-      </Link>
+      </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <Rating value={product.rating} count={product.reviewsCount} />
         <Link prefetch={false} href={`/produto/${product.slug}`} className="after:absolute after:inset-0 after:content-['']">
