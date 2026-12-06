@@ -10,4 +10,12 @@ A migração `0061_fiscal_cancellation_sandbox.sql` habilita o cancelamento de d
 
 Para emissão real ainda são necessários os parâmetros tributários por produto e operação, credenciais de produção e aprovação do contador. O cancelamento fiscal efetivo depende das regras de cada operação. [Publicação de PDF e XML oficiais](FASE-4F-NOTAS.md)
 
+## Emissão assistida em produção
+
+Aplique `0075_fiscal_environments.sql`. Só configure `FOCUS_NFE_MODE=production` na implantação produtiva quando o responsável fiscal tiver aprovado a integração. Use `FOCUS_NFE_PRODUCTION_TOKEN` e `FOCUS_NFE_PRODUCTION_CNPJ`. O CNPJ precisa coincidir com a identificação da empresa na configuração da loja.
+
+Na área **Fiscal**, revise o JSON com o contador e confirme a emissão. O servidor confere o emitente, o CPF do destinatário e o estado do pedido. Cada ambiente tem sua própria fila e protocolo. Se o envio ficar sem resposta, o worker consulta a mesma referência até confirmar o estado ou pedir revisão. [Ambientes da Focus NFe](https://doc.focusnfe.com.br/reference/ambiente)
+
+Após autorização, publique os arquivos oficiais pelo [portal de notas](FASE-4F-NOTAS.md). Cancelamentos de produção seguem o fluxo acordado com o contador no provedor. A execução de teste usa respostas simuladas e deixa a emissão real como evidência de lançamento.
+
 [Referências na Focus NFe](https://doc.focusnfe.com.br/reference/referencia) · [NF-e](https://doc.focusnfe.com.br/reference/emitir_nfe) · [NFS-e municipal](https://doc.focusnfe.com.br/reference/emitir_nfse) · [NFS-e Nacional](https://doc.focusnfe.com.br/reference/emitir_dps_nacional)

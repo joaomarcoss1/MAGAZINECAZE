@@ -18,7 +18,7 @@ Registre a revisão Git, o ID do deployment de produção, o responsável pela l
 - [ ] Razão social, CNPJ, contato, termos, privacidade, trocas e informações de entrega aprovados pelos responsáveis. Confirme as preferências de cookies na loja e publique as integrações de marketing conforme a homologação.
 - [ ] Webhook de produção em `/api/webhooks/mercadopago` cadastrado. Faça um pagamento real de baixo valor autorizado pela operação e registre a cobrança, o pedido confirmado, a entrega e a notificação. [Webhooks do Mercado Pago](https://www.mercadopago.com.br/developers/pt/docs/your-integrations/notifications/webhooks)
 - [ ] Reembolso real do pedido controlado confirmado no gateway e refletido na loja. Verifique o acesso digital e a revisão fiscal quando aplicáveis.
-- [ ] Documento fiscal de produção emitido pelo canal aprovado pelo contador e conferido no pedido do cliente. A fila Focus NFe do repositório aponta para homologação. A publicação dos arquivos oficiais já emitidos está documentada. [Portal de notas](FASE-4F-NOTAS.md)
+- [ ] Documento fiscal de produção emitido pelo canal aprovado pelo contador e conferido no pedido do cliente. Se usar a emissão assistida da Focus NFe, configure o ambiente produtivo e confirme a emissão pelo painel. [Fila fiscal](FASE-4E-FISCAL.md) · [Portal de notas](FASE-4F-NOTAS.md)
 - [ ] Backup recente conferido. Teste restauração de banco e objetos privados do Storage em ambiente separado. [Backups do Supabase](https://supabase.com/docs/guides/platform/backups)
 - [ ] Agendamentos verificados no painel **Operação**. Gere um alerta controlado e confirme a entrega à pessoa de plantão. Revise idade das filas, falhas consecutivas e pedidos pagos sem nota. [Operação e filas](FASE-8C-OPERACAO.md)
 

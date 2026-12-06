@@ -1,8 +1,47 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { focusSandboxRequest, normalizeFiscalResult, requestFiscalCancellation, reviewedFiscalPayload } from "../src/lib/fiscal/focus";
+import {
+  fiscalPayloadMatchesBuyer, focusRequest, focusSandboxRequest, focusSettings, maySubmitFiscal,
+  normalizeFiscalResult, requestFiscalCancellation, reviewedFiscalPayload,
+} from "../src/lib/fiscal/focus";
 import { processFiscalCancellations } from "../src/lib/fiscal/cancellation";
 import { fiscalXmlMatchesBuyer } from "../src/lib/fiscal/xml";
+
+test("emissão assistida só usa o endpoint de produção com configuração explícita", async (t) => {
+  const env: NodeJS.ProcessEnv = {
+    NODE_ENV: "production", VERCEL_ENV: "production", FOCUS_NFE_MODE: "production",
+    FOCUS_NFE_PRODUCTION_TOKEN: "token-fixture", FOCUS_NFE_PRODUCTION_CNPJ: "12345678000195",
+    NEXT_PUBLIC_COMPANY_CNPJ: "12.345.678/0001-95",
+  };
+  assert.equal(focusSettings({ ...env, VERCEL_ENV: "preview" }), null);
+  assert.equal(focusSettings({ ...env, VERCEL_ENV: "preview", APP_ENV: "production" }), null);
+  assert.equal(focusSettings({ ...env, NEXT_PUBLIC_COMPANY_CNPJ: "12345678000295" }), null);
+  assert.equal(focusSettings({ ...env, FOCUS_NFE_PRODUCTION_TOKEN: "" }), null);
+  const settings = focusSettings(env)!;
+  assert.equal(settings.environment, "production");
+  const issuer = "12345678000195";
+  const cpf = "52998224725";
+  const data = { cnpj_emitente: issuer, cpf_destinatario: cpf };
+  assert.equal(fiscalPayloadMatchesBuyer("nfe", data, "529.982.247-25"), true);
+  assert.equal(fiscalPayloadMatchesBuyer("nfse", { tomador: { cpf } }, cpf), true);
+  assert.equal(fiscalPayloadMatchesBuyer("nfsen", { cpf_tomador: cpf }, "11111111111"), false);
+  const outbound = t.mock.method(globalThis, "fetch", async () => Response.json({ status: "processando_autorizacao" }));
+  const result = await focusRequest(settings.environment, settings.token, "nfe", "a8bf2d52-671e-45a5-97c0-000000000000", data);
+  assert.equal(result?.status, "processing");
+  const [url, options] = outbound.mock.calls[0].arguments;
+  assert.equal(String(url), "https://api.focusnfe.com.br/v2/nfe?ref=a8bf2d52671e45a597c0000000000000");
+  assert.equal(options?.redirect, "error");
+  assert.deepEqual(JSON.parse(String(options?.body)), data);
+});
+
+test("emissão em produção consulta submissões pendentes sem repetir envio incerto", () => {
+  assert.equal(maySubmitFiscal("production", "paid", "queued"), true);
+  assert.equal(maySubmitFiscal("production", "paid", "processing"), false);
+  assert.equal(maySubmitFiscal("production", "refunded", "queued"), false);
+  assert.equal(maySubmitFiscal("production", "paid", "queued", "authorized"), false);
+  assert.equal(maySubmitFiscal("production", "paid", "queued", "rejected"), true);
+  assert.equal(maySubmitFiscal("sandbox", "paid", "processing"), true);
+});
 
 test("fila fiscal envia cancelamento uma vez e encaminha falhas recorrentes para revisão", async (t) => {
   const id = "a8bf2d52-671e-45a5-97c0-000000000000";

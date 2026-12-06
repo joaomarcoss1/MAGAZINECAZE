@@ -2,13 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { canAccessArea, getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/config";
-import { fiscalKinds, focusSandboxSettings, type FiscalKind } from "@/lib/fiscal/focus";
+import { fiscalKinds, focusSettings, type FiscalEnvironment, type FiscalKind } from "@/lib/fiscal/focus";
 import { createAdminClient } from "@/lib/supabase/server";
 import { FiscalCancelForm } from "./cancel-form";
 import { FiscalForm } from "./form";
 
 const states = {
-  queued: "Na fila", processing: "Em processamento", authorized: "Autorizado em homologação",
+  queued: "Na fila", processing: "Em processamento", authorized: "Autorizado",
   rejected: "Rejeitado", review: "Revisão necessária", blocked: "Bloqueado após reembolso", cancelled: "Cancelado no provedor",
 };
 const cancelStates = {
@@ -19,7 +19,7 @@ type Row = {
   order_id: string;
   status: "paid" | "refund_review";
   orders: { number: string };
-  fiscal_documents: { id: string; kind: FiscalKind; status: keyof typeof states; provider_number: string | null; cancel_status: keyof typeof cancelStates | null }[];
+  fiscal_documents: { id: string; kind: FiscalKind; environment: FiscalEnvironment; status: keyof typeof states; provider_number: string | null; cancel_status: keyof typeof cancelStates | null }[];
 };
 
 export default async function FiscalAdmin() {
@@ -27,17 +27,18 @@ export default async function FiscalAdmin() {
   const allowed = canAccessArea(user, "fiscal");
   if (!isDemoMode && !allowed) notFound();
   const db = allowed ? createAdminClient() : null;
-  const sandbox = Boolean(focusSandboxSettings());
+  const environment = focusSettings()?.environment;
   const result = await db?.from("fiscal_cases")
-    .select("order_id,status,orders(number),fiscal_documents(id,kind,status,provider_number,cancel_status)")
+    .select("order_id,status,orders(number),fiscal_documents(id,kind,environment,status,provider_number,cancel_status)")
     .order("created_at", { ascending: false }).limit(100).returns<Row[]>();
 
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-extrabold">Fiscal</h1>
       {allowed && <Link href="/admin/fiscal/relatorios" className="inline-block font-semibold text-brand-700 underline">Relatório de vendas</Link>}
-      <p className="text-sm text-ink-600">Revise os pedidos pagos, os reembolsos e o processamento na homologação da Focus NFe.</p>
-      {!sandbox && <p className="text-sm">Configure as credenciais de homologação para enfileirar documentos de teste.</p>}
+      <p className="text-sm text-ink-600">Revise os pedidos pagos, os reembolsos e o processamento fiscal na Focus NFe.</p>
+      <p className="text-sm">{environment === "production" ? "Emissão com validade fiscal habilitada." :
+        environment === "sandbox" ? "Ambiente de homologação ativo. Use dados de teste." : "Integração fiscal indisponível."}</p>
       {result?.error && <p role="alert">Não foi possível consultar a fila fiscal.</p>}
       {result?.data?.length === 0 && <p>Nenhum pedido na fila fiscal.</p>}
       <ul className="space-y-3">
@@ -48,14 +49,14 @@ export default async function FiscalAdmin() {
             <ul className="space-y-1 text-sm">
               {row.fiscal_documents.map((doc) => (
                 <li key={doc.id} className="space-y-1">
-                  <p>{fiscalKinds[doc.kind]} · {states[doc.status]}{doc.provider_number && " · " + doc.provider_number}</p>
+                  <p>{fiscalKinds[doc.kind]} · {doc.environment === "production" ? "Produção" : "Homologação"} · {states[doc.status]}{doc.provider_number && " · " + doc.provider_number}</p>
                   {doc.cancel_status && <p className="font-medium">{cancelStates[doc.cancel_status]}</p>}
-                  {sandbox && doc.status === "authorized" && (!doc.cancel_status || doc.cancel_status === "rejected") &&
+                  {environment === "sandbox" && doc.environment === "sandbox" && doc.status === "authorized" && (!doc.cancel_status || doc.cancel_status === "rejected") &&
                     <FiscalCancelForm documentId={doc.id} />}
                 </li>
               ))}
             </ul>
-            {row.status === "paid" && sandbox && <FiscalForm orderId={row.order_id} />}
+            {row.status === "paid" && environment && <FiscalForm orderId={row.order_id} environment={environment} />}
           </li>
         ))}
       </ul>
