@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { checkoutAccess, validateEnv } from "../src/lib/env.ts";
+import { checkEmailDns } from "../scripts/check-email-dns.mjs";
 import { checkRelease } from "../scripts/release-checks.mjs";
 
 const configured = {
@@ -114,4 +115,38 @@ test("checkout piloto usa o e-mail confirmado da sessao e o mesmo e-mail no pedi
   assert.throws(() => validateEnv({ ...configured, CHECKOUT_ACCESS_MODE: "pilot" }), /CHECKOUT_PILOT_EMAILS/);
   assert.throws(() => validateEnv({ ...configured, ...pilot, CHECKOUT_PILOT_EMAILS: "invalido" }), /CHECKOUT_PILOT_EMAILS/);
   assert.throws(() => validateEnv(pilot), /NEXT_PUBLIC_SUPABASE_URL/);
+});
+
+test("consulta DNS de e-mail recompõe TXT e usa os endereços informados pelo operador", async () => {
+  const entries = {
+    "outbound.envio.loja.example": [["outro TXT"], ["v=spf1 include:provedor.example ", "-all"]],
+    "resend._domainkey.envio.loja.example": [["v=DKIM1; k=rsa; ", "p=QUJDRA=="]],
+    "_dmarc.loja.example": [["v=DMARC1; p=quarantine"]],
+  };
+  const resolver = { resolveTxt: async (name) => {
+    assert.ok(Object.hasOwn(entries, name));
+    return entries[name];
+  } };
+  const run = () => checkEmailDns("ENVIO.loja.example.", "outbound.envio.loja.example", "resend", "loja.example", resolver);
+  const valid = await run();
+  assert.deepEqual(valid.map(({ label, name, ok }) => [label, name, ok]), Object.keys(entries)
+    .map((name, index) => [["SPF", "DKIM", "DMARC"][index], name, true]));
+  assert.ok(valid.every(({ detail }) => !detail.includes("QUJDRA")));
+
+  entries["outbound.envio.loja.example"].push(["v=spf1 -all"]);
+  entries["resend._domainkey.envio.loja.example"] = [["v=DKIM1; p="]];
+  entries["_dmarc.loja.example"] = [["v=DMARC1; p=inválida"]];
+  assert.deepEqual((await run()).map(({ ok }) => ok), [false, false, false]);
+
+  const fromDomain = await checkEmailDns("envio.loja.example", "outbound.envio.loja.example", "resend", undefined, {
+    resolveTxt: async (name) => {
+      if (name.startsWith("_dmarc.")) assert.equal(name, "_dmarc.envio.loja.example");
+      throw Object.assign(new Error("fixture"), { code: name.startsWith("_dmarc.") ? "ENOTFOUND" : "ETIMEOUT" });
+    },
+  });
+  assert.match(fromDomain[0].detail, /indisponível/);
+  assert.match(fromDomain[2].detail, /ausente/);
+  await assert.rejects(checkEmailDns("https://loja.example", "outbound.loja.example", "resend", undefined, resolver), /domínios DNS/);
+  await assert.rejects(checkEmailDns("loja.example", "outbound.loja.example", "a._domainkey", undefined, resolver), /seletor DKIM/);
+  await assert.rejects(checkEmailDns("loja.example", "outbound.loja.example", "resend", "errado.example", resolver), /domínio pai/);
 });
