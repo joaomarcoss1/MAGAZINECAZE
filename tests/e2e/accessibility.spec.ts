@@ -4,6 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 async function expectAccessible(page: Page) {
   await expect(page.getByRole("button", { name: "Só necessários" })
     .or(page.getByRole("button", { name: /Pagar.*com Pix/ }))).toBeEnabled();
+  const purchaseButtons = page.getByRole("button", { name: /^(Comprar agora|Adicionar ao carrinho)$/ });
+  for (const button of await purchaseButtons.all()) {
+    await expect(button).toBeEnabled();
+    await expect(button).toHaveCSS("opacity", "1");
+  }
   await page.evaluate(() => document.fonts.ready);
   const result = await new AxeBuilder({ page }).withTags([
     "wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa",
