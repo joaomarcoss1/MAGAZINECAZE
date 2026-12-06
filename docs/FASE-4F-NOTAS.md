@@ -7,3 +7,5 @@ Os arquivos ficam num bucket privado. O titular autenticado pode baixá-los em *
 Este fluxo publica documentos já emitidos. A emissão e o cancelamento fiscal em produção seguem a configuração contábil e a homologação do provedor.
 
 Para NF-e autorizada pela integração fiscal de produção, o Financeiro pode usar **Importar e publicar NF-e** no mesmo pedido. Confira o número, confirme a publicação e envie o formulário. O sistema confere a autorização, o emitente, a chave, o número e o CPF do pedido no XML. Se a consulta falhar ou faltar algum arquivo, o Financeiro pode verificar o documento no provedor e usar o envio manual.
+
+As NF-e importadas com a migração 0077_customer_invoice_status.sql ficam vinculadas ao registro fiscal. Quando o cancelamento for confirmado, o portal informa o estado e conserva os arquivos originais. Para vincular uma NF-e autorizada publicada antes dessa migração, use a importação novamente no mesmo pedido. A vinculação reaproveita arquivos idênticos.

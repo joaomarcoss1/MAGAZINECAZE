@@ -9,3 +9,5 @@ export type CustomerInvoice = {
   xml_path: string;
   published_at: string;
 };
+
+export type CustomerInvoiceStatus = Omit<CustomerInvoice, "pdf_path" | "xml_path"> & { cancelled: boolean };

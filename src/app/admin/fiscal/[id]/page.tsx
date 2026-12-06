@@ -16,14 +16,14 @@ export default async function InvoiceAdmin({ params }: { params: Promise<{ id: s
   const db = createAdminClient();
   if (!order || !["paid", "refunded"].includes(order.status) || !db) notFound();
   const [result, authorized] = await Promise.all([
-    db.from("customer_invoices").select("id,kind,number,published_at").eq("order_id", id).order("published_at"),
+    db.from("customer_invoices").select("id,kind,number,published_at,fiscal_document_id").eq("order_id", id).order("published_at"),
     order.customer.email && focusSettings()?.environment === "production"
       ? db.from("fiscal_documents").select("id,provider_number").eq("order_id", id)
         .eq("environment", "production").eq("kind", "nfe").eq("status", "authorized").is("cancel_status", null)
       : null,
   ]);
-  const publishedNumbers = new Set(result.data?.filter((invoice) => invoice.kind === "nfe" && invoice.published_at)
-    .map((invoice) => invoice.number));
+  const publishedDocuments = new Set(result.data?.filter((invoice) => invoice.published_at)
+    .map((invoice) => invoice.fiscal_document_id));
   return (
     <div className="space-y-4">
       <Link href="/admin/fiscal" className="underline">Voltar ao fiscal</Link>
@@ -33,7 +33,7 @@ export default async function InvoiceAdmin({ params }: { params: Promise<{ id: s
         {result.data?.map((invoice) => <li key={invoice.id}>{invoice.kind.toUpperCase()} {invoice.number} · {invoice.published_at ? "Publicada" : "Envio pendente"}</li>)}
       </ul>
       {authorized?.error && <p role="alert">Não foi possível consultar a NF-e autorizada.</p>}
-      {authorized?.data?.filter((document) => !publishedNumbers.has(document.provider_number ?? "")).map((document) => (
+      {authorized?.data?.filter((document) => !publishedDocuments.has(document.id)).map((document) => (
         <ImportAuthorizedNfeForm key={document.id} orderId={id} documentId={document.id} number={document.provider_number} />
       ))}
       {order.customer.email && <PublishInvoiceForm orderId={id} />}
