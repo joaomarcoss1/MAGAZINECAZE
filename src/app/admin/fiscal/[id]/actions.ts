@@ -43,10 +43,12 @@ export async function importAuthorizedNfe(id: string, documentId: string, _state
   if (!files || (result.data.provider_number && result.data.provider_number !== files.number)) {
     return { message: "Não foi possível conferir os arquivos oficiais. Revise a NF-e no provedor fiscal." };
   }
-  return publishInvoiceFiles(id, admin.id, "nfe", files.number, files.pdf, files.xml);
+  return publishInvoiceFiles(id, admin.id, "nfe", files.number, files.pdf, files.xml, documentId);
 }
 
-async function publishInvoiceFiles(id: string, actorId: string, kind: FiscalKind, number: string, pdfBytes: Buffer, xmlBytes: Buffer) {
+async function publishInvoiceFiles(
+  id: string, actorId: string, kind: FiscalKind, number: string, pdfBytes: Buffer, xmlBytes: Buffer, documentId?: string,
+) {
   const order = await getOrder(id);
   if (!pdfBytes.subarray(0, 5).equals(Buffer.from("%PDF-")) || !order || !fiscalXmlMatchesBuyer(xmlBytes, order.customer.cpf)) {
     return { message: "Confira o formato dos arquivos e o CPF do destinatário ou tomador no XML." };
@@ -71,7 +73,10 @@ async function publishInvoiceFiles(id: string, actorId: string, kind: FiscalKind
       return { message: "Não foi possível enviar os dois arquivos. Tente novamente com os mesmos arquivos." };
     }
   }
-  const result = await db.rpc("publish_customer_invoice", { p_invoice: reserved.data, p_user: actorId });
+  const publish = { p_invoice: reserved.data, p_user: actorId };
+  const result = documentId
+    ? await db.rpc("publish_integrated_customer_invoice", { ...publish, p_document: documentId })
+    : await db.rpc("publish_customer_invoice", publish);
   if (result.error || !result.data) return { message: "Não foi possível liberar os arquivos ao cliente." };
   revalidatePath("/admin/fiscal/" + id);
   revalidatePath("/conta/notas");
