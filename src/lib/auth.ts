@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { isStaffRole, roleHasArea, type StaffArea, type UserRole } from "@/lib/staff-roles";
 
-export type SessionUser = { id: string; email: string; name: string | null; role: UserRole };
+export type SessionUser = { id: string; email: string; emailVerified: boolean; name: string | null; role: UserRole };
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const supabase = await createClient();
@@ -15,6 +15,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   return {
     id: user.id,
     email: user.email ?? "",
+    emailVerified: Boolean(user.email_confirmed_at),
     name: profile?.full_name ?? (user.user_metadata?.full_name as string | undefined) ?? null,
     role: isStaffRole(profile?.role) ? profile.role : "customer",
   };

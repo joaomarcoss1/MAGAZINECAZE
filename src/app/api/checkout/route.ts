@@ -10,6 +10,7 @@ import { measuredVisit } from "@/lib/visit-server";
 import { checkoutCampaign } from "@/lib/campaign-server";
 import { checkoutAffiliate } from "@/lib/affiliate-server";
 import { store } from "@/lib/config";
+import { checkoutAccess } from "@/lib/env";
 import { pixPrice } from "@/lib/format";
 import { getCurrentUser } from "@/lib/auth";
 import { attachPayment, CheckoutConflict, claimCheckoutPayment, createOrder, findCheckoutOrder, getOrder } from "@/lib/orders/store";
@@ -69,6 +70,15 @@ async function checkout(req: NextRequest, trace: PaymentTrace) {
       trace.orderId = previous.id;
       trace.replay = true;
       return await paymentFor(previous, input.cardBrick);
+    }
+    const access = checkoutAccess(process.env, user, input.customer.email);
+    if (access === "paused") {
+      return NextResponse.json({ error: "Novas compras estão temporariamente pausadas." }, { status: 503 });
+    }
+    if (access === "invitation_required") {
+      return NextResponse.json({
+        error: "Compras por convite. Entre na conta com o e-mail convidado e use esse mesmo e-mail no pedido.",
+      }, { status: 403 });
     }
     const domain = input.customer.email.split("@").at(-1);
     const blocked = (process.env.CHECKOUT_BLOCKED_EMAIL_DOMAINS ?? "").toLowerCase().split(",").map((entry) => entry.trim());
