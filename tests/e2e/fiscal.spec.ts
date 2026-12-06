@@ -16,7 +16,7 @@ test("pagamento abre caso fiscal e reembolso encaminha revisão", async ({ page,
   const uploadedPaths: string[] = [];
   try {
     const order = await db.from("orders").insert({
-      number, status: "pending", payment_method: "pix", payment_id: "fiscal-test",
+      number, status: "pending", user_id: user, payment_method: "pix", payment_id: "fiscal-test",
       subtotal_cents: 5000, total_cents: 5000, customer: { email, name: "Cliente de teste" },
     }).select("id").single();
     expect(order.error).toBeNull();
