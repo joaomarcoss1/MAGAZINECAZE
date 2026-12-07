@@ -48,6 +48,7 @@ export function isReviewEnvironment(env: NodeJS.ProcessEnv) {
 }
 
 const checkoutAccessMode = z.enum(["open", "pilot", "paused"]);
+const appEnvironment = z.enum(["development", "test", "staging", "production"]);
 
 function pilotEmails(env: NodeJS.ProcessEnv) {
   return (env.CHECKOUT_PILOT_EMAILS ?? "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
@@ -93,6 +94,11 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
   const invalid = [publicResult, serverResult, protectionResult, companyResult].flatMap((result) =>
     result.success ? [] : result.error.issues.map(({ path }) => path.join(".")),
   );
+  if (env.APP_ENV && (!appEnvironment.safeParse(env.APP_ENV).success ||
+    (env.VERCEL_ENV === "production" && env.APP_ENV !== "production") ||
+    (env.VERCEL_ENV && env.VERCEL_ENV !== "production" && env.APP_ENV === "production"))) {
+    invalid.push("APP_ENV");
+  }
   if (protection && !values.NEXT_PUBLIC_SITE_URL && !invalid.includes("NEXT_PUBLIC_SITE_URL")) {
     invalid.push("NEXT_PUBLIC_SITE_URL");
   }
@@ -129,7 +135,6 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
     if (!emails.length || emails.some((email) => !z.email().safeParse(email).success)) invalid.push("CHECKOUT_PILOT_EMAILS");
   }
   if (staging) {
-    if (production) invalid.push("APP_ENV");
     for (const name of ["NEXT_PUBLIC_SITE_URL", "NEXT_PUBLIC_SUPABASE_URL"]) {
       const address = values[name];
       if (address && URL.canParse(address)) {

@@ -5,14 +5,16 @@ import { ga4Env, metaConversionsEnv } from "../src/lib/analytics/env.ts";
 const env = process.env;
 const staging = process.argv[2] === "staging";
 const target = staging ? "staging" : "produção";
+const expectedEnvironment = staging ? "staging" : "production";
 let invalid = [];
 try {
-  validateEnv({ ...env, APP_ENV: staging ? "staging" : "production" });
+  validateEnv({ ...env, APP_ENV: env.APP_ENV || expectedEnvironment });
 } catch (error) {
   const match = error instanceof Error && /^Configuração inválida: ([A-Z_0-9, ]+)$/.exec(error.message);
   if (!match) throw new Error("Não foi possível validar a configuração de " + target + ".");
   invalid = match[1].split(", ");
 }
+if (env.APP_ENV && env.APP_ENV !== expectedEnvironment) invalid.push("APP_ENV");
 
 for (const key of ["CRON_SECRET", "RESEND_API_KEY", "ORDER_EMAIL_FROM"]) {
   if (!env[key]?.trim()) invalid.push(key);

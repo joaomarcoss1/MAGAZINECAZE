@@ -33,6 +33,8 @@ Para testar no navegador com Supabase, exporte também as três variáveis local
 
 Use `APP_ENV=staging` em Preview na Vercel ou no host de homologação. Prepare um projeto Supabase separado, credenciais de teste do Mercado Pago, Turnstile e Redis. Use os tokens de homologação nas integrações de frete e fiscal. Com as variáveis de staging carregadas no shell, rode `npm run check:staging`. O comando identifica variáveis ausentes ou incompatíveis. Confirme as contas e credenciais de teste nos painéis de cada provedor.
 
+Quando `APP_ENV` já está definido no shell, o comando exige que corresponda ao ambiente verificado. Na Vercel, `APP_ENV=production` exige um deployment produtivo e `APP_ENV=staging` é rejeitado em produção.
+
 As páginas de staging e preview enviam X-Robots-Tag com noindex. O robots.txt desses ambientes omite o sitemap. Para restringir acesso ao ambiente, use a proteção de deployment ou autenticação conforme a configuração da operação. [Diretiva noindex](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
 
 Ao habilitar notificações de pedidos ou recuperação de carrinhos por WhatsApp, `check:staging` e `check:production` conferem a conexão com base nas variáveis preenchidas e exigem os nomes dos templates do fluxo habilitado. A aprovação dos templates e a entrega das mensagens são verificadas na homologação do provedor.

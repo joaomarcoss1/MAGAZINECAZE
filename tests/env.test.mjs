@@ -25,6 +25,13 @@ const configured = {
 
 test("permite demonstração local sem credenciais", () => validateEnv({}));
 test("aceita configuração completa em produção", () => validateEnv(configured));
+test("rejeita modo da aplicação desconhecido ou incompatível com a implantação", () => {
+  for (const env of [{ APP_ENV: "stagin" }, { APP_ENV: "production " },
+    { ...configured, APP_ENV: "test" }, { ...configured, APP_ENV: "production", VERCEL_ENV: "preview" }]) {
+    assert.throws(() => validateEnv(env), /APP_ENV/);
+  }
+  assert.doesNotThrow(() => validateEnv({ APP_ENV: "test" }));
+});
 for (const name of Object.keys(configured).filter((name) => name !== "VERCEL_ENV")) {
   test(`produção recusa ausência de ${name}`, () => {
     assert.throws(() => validateEnv({ ...configured, [name]: " " }), new RegExp(name));
@@ -199,6 +206,7 @@ test("check de staging valida sem expor os valores do ambiente", () => {
     "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "scripts/check-production.mjs", "staging",
   ], { env: { ...env, ...overrides }, encoding: "utf8" });
   assert.match(run().stdout, /staging preenchida/);
+  assert.match(run({ VERCEL_ENV: "", APP_ENV: "production" }).stderr, /APP_ENV/);
   const missing = run({ NEXT_PUBLIC_SUPABASE_URL: "https://localhost", RESEND_API_KEY: "" });
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /NEXT_PUBLIC_SUPABASE_URL/);
