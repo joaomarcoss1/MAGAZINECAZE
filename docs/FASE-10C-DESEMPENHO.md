@@ -4,7 +4,7 @@ A auditoria usa o Lighthouse em Chromium com configuração móvel e abre uma lo
 
 ## Execução
 
-Instale o Chromium com `npx playwright install chromium`, compile com `npm run build` e rode `npm run audit:performance`. Para medir uma amostra por rota, use `npm run audit:performance -- --quick`. O workflow **Lighthouse móvel** também pode ser disparado no GitHub Actions e publica os resultados como artefato.
+Instale o Chromium com `npx playwright install chromium`, compile com `npm run build` e rode `npm run audit:performance`. Para medir uma amostra por rota, use `npm run audit:performance -- --quick`. O workflow **Lighthouse móvel** roda no GitHub Actions quando o PR altera as telas e componentes medidos. Também aceita execução manual e publica os resultados como artefato.
 
 Cada execução padrão usa três amostras por rota. A mediana precisa atingir 90 pontos e respeitar o orçamento abaixo. A quantidade em KiB mede JavaScript transferido na navegação.
 
@@ -27,3 +27,16 @@ Os números são de laboratório. Confirme a medição em staging com catálogo 
 | Checkout com item | 99 | 197,4 KiB |
 
 Medianas de três amostras da compilação local da loja de demonstração. A atribuição de campanha carrega sob demanda. A primeira página do catálogo é renderizada no servidor, e o navegador recebe apenas os dados necessários para mostrar novas páginas e usar o carrinho.
+
+## Redução de tráfego inicial
+
+O navegador passou a solicitar as rotas vinculadas da vitrine quando o cliente navega. O SDK da lista de desejos é carregado ao consultar ou alterar a lista. O carrinho, o checkout e os links continuam operáveis durante a navegação normal. [Prefetch no App Router](https://nextjs.org/docs/app/api-reference/components/link#prefetch)
+
+| Rota | JavaScript antes | JavaScript depois | Prefetch RSC antes | Prefetch RSC depois |
+|---|---:|---:|---:|---:|
+| Home | 239,4 KiB | 164,3 KiB | 12 | 0 |
+| Categoria | 188,1 KiB | 166,5 KiB | 5 | 0 |
+| Produto | 239,4 KiB | 217,6 KiB | 7 | 0 |
+| Checkout | 197,4 KiB | 175,8 KiB | 5 | 0 |
+
+As duas rodadas locais usaram três amostras por rota. O índice de CPU informado pelo Lighthouse caiu de 1.224–1.363 para 572–628, considerando a mediana de cada rota. As notas locais de 77, 75, 75 e 76 ficaram abaixo de 90. Confirme a nota em um ambiente estável de CI e a experiência em staging antes do lançamento.

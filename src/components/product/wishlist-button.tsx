@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Heart } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 
 export function WishlistButton({ productId, returnPath, initialSaved }: {
@@ -15,27 +14,35 @@ export function WishlistButton({ productId, returnPath, initialSaved }: {
   const [saved, setSaved] = useState(initialSaved ?? false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
+  const mutation = useRef(0);
 
   useEffect(() => {
     if (initialSaved !== undefined) return;
-    const db = createClient();
-    if (!db) return;
     const controller = new AbortController();
-    void db.auth.getSession().then(async ({ data: { session } }) => {
+    const version = mutation.current;
+    async function loadSaved() {
+      const { createClient } = await import("@/lib/supabase/client");
+      const db = createClient();
+      if (!db || controller.signal.aborted) return;
+      const { data: { session } } = await db.auth.getSession();
       if (!session || controller.signal.aborted) return;
       const result = await db.from("customer_wishlist").select("product_id").eq("product_id", productId)
         .abortSignal(controller.signal).maybeSingle();
-      if (!controller.signal.aborted && !result.error) setSaved(Boolean(result.data));
-    });
+      if (!controller.signal.aborted && version === mutation.current && !result.error) setSaved(Boolean(result.data));
+    }
+    void loadSaved().catch(() => {});
     return () => controller.abort();
   }, [initialSaved, productId]);
 
   async function toggle() {
-    const db = createClient();
-    if (!db || pending) return;
+    if (pending) return;
+    mutation.current++;
     setPending(true);
     setError(false);
     try {
+      const { createClient } = await import("@/lib/supabase/client");
+      const db = createClient();
+      if (!db) return;
       const auth = await db.auth.getUser();
       if (!auth.data.user) {
         router.push("/entrar?" + new URLSearchParams({ next: returnPath }));

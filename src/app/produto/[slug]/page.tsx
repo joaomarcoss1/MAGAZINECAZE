@@ -75,10 +75,10 @@ export default async function ProductPage({ params }: Props) {
       <JsonLd data={jsonLd} />
       <StorefrontSignal key={product.id} event="view_item" items={[{ id: product.id, quantity: 1 }]} />
       <nav className="mb-6 text-xs text-ink-500" aria-label="Trilha">
-        <Link href="/" className="hover:text-brand-700">Início</Link> <span className="mx-1">/</span>
+        <Link prefetch={false} href="/" className="hover:text-brand-700">Início</Link> <span className="mx-1">/</span>
         {category && (
           <>
-            <Link href={`/categoria/${category.slug}`} className="hover:text-brand-700">{category.name}</Link>
+            <Link prefetch={false} href={`/categoria/${category.slug}`} className="hover:text-brand-700">{category.name}</Link>
             <span className="mx-1">/</span>
           </>
         )}
@@ -161,7 +161,7 @@ export default async function ProductPage({ params }: Props) {
         <section className="mt-10 space-y-4 rounded-2xl border border-areia-200 bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-extrabold">Avaliações</h2>
-            <Link href={"/conta/avaliar/" + product.id} className="text-sm font-semibold underline">Avaliar produto</Link>
+            <Link prefetch={false} href={"/conta/avaliar/" + product.id} className="text-sm font-semibold underline">Avaliar produto</Link>
           </div>
           {reviews.length === 0 ? <p className="text-sm">Ainda não há avaliações publicadas.</p> : (
             <ul className="divide-y divide-areia-200">

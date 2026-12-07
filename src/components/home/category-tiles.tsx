@@ -8,7 +8,7 @@ export function CategoryTiles({ categories }: { categories: Category[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       {categories.map((c) => (
-        <Link
+        <Link prefetch={false}
           key={c.slug}
           href={`/categoria/${c.slug}`}
           className="group flex flex-col items-center gap-3 rounded-2xl border border-areia-200 bg-white p-5 text-center shadow-[var(--shadow-card)] transition hover:-translate-y-1 hover:border-brand-200 hover:shadow-[var(--shadow-lift)]"

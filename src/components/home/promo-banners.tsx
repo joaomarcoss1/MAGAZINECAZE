@@ -4,7 +4,7 @@ import { ArrowRight, GraduationCap, Wrench } from "lucide-react";
 export function PromoBanners() {
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <Link
+      <Link prefetch={false}
         href="/categoria/enem-vestibulares"
         className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-sol-500 to-sol-700 p-8 text-white shadow-[var(--shadow-card)]"
       >
@@ -15,7 +15,7 @@ export function PromoBanners() {
           Ver preparatórios <ArrowRight className="size-4 transition group-hover:translate-x-1" />
         </span>
       </Link>
-      <Link
+      <Link prefetch={false}
         href="/categoria/profissionalizantes"
         className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-mandacaru-500 to-brand-900 p-8 text-white shadow-[var(--shadow-card)]"
       >

@@ -28,10 +28,10 @@ export function Hero({ spotlight }: { spotlight: Product[] }) {
             Acesso imediato depois do Pix.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink href="/produtos?ordem=mais-vendidos" variant="buy" size="lg">
+            <ButtonLink prefetch={false} href="/produtos?ordem=mais-vendidos" variant="buy" size="lg">
               Ver mais vendidos <ArrowRight className="size-5" />
             </ButtonLink>
-            <ButtonLink href="/categoria/enem-vestibulares" size="lg" className="bg-white/10 ring-1 ring-white/25 hover:bg-white/20">
+            <ButtonLink prefetch={false} href="/categoria/enem-vestibulares" size="lg" className="bg-white/10 ring-1 ring-white/25 hover:bg-white/20">
               Preparatório ENEM
             </ButtonLink>
           </div>
@@ -39,7 +39,7 @@ export function Hero({ spotlight }: { spotlight: Product[] }) {
 
         {main && (
           <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-            <Link href={`/produto/${main.slug}`} className="group block">
+            <Link prefetch={false} href={`/produto/${main.slug}`} className="group block">
               <ProductCover
                 product={main}
                 size="hero"
@@ -55,12 +55,12 @@ export function Hero({ spotlight }: { spotlight: Product[] }) {
                   por <strong className="text-ink-900">{formatBRL(main.priceCents)}</strong>
                 </p>
               </div>
-              <ButtonLink href={`/produto/${main.slug}`} variant="buy" size="sm">
+              <ButtonLink prefetch={false} href={`/produto/${main.slug}`} variant="buy" size="sm">
                 Quero
               </ButtonLink>
             </div>
             {rest[0] && (
-              <Link
+              <Link prefetch={false}
                 href={`/produto/${rest[0].slug}`}
                 className="absolute -right-3 -top-6 hidden w-36 rotate-6 transition hover:rotate-3 sm:block"
               >
