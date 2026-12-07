@@ -25,6 +25,16 @@ const configured = {
 
 test("permite demonstração local sem credenciais", () => validateEnv({}));
 test("aceita configuração completa em produção", () => validateEnv(configured));
+test("staging e produção exigem origens HTTPS remotas para a loja e para o Supabase", () => {
+  for (const env of [configured, { ...configured, VERCEL_ENV: "preview", APP_ENV: "staging" }]) {
+    for (const field of ["NEXT_PUBLIC_SITE_URL", "NEXT_PUBLIC_SUPABASE_URL"]) {
+      for (const address of ["https://db.localhost", "https://user:secret@db.example/", "https://db.example/rest/v1",
+        "https://db.example/?q=1", "https://db.example/#api", "https://0.0.0.0", "https://[::1]", "https://:"]) {
+        assert.throws(() => validateEnv({ ...env, [field]: address }), new RegExp(field));
+      }
+    }
+  }
+});
 test("rejeita modo da aplicação desconhecido ou incompatível com a implantação", () => {
   for (const env of [{ APP_ENV: "stagin" }, { APP_ENV: "production " },
     { ...configured, APP_ENV: "test" }, { ...configured, APP_ENV: "production", VERCEL_ENV: "preview" }]) {

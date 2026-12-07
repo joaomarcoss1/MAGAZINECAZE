@@ -35,6 +35,8 @@ Use `APP_ENV=staging` em Preview na Vercel ou no host de homologação. Prepare 
 
 Quando `APP_ENV` já está definido no shell, o comando exige que corresponda ao ambiente verificado. Na Vercel, `APP_ENV=production` exige um deployment produtivo e `APP_ENV=staging` é rejeitado em produção.
 
+Informe as origens HTTPS da loja e do Supabase em staging e produção. Use somente o esquema, o domínio e, quando necessário, a porta. As URLs precisam apontar para serviços acessíveis pelo ambiente do deploy.
+
 As páginas de staging e preview enviam X-Robots-Tag com noindex. O robots.txt desses ambientes omite o sitemap. Para restringir acesso ao ambiente, use a proteção de deployment ou autenticação conforme a configuração da operação. [Diretiva noindex](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
 
 Ao habilitar notificações de pedidos ou recuperação de carrinhos por WhatsApp, `check:staging` e `check:production` conferem a conexão com base nas variáveis preenchidas e exigem os nomes dos templates do fluxo habilitado. A aprovação dos templates e a entrega das mensagens são verificadas na homologação do provedor.

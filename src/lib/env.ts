@@ -2,6 +2,13 @@ import { z } from "zod";
 
 const url = z.url({ protocol: /^https?$/ });
 const https = z.url({ protocol: /^https$/ });
+const localHosts = ["localhost", "127.0.0.1", "[::1]", "0.0.0.0", "[::]"];
+const hostedOrigin = https.refine((value) => {
+  if (!URL.canParse(value)) return false;
+  const address = new URL(value);
+  return !address.username && !address.password && address.pathname === "/" && !address.search && !address.hash &&
+    !localHosts.includes(address.hostname) && !address.hostname.endsWith(".localhost");
+});
 const key = z.string().trim().min(1);
 const publicSchema = z.object({
   NEXT_PUBLIC_SITE_URL: url,
@@ -76,7 +83,7 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
     values.NEXT_PUBLIC_SUPABASE_ANON_KEY || values.SUPABASE_SERVICE_ROLE_KEY);
   const payment = Boolean(values.MERCADOPAGO_ACCESS_TOKEN || values.MERCADOPAGO_WEBHOOK_SECRET);
   const publicResult = (hosted
-    ? publicSchema.extend({ NEXT_PUBLIC_SITE_URL: https, NEXT_PUBLIC_SUPABASE_URL: https })
+    ? publicSchema.extend({ NEXT_PUBLIC_SITE_URL: hostedOrigin, NEXT_PUBLIC_SUPABASE_URL: hostedOrigin })
     : database ? publicSchema.partial({ NEXT_PUBLIC_SITE_URL: true }) : publicSchema.partial()
   ).safeParse(values);
   const serverResult = (hosted
@@ -134,18 +141,8 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
     const emails = pilotEmails(env);
     if (!emails.length || emails.some((email) => !z.email().safeParse(email).success)) invalid.push("CHECKOUT_PILOT_EMAILS");
   }
-  if (staging) {
-    for (const name of ["NEXT_PUBLIC_SITE_URL", "NEXT_PUBLIC_SUPABASE_URL"]) {
-      const address = values[name];
-      if (address && URL.canParse(address)) {
-        const target = new URL(address);
-        if (target.username || target.password || target.pathname !== "/" || target.search || target.hash ||
-          ["localhost", "127.0.0.1", "[::1]"].includes(target.hostname)) invalid.push(name);
-      }
-    }
-    if (values.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio" && values.MELHOR_ENVIO_SANDBOX === "0") {
-      invalid.push("MELHOR_ENVIO_SANDBOX");
-    }
+  if (staging && values.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio" && values.MELHOR_ENVIO_SANDBOX === "0") {
+    invalid.push("MELHOR_ENVIO_SANDBOX");
   }
   const fiscalMode = values.FOCUS_NFE_MODE;
   if (fiscalMode === "production") {

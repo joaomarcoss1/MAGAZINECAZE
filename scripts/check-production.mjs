@@ -31,12 +31,6 @@ for (const [enabled, settings] of [
   if (!result.success) invalid.push(...result.error.issues.map(({ path }) => path[0]));
 }
 
-if (env.NEXT_PUBLIC_SITE_URL && !invalid.includes("NEXT_PUBLIC_SITE_URL")) {
-  const url = new URL(env.NEXT_PUBLIC_SITE_URL);
-  if (url.username || url.password || url.pathname !== "/" || url.search || url.hash ||
-    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) invalid.push("NEXT_PUBLIC_SITE_URL");
-}
-
 if (invalid.length) {
   console.error("Configuração de " + target + " pendente");
   for (const key of new Set(invalid)) console.error("- " + key);
