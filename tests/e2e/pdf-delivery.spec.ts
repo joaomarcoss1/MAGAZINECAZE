@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { PDFDocument } from "pdf-lib";
+import { rehearsePrivateFileRestore } from "./restore-private-file";
 
-test("download usa um PDF privado reutilizado por pedido", async ({ page, request }) => {
+test("download usa um PDF privado restaurado e reutilizado por pedido", async ({ page, request }, testInfo) => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   test.skip(!url, "Exige Supabase local");
   const db = createClient(url!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
@@ -22,6 +23,7 @@ test("download usa um PDF privado reutilizado por pedido", async ({ page, reques
     fixture.addPage([320, 420]);
     const bytes = await fixture.save();
     expect((await db.storage.from("digital").upload(address, bytes, { contentType: "application/pdf" })).error).toBeNull();
+    await rehearsePrivateFileRestore(db, "digital", address, "application/pdf", testInfo);
     const item = await db.from("products").insert({ slug, title: "PDF de teste", type: "ebook", category_slug: "ebooks",
       price_cents: 2500, delivery_path: address }).select("id").single();
     expect(item.error).toBeNull();

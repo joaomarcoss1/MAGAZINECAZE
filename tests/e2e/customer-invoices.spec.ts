@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { PDFDocument } from "pdf-lib";
+import { rehearsePrivateFileRestore } from "./restore-private-file";
 
-test("nota fiscal com dois arquivos é liberada apenas ao titular", async ({ page, request }) => {
+test("nota fiscal restaurada com dois arquivos é liberada apenas ao titular", async ({ page, request }, testInfo) => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   test.skip(!url, "Exige Supabase local");
   const db = createClient(url!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
@@ -42,6 +43,8 @@ test("nota fiscal com dois arquivos é liberada apenas ao titular", async ({ pag
 
     const invoice = await db.from("customer_invoices").select("id,pdf_path,xml_path").eq("order_id", orderId).single();
     expect(invoice.error).toBeNull();
+    await rehearsePrivateFileRestore(db, "fiscal-files", invoice.data!.pdf_path, "application/pdf", testInfo);
+    await rehearsePrivateFileRestore(db, "fiscal-files", invoice.data!.xml_path, "application/xml", testInfo);
     const path = "/api/conta/notas/" + invoice.data!.id;
     expect((await request.get(path + "/xml", { maxRedirects: 0 })).status()).toBe(401);
     expect((await page.request.get(path + "/xml", { maxRedirects: 0 })).status()).toBe(404);

@@ -12,7 +12,9 @@ for (const method of ["Pix", "Cartão"] as const) {
     await page.getByRole("textbox", { name: /^E-mail/ }).fill("comprador@example.com");
     await page.getByLabel("Celular (WhatsApp)").fill("85912345678");
     await page.getByLabel("CPF").fill("52998224725");
-    if (method === "Cartão") await page.getByText("Cartão de crédito", { exact: true }).click();
+    if (method === "Cartão") {
+      await page.getByRole("group", { name: "Forma de pagamento" }).getByText("Cartão de crédito", { exact: true }).click();
+    }
     await page.getByRole("button", { name: method === "Pix" ? /Pagar.*com Pix/ : /Pagar.*no cartão/ }).click();
     await expect(page).toHaveURL(/\/pedido\/[a-f0-9-]+/);
     await expect(page.getByRole("heading", { name: /Finalize o pagamento/ })).toBeVisible();

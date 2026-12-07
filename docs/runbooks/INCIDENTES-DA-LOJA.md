@@ -26,6 +26,8 @@ Consulte **Admin → Operação**, as métricas `payment.checkout_ms` e `ops.que
 
 Em 07/12/2026, um dump lógico de PostgreSQL 17 com dados fictícios foi carregado em um segundo banco local. Foram conferidos o pedido pago, a validade do acesso digital, a nota publicada, as revisões da fila de pagamentos, os metadados dos arquivos privados e a leitura restrita ao titular. A restauração dos arquivos binários e a recuperação do backup hospedado ainda precisam ser verificadas no ambiente separado.
 
+Os testes `pdf-delivery.spec.ts` e `customer-invoices.spec.ts` copiam arquivos fictícios para disco, restauram os bytes pelos caminhos originais e conferem tamanho, SHA-256, configuração privada e acesso pela aplicação. Rode `npm run test:e2e -- pdf-delivery.spec.ts customer-invoices.spec.ts` com Supabase local. O ensaio usa somente os arquivos criados por esses testes.
+
 ## Webhook parado ou fila crescendo
 
 1. No painel do Mercado Pago, compare horário de entrega, resposta HTTP e URL esperada `/api/webhooks/mercadopago`. Se a loja responde 401, confira a configuração da assinatura e o ambiente da credencial. [Webhooks do Mercado Pago](https://www.mercadopago.com.br/developers/pt/docs/your-integrations/notifications/webhooks)
