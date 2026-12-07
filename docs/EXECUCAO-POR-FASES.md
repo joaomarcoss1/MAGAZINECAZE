@@ -13,6 +13,8 @@ Data do diagnóstico: 27/11/2026. Base: `6c1039cc6860293b2e39786deb10a05dd05f093
 
 O endereço público cadastrado no GitHub ainda está em demonstração. A validação em staging e as evidências de produção permanecem no checklist. [Checklist de lançamento](GO-LIVE.md)
 
+O PR integrado reúne as entregas para revisão contra a branch padrão. O preview está protegido pela Vercel. A homologação depende de uma sessão autorizada, projetos de teste separados e execução do checklist no deploy identificado pelo SHA. [PR #114](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/114) · [Ambientes e migrações](AMBIENTES-E-CI.md#conferir-staging)
+
 ## Entregas de 06/12/2026
 
 | Fase | Entrega para revisão |

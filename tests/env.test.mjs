@@ -206,6 +206,25 @@ test("check de staging valida sem expor os valores do ambiente", () => {
   assert.equal(missing.stderr.includes(env.SUPABASE_SERVICE_ROLE_KEY), false);
 });
 
+test("a checagem de staging exige apenas os templates do WhatsApp habilitados", () => {
+  const env = { ...configured, VERCEL_ENV: "preview", CRON_SECRET: "cron-fixture", RESEND_API_KEY: "email-fixture",
+    ORDER_EMAIL_FROM: "Loja <loja@example.com>", WHATSAPP_GRAPH_VERSION: "v21.0", WHATSAPP_PHONE_NUMBER_ID: "54321",
+    WHATSAPP_ACCESS_TOKEN: "whatsapp-fixture", WHATSAPP_PIX_TEMPLATE: "aviso_pix", WHATSAPP_SHIPMENT_TEMPLATE: "aviso_envio" };
+  const run = (overrides) => spawnSync(process.execPath, [
+    "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "scripts/check-production.mjs", "staging",
+  ], { env: { ...env, ...overrides }, encoding: "utf8" });
+  const order = { NEXT_PUBLIC_ORDER_WHATSAPP_ENABLED: "1" };
+  assert.equal(run(order).status, 0);
+  const cart = { CART_RECOVERY_WHATSAPP_ENABLED: "1" };
+  assert.equal(run({ ...cart, WHATSAPP_CART_TEMPLATE: "lembrete_carrinho", WHATSAPP_PIX_TEMPLATE: "" }).status, 0);
+  const incomplete = run({ ...order, ...cart, WHATSAPP_GRAPH_VERSION: "21", WHATSAPP_SHIPMENT_TEMPLATE: "inválido" });
+  assert.equal(incomplete.status, 1);
+  for (const name of ["WHATSAPP_GRAPH_VERSION", "WHATSAPP_SHIPMENT_TEMPLATE", "WHATSAPP_CART_TEMPLATE"]) {
+    assert.equal(incomplete.stderr.split(name).length, 2);
+  }
+  assert.equal(incomplete.stderr.includes(env.WHATSAPP_ACCESS_TOKEN), false);
+});
+
 test("optar pela Focus NFe valida as credenciais e o emitente do ambiente", () => {
   assert.doesNotThrow(() => validateEnv({ FOCUS_NFE_MODE: "sandbox" }));
   assert.throws(() => validateEnv({ FOCUS_NFE_HOMOLOG_TOKEN: "fixture" }), /FOCUS_NFE_HOMOLOG_CNPJ/);

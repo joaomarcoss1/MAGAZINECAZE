@@ -42,7 +42,7 @@ export function Footer() {
           <Logo light />
           <p className="max-w-xs text-sm text-brand-200">{store.tagline}.</p>
           <div className="flex flex-wrap gap-2 text-xs">
-            {["Pix", "Visa", "Master", "Elo", "Hipercard", "Boleto"].map((m) => (
+            {["Pix", "Cartão de crédito"].map((m) => (
               <span key={m} className="rounded-md bg-white/10 px-2 py-1 font-semibold text-white">
                 {m}
               </span>
