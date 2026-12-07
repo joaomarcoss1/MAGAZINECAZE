@@ -4,6 +4,8 @@ export const operationalQueues = {
   payments: "Webhooks de pagamento",
   notifications: "Notificações de pedidos",
   fiscal: "Documentos fiscais",
+  fiscal_production: "Documentos fiscais em produção",
+  fiscal_sandbox: "Documentos fiscais em homologação",
   suppliers: "Repasses atrasados",
   imports: "Importações de catálogo",
   ga4: "Compras no GA4",
