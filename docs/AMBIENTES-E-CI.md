@@ -29,6 +29,10 @@ npm run test:e2e
 
 Para testar no navegador com Supabase, exporte também as três variáveis localmente no shell que roda Playwright. Assim o teste pode confirmar que o pagamento gravou o acesso digital. Para rodar o teste inteiramente em memória, remova a configuração Supabase do shell e use um build que não carregue um .env.local com credenciais.
 
+## Conferir staging
+
+Use `APP_ENV=staging` em Preview na Vercel ou no host de homologação. Prepare um projeto Supabase separado, credenciais de teste do Mercado Pago, Turnstile e Redis. Use os tokens de homologação nas integrações de frete e fiscal. Com as variáveis de staging carregadas no shell, rode `npm run check:staging`. O comando identifica variáveis ausentes ou incompatíveis. Confirme as contas e credenciais de teste nos painéis de cada provedor.
+
 ## Promover migrações
 
 1. Adicione uma migração numerada e teste a sequência completa no banco local com supabase db reset.

@@ -4,6 +4,8 @@ Registre a revisão Git, o ID do deployment de produção, o responsável pela l
 
 ## Homologação
 
+- [ ] O comando `npm run check:staging` passou no ambiente de teste e os projetos separados foram conferidos. [Ambientes e migrações](AMBIENTES-E-CI.md#conferir-staging)
+
 - [ ] Os checks do release passaram em Chromium, WebKit móvel e Supabase local. A cobertura de linhas atingiu 80% no conjunto de regras de negócio. [Cobertura](FASE-10F-COBERTURA.md)
 - [ ] As rotas de home, categoria, produto e checkout com item passaram na auditoria Lighthouse móvel em staging. Valide também o fluxo por teclado e com leitor de tela. [Desempenho](FASE-10C-DESEMPENHO.md) · [Acessibilidade](FASE-10B-ACESSIBILIDADE.md)
 - [ ] Pix e cartão de teste atualizaram o pedido e liberaram o produto elegível. Confira login, e-mail, download e, se houver venda física, cotação, rastreio e repasse ao fornecedor.

@@ -52,17 +52,19 @@ export function checkoutAccess(
 
 export function validateEnv(env: NodeJS.ProcessEnv) {
   const production = isProduction(env);
+  const staging = env.APP_ENV === "staging";
+  const hosted = production || staging;
   const values = Object.fromEntries(
     Object.entries(env).filter(([, value]) => value?.trim()),
   );
   const database = Boolean(values.NEXT_PUBLIC_SUPABASE_URL ||
     values.NEXT_PUBLIC_SUPABASE_ANON_KEY || values.SUPABASE_SERVICE_ROLE_KEY);
   const payment = Boolean(values.MERCADOPAGO_ACCESS_TOKEN || values.MERCADOPAGO_WEBHOOK_SECRET);
-  const publicResult = (production
+  const publicResult = (hosted
     ? publicSchema.extend({ NEXT_PUBLIC_SITE_URL: https, NEXT_PUBLIC_SUPABASE_URL: https })
     : database ? publicSchema.partial({ NEXT_PUBLIC_SITE_URL: true }) : publicSchema.partial()
   ).safeParse(values);
-  const serverResult = (production
+  const serverResult = (hosted
     ? serverSchema
     : serverSchema.extend({
       SUPABASE_SERVICE_ROLE_KEY: database ? key : key.optional(),
@@ -70,7 +72,7 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
       MERCADOPAGO_WEBHOOK_SECRET: payment ? key : key.optional(),
     })
   ).safeParse(values);
-  const protection = production || env.APP_ENV === "staging" ||
+  const protection = hosted ||
     Object.keys(protectionSchema.shape).some((name) => values[name]);
   const protectionResult = (protection ? protectionSchema : protectionSchema.partial()).safeParse(values);
   const companyResult = (production ? companySchema : companySchema.partial()).safeParse(values);
@@ -80,8 +82,8 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
   if (protection && !values.NEXT_PUBLIC_SITE_URL && !invalid.includes("NEXT_PUBLIC_SITE_URL")) {
     invalid.push("NEXT_PUBLIC_SITE_URL");
   }
-  if (!production && payment && !database) invalid.push("NEXT_PUBLIC_SUPABASE_URL");
-  if (!production && database && !payment && publicResult.success) {
+  if (!hosted && payment && !database) invalid.push("NEXT_PUBLIC_SUPABASE_URL");
+  if (!hosted && database && !payment && publicResult.success) {
     const host = new URL(publicResult.data.NEXT_PUBLIC_SUPABASE_URL!).hostname;
     if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) {
       invalid.push("MERCADOPAGO_ACCESS_TOKEN", "MERCADOPAGO_WEBHOOK_SECRET");
@@ -112,5 +114,20 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
     const emails = pilotEmails(env);
     if (!emails.length || emails.some((email) => !z.email().safeParse(email).success)) invalid.push("CHECKOUT_PILOT_EMAILS");
   }
-  if (invalid.length) throw new Error(`Configuração inválida: ${invalid.join(", ")}`);
+  if (staging) {
+    if (production) invalid.push("APP_ENV");
+    for (const name of ["NEXT_PUBLIC_SITE_URL", "NEXT_PUBLIC_SUPABASE_URL"]) {
+      const address = values[name];
+      if (address && URL.canParse(address)) {
+        const target = new URL(address);
+        if (target.username || target.password || target.pathname !== "/" || target.search || target.hash ||
+          ["localhost", "127.0.0.1", "[::1]"].includes(target.hostname)) invalid.push(name);
+      }
+    }
+    if (values.FOCUS_NFE_MODE === "production") invalid.push("FOCUS_NFE_MODE");
+    if (values.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio" && values.MELHOR_ENVIO_SANDBOX === "0") {
+      invalid.push("MELHOR_ENVIO_SANDBOX");
+    }
+  }
+  if (invalid.length) throw new Error(`Configuração inválida: ${[...new Set(invalid)].join(", ")}`);
 }

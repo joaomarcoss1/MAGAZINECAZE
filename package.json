@@ -10,6 +10,7 @@
     "db:seed-sql": "node scripts/gen-seed.mjs src/lib/catalog/seed.ts > supabase/seed.sql",
     "test:env": "node --test tests/env.test.mjs",
     "check:production": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-production.mjs",
+    "check:staging": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-production.mjs staging",
     "check:release": "node scripts/check-release.mjs",
     "check:email-dns": "node scripts/check-email-dns.mjs",
     "test": "node scripts/test-unit.mjs",

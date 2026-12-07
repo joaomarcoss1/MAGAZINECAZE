@@ -159,3 +159,33 @@ test("consulta DNS de e-mail recompõe TXT e usa os endereços informados pelo o
   await assert.rejects(checkEmailDns("loja.example", "outbound.loja.example", "a._domainkey", undefined, resolver), /seletor DKIM/);
   await assert.rejects(checkEmailDns("loja.example", "outbound.loja.example", "resend", "errado.example", resolver), /domínio pai/);
 });
+
+test("staging exige banco, gateway e proteção e rejeita configuração produtiva", () => {
+  const staging = { ...configured, VERCEL_ENV: "preview", APP_ENV: "staging" };
+  assert.doesNotThrow(() => validateEnv(staging));
+  for (const key of ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "MERCADOPAGO_ACCESS_TOKEN",
+    "MERCADOPAGO_WEBHOOK_SECRET", "TURNSTILE_SECRET_KEY"]) {
+    assert.throws(() => validateEnv({ ...staging, [key]: "" }), new RegExp(key));
+  }
+  assert.throws(() => validateEnv({ ...staging, NEXT_PUBLIC_SUPABASE_URL: "https://localhost" }), /NEXT_PUBLIC_SUPABASE_URL/);
+  assert.throws(() => validateEnv({ ...staging, VERCEL_ENV: "production" }), /APP_ENV/);
+  assert.throws(() => validateEnv({ ...staging, FOCUS_NFE_MODE: "production" }), /FOCUS_NFE_MODE/);
+  const freight = { ...staging, NEXT_PUBLIC_FREIGHT_MODE: "melhor-envio", MELHOR_ENVIO_SANDBOX: "0",
+    MELHOR_ENVIO_TOKEN: "fixture", MELHOR_ENVIO_USER_AGENT: "fixture", MELHOR_ENVIO_ORIGIN_CEP: "01001000" };
+  assert.throws(() => validateEnv(freight), /MELHOR_ENVIO_SANDBOX/);
+  assert.doesNotThrow(() => validateEnv({ ...freight, MELHOR_ENVIO_SANDBOX: "1" }));
+});
+
+test("check de staging valida sem expor os valores do ambiente", () => {
+  const env = { ...configured, VERCEL_ENV: "preview", CRON_SECRET: "cron-fixture", RESEND_API_KEY: "email-fixture",
+    ORDER_EMAIL_FROM: "Loja <loja@example.com>" };
+  const run = (overrides = {}) => spawnSync(process.execPath, [
+    "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "scripts/check-production.mjs", "staging",
+  ], { env: { ...env, ...overrides }, encoding: "utf8" });
+  assert.match(run().stdout, /staging preenchida/);
+  const missing = run({ NEXT_PUBLIC_SUPABASE_URL: "https://localhost", RESEND_API_KEY: "" });
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /NEXT_PUBLIC_SUPABASE_URL/);
+  assert.match(missing.stderr, /RESEND_API_KEY/);
+  assert.equal(missing.stderr.includes(env.SUPABASE_SERVICE_ROLE_KEY), false);
+});
