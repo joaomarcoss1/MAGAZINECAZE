@@ -5,7 +5,6 @@ import { Hero } from "@/components/home/hero";
 import { CategoryTiles } from "@/components/home/category-tiles";
 import { Benefits } from "@/components/home/benefits";
 import { PromoBanners } from "@/components/home/promo-banners";
-import { Testimonials } from "@/components/home/testimonials";
 import { ProductRail } from "@/components/product/product-card";
 import { SectionTitle } from "@/components/ui/section-title";
 
@@ -15,10 +14,12 @@ export default async function HomePage() {
   const [categories, featured, bestSellers, newest, ebooks] = await Promise.all([
     getCategories(),
     getProducts({ sort: "relevancia", limit: 3 }),
-    getProducts({ sort: "mais-vendidos", limit: 8 }),
+    getProducts({ sort: "mais-vendidos", limit: 4 }),
     getProducts({ sort: "novidades", limit: 4 }),
     getProducts({ category: "ebooks", sort: "mais-vendidos", limit: 4 }),
   ]);
+
+  const rankedProducts = bestSellers.filter((product) => product.soldCount > 0);
 
   return (
     <>
@@ -35,10 +36,12 @@ export default async function HomePage() {
           <CategoryTiles categories={categories} />
         </section>
 
-        <section>
-          <SectionTitle title="🔥 Mais vendidos da semana" href="/produtos?ordem=mais-vendidos" />
-          <ProductRail products={bestSellers.slice(0, 4)} />
-        </section>
+        {rankedProducts.length > 0 && (
+          <section>
+            <SectionTitle title="Mais vendidos" href="/produtos?ordem=mais-vendidos" />
+            <ProductRail products={rankedProducts} />
+          </section>
+        )}
 
         <PromoBanners />
 
@@ -52,10 +55,6 @@ export default async function HomePage() {
           <ProductRail products={ebooks} />
         </section>
 
-        <section>
-          <SectionTitle title="Quem comprou, aprovou" subtitle="Histórias de clientes de todo o Nordeste" />
-          <Testimonials />
-        </section>
       </div>
     </>
   );
