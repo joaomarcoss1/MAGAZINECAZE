@@ -35,7 +35,12 @@ export default async function FiscalAdmin() {
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-extrabold">Fiscal</h1>
-      {allowed && <Link href="/admin/fiscal/relatorios" className="inline-block font-semibold text-brand-700 underline">Relatório de vendas</Link>}
+      {allowed && (
+        <div className="flex flex-wrap gap-4 font-semibold text-brand-700">
+          <Link prefetch={false} href="/admin/fiscal/relatorios" className="underline">Relatório de vendas</Link>
+          <a href="/api/admin/fiscal/catalogo" className="underline">Exportar catálogo para revisão fiscal</a>
+        </div>
+      )}
       <p className="text-sm text-ink-600">Revise os pedidos pagos, os reembolsos e o processamento fiscal na Focus NFe.</p>
       <p className="text-sm">{environment === "production" ? "Emissão com validade fiscal habilitada." :
         environment === "sandbox" ? "Ambiente de homologação ativo. Use dados de teste." : "Integração fiscal indisponível."}</p>
