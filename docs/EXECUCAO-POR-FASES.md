@@ -2,6 +2,17 @@
 
 Data do diagnóstico: 27/11/2026. Base: `6c1039cc6860293b2e39786deb10a05dd05f0932`.
 
+## Entregas de 07/12/2026
+
+| Fase | Entrega para revisão |
+|---|---|
+| 4 | Exportação de produtos e SKUs para revisão dos parâmetros pelo contador. [PR #111](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/111) |
+| 6 | Vitrine sem depoimentos fictícios, percentuais promocionais fixos ou números de clientes sem evidência. [PR #106](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/106) |
+| 8 | Filas fiscais por ambiente, ensaios de carga e restauração lógica de banco local. [PR #107](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/107) · [PR #109](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/109) · [PR #110](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/110) |
+| 10 | Redução do JavaScript inicial e nota 99 nas quatro rotas no Lighthouse móvel do CI. [PR #108](https://github.com/joaomarcoss1/MAGAZINECAZE/pull/108) |
+
+O endereço público cadastrado no GitHub ainda está em demonstração. A validação em staging e as evidências de produção permanecem no checklist. [Checklist de lançamento](GO-LIVE.md)
+
 ## Entregas de 06/12/2026
 
 | Fase | Entrega para revisão |

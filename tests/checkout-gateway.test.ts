@@ -4,6 +4,7 @@ import {
   cancelMercadoPagoPayment, cardAttemptBucket, createBrickPayment, mercadoPagoProvider,
   refundMercadoPagoPayment, searchMercadoPagoPayments,
 } from "../src/lib/payments/mercadopago";
+import { observePaymentResponse } from "../src/lib/payments/telemetry";
 import { orderFixture } from "./fixtures/order";
 
 const payment = {
@@ -78,4 +79,26 @@ test("busca, reembolso e cancelamento usam respostas e valores confirmados pelo 
   assert.deepEqual(JSON.parse(String(cancellation[1]?.body)), { status: "cancelled" });
   assert.equal(new Headers(refund[1]?.headers).get("X-Idempotency-Key"), "reembolso-deterministico");
   assert.deepEqual(JSON.parse(String(refund[1]?.body)), { amount: 3.21 });
+});
+
+test("bloqueios intencionais do piloto preservam o HTTP e não acionam o log de falha", async (t) => {
+  const errors = t.mock.method(console, "error", (message: string) => { assert.equal(typeof message, "string"); });
+  const paused = await observePaymentResponse("checkout", async (trace) => {
+    trace.access = "paused";
+    return new Response(null, { status: 503 });
+  });
+  assert.equal(paused.status, 503);
+  assert.equal(errors.mock.callCount(), 0);
+
+  const unavailable = await observePaymentResponse("checkout", async () => new Response(null, { status: 503 }));
+  assert.equal(unavailable.status, 503);
+  assert.equal(errors.mock.callCount(), 1);
+  assert.equal(JSON.parse(String(errors.mock.calls[0].arguments[0])).outcome, "error");
+
+  const invited = await observePaymentResponse("checkout", async (trace) => {
+    trace.access = "invitation_required";
+    return new Response(null, { status: 403 });
+  });
+  assert.equal(invited.status, 403);
+  assert.equal(errors.mock.callCount(), 1);
 });

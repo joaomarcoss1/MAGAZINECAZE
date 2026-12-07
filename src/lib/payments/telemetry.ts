@@ -6,9 +6,11 @@ export type PaymentTrace = {
   orderId?: string;
   method?: PaymentMethod;
   replay?: boolean;
+  access?: "paused" | "invitation_required";
 };
 
 type Stage = "checkout" | "card";
+const accessStatus = { paused: 503, invitation_required: 403 };
 
 function outcomeFor(status: number) {
   if (status < 300) return "accepted";
@@ -31,10 +33,10 @@ export async function observePaymentResponse(
     return response;
   } finally {
     const durationMs = Math.round(performance.now() - startedAt);
-    const outcome = outcomeFor(status);
+    const outcome = trace.access && accessStatus[trace.access] === status ? trace.access : outcomeFor(status);
     const method = trace.method ?? "unknown";
     metric("payment.checkout_ms", durationMs, { stage, outcome, method });
-    if (trace.orderId || status >= 500) {
+    if (trace.orderId || outcome === "error") {
       const entry = JSON.stringify({
         event: "payment.checkout", stage, outcome, method, status, durationMs,
         orderId: trace.orderId ?? null, replay: trace.replay ?? false,
