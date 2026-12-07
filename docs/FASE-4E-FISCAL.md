@@ -25,3 +25,7 @@ Após autorização, publique os arquivos oficiais pelo [portal de notas](FASE-4
 Aplique 0076_fiscal_refund_cancellation.sql. Depois do reembolso integral, o Financeiro pode revisar uma NF-e autorizada em produção com o contador. Confirme a elegibilidade do cancelamento, incluindo o prazo aplicável e se houve circulação de mercadoria. Registre a justificativa e confirme o envio em **Admin → Fiscal**. O reembolso coloca o caso em revisão fiscal.
 
 A fila confere emitente, referência e reembolso antes do envio. Se a resposta for incerta, o worker consulta a mesma referência e encaminha a pendência para conferência se o estado continuar indefinido. NFS-e municipal, NFS-e Nacional e operações que exigem outro tratamento seguem o procedimento do contador. [Cancelamento de NF-e na Focus NFe](https://doc.focusnfe.com.br/reference/cancelar_nfe)
+
+## Catálogo para o contador
+
+Em **Admin → Fiscal**, selecione **Exportar catálogo para revisão fiscal**. O arquivo inclui produtos, SKUs de variações e NCM já cadastrado. Abra SKU e NCM como texto para conservar eventuais zeros à esquerda. Preencha as colunas de revisão por operação e UF conforme a orientação do contador. Os campos de revisão ficam em branco e o arquivo serve para conferência. Os parâmetros aprovados são usados na preparação do documento no fluxo de emissão assistida. A métrica fiscal.catalog_export_ms mede a duração e o resultado da exportação.
