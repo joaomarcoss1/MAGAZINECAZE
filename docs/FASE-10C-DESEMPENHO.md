@@ -39,4 +39,4 @@ O navegador passou a solicitar as rotas vinculadas da vitrine quando o cliente n
 | Produto | 239,4 KiB | 217,6 KiB | 7 | 0 |
 | Checkout | 197,4 KiB | 175,8 KiB | 5 | 0 |
 
-As duas rodadas locais usaram três amostras por rota. O índice de CPU informado pelo Lighthouse caiu de 1.224–1.363 para 572–628, considerando a mediana de cada rota. As notas locais de 77, 75, 75 e 76 ficaram abaixo de 90. Confirme a nota em um ambiente estável de CI e a experiência em staging antes do lançamento.
+As duas rodadas locais usaram três amostras por rota. O índice de CPU informado pelo Lighthouse caiu de 1.224–1.363 para 572–628, considerando a mediana de cada rota. As notas locais de 77, 75, 75 e 76 ficaram abaixo de 90. Na execução de 07/12/2026, o CI marcou 99 em cada uma das quatro rotas e respeitou os limites de JavaScript da tabela. Confira a experiência em staging com o catálogo e as integrações de teste antes do lançamento. [Relatório da execução no CI](https://github.com/joaomarcoss1/MAGAZINECAZE/actions/runs/47811492602/artifacts/16055592598)
