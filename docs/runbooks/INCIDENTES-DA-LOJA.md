@@ -18,6 +18,14 @@ Consulte **Admin → Operação**, as métricas `payment.checkout_ms` e `ops.que
 3. Confira pedidos, reservas, clientes, permissões, notas e arquivos privados. Restaure os objetos do Storage a partir da cópia correspondente quando necessário. O backup do banco restaura metadados do Storage. [Backups e restauração do Supabase](https://supabase.com/docs/guides/platform/backups)
 4. Compare as cobranças confirmadas no provedor com o banco recuperado, inclusive as iniciadas após o ponto restaurado. Libere gravações quando o checkout, os webhooks e o acesso ao conteúdo pago passarem pela verificação controlada.
 
+### Evidências da restauração
+
+- Registre o ambiente e o ponto recuperado, o horário em UTC e a revisão da aplicação. Confirme o isolamento do ambiente restaurado e use credenciais de teste. Confira os agendamentos e os destinos dos webhooks antes de habilitar processadores. Em cópias físicas, jobs ativos podem voltar ativos. [Jobs em projetos restaurados](https://supabase.com/kb/troubleshooting/how-to-stop-pg_cron-jobs-from-running-on-a-restored-project-or-branch)
+- Use um pedido de referência. Compare valor, identificador de pagamento, reserva, fila e prazo do acesso digital. Com duas contas de teste, verifique que o titular abre o pedido e o documento fiscal e que outra conta recebe uma recusa.
+- Restaure os arquivos do Storage a partir da cópia correspondente. Compare tamanho e checksum de um arquivo de entrega e de uma nota. Confira o download pelo titular, o bloqueio para outra conta e se o bucket continua privado. [Objetos do Storage e backups de banco](https://supabase.com/docs/guides/platform/backups)
+
+Em 07/12/2026, um dump lógico de PostgreSQL 17 com dados fictícios foi carregado em um segundo banco local. Foram conferidos o pedido pago, a validade do acesso digital, a nota publicada, as revisões da fila de pagamentos, os metadados dos arquivos privados e a leitura restrita ao titular. A restauração dos arquivos binários e a recuperação do backup hospedado ainda precisam ser verificadas no ambiente separado.
+
 ## Webhook parado ou fila crescendo
 
 1. No painel do Mercado Pago, compare horário de entrega, resposta HTTP e URL esperada `/api/webhooks/mercadopago`. Se a loja responde 401, confira a configuração da assinatura e o ambiente da credencial. [Webhooks do Mercado Pago](https://www.mercadopago.com.br/developers/pt/docs/your-integrations/notifications/webhooks)
