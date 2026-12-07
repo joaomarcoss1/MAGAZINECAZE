@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   const db = createAdminClient();
   if (!db) return Response.json({ error: "Operação indisponível." }, { status: 503 });
   const start = performance.now();
-  const result = await db.rpc("operational_status_with_conversions");
+  const result = await db.rpc("operational_status_with_fiscal_environments");
   const snapshot = operationalSnapshot.safeParse(result.data);
   const ok = !result.error && snapshot.success;
   metric("ops.snapshot_ms", performance.now() - start, { outcome: ok ? "success" : "error" });

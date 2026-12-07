@@ -15,7 +15,7 @@ export default async function OperationsPage() {
   const db = await createClient();
   if (!db) notFound();
   const [result, jobs] = await Promise.all([
-    db.rpc("operational_status_with_conversions"),
+    db.rpc("operational_status_with_fiscal_environments"),
     db.from("operational_job_health").select("job,finished_at,succeeded_at,duration_ms,http_status,failures_in_a_row").returns<JobHealth[]>(),
   ]);
   const parsed = operationalSnapshot.safeParse(result.data);
@@ -40,7 +40,7 @@ export default async function OperationsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-areia-200">
-                {parsed.data.queues.map((row) => (
+                {parsed.data.queues.filter(({ name }) => name !== "fiscal").map((row) => (
                   <tr key={row.name}>
                     <th scope="row" className="px-4 py-3">{operationalQueues[row.name]}</th>
                     <td className="px-4 py-3 tabular-nums">{count(row.ready)}</td>

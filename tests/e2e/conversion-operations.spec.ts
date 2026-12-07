@@ -33,6 +33,9 @@ test("cron registra falhas de configuração das conversões e a sondagem expõe
     expect((await probe.json()).queues).toEqual(expect.arrayContaining([
       expect.objectContaining({ name: "ga4", ready: expect.any(Number), attention: expect.any(Number) }),
       expect.objectContaining({ name: "meta", ready: expect.any(Number), attention: expect.any(Number) }),
+      expect.objectContaining({ name: "fiscal", ready: expect.any(Number), attention: expect.any(Number) }),
+      expect.objectContaining({ name: "fiscal_production", ready: expect.any(Number), attention: expect.any(Number) }),
+      expect.objectContaining({ name: "fiscal_sandbox", ready: expect.any(Number), attention: expect.any(Number) }),
     ]));
     const legacy = await service.rpc("operational_status");
     expect(legacy.error).toBeNull();
