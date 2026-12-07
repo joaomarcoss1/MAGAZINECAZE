@@ -46,4 +46,6 @@ A sondagem HTTP pode conferir o commit do build. Na integração Git da Vercel, 
 
 ## Checks obrigatórios no GitHub
 
+Quando o Playwright gera rastros ou relatórios de uma falha, eles ficam disponíveis nos artefatos da execução por sete dias. Procure `playwright-demo`, `playwright-chromium` ou `playwright-webkit` na página da execução. Uma nova revisão cancela a execução anterior do mesmo workflow para o mesmo pull request ou ref.
+
 Depois de aprovar a introdução do CI, em Settings → Rules → Rulesets, proteja a branch padrão e exija pull request com os checks “Lint, types, unitários e checkout demo”, “Checkout com Supabase local” e “Checkout e consentimento no WebKit móvel”. Chromium e WebKit usam bancos locais efêmeros separados no CI. Confirme a regra em um PR de teste.

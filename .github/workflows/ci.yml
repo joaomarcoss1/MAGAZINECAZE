@@ -5,6 +5,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   checks:
     name: Lint, types, unitários e checkout demo
@@ -23,6 +27,13 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-demo
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
 
   supabase:
     name: ${{ matrix.name }}
@@ -74,3 +85,10 @@ jobs:
         env:
           E2E_CHECKOUT_PILOT_EMAIL: checkout-piloto@example.com
         run: npm run test:e2e -- checkout-pilot.spec.ts
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-${{ matrix.browser }}
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
