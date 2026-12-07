@@ -1,11 +1,11 @@
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { ga4Purchase } from "./ga4";
+import { metaConversionsEnv } from "./env";
 
 const fbp = z.string().max(80).regex(/^fb\.\d{1,2}\.\d{13}\.\d+$/);
 const fbc = z.string().max(256).regex(/^fb\.\d{1,2}\.\d{13}\.[\w-]+$/);
 const agent = z.string().trim().min(1).max(512).regex(/^[ -~]+$/);
-const sourceUrl = z.url({ protocol: /^https$/ });
 const metaAcknowledgement = z.object({ events_received: z.literal(1) });
 
 export const metaPurchase = ga4Purchase.extend({
@@ -22,12 +22,11 @@ export function metaBrowser(visitor: string, userAgent?: string | null, browserI
 }
 
 export function metaSettings(env: NodeJS.ProcessEnv = process.env) {
-  const id = env.META_PIXEL_ID?.trim() ?? "";
-  const token = env.META_CONVERSIONS_TOKEN?.trim();
-  const pseudonymKey = env.META_EXTERNAL_ID_SECRET?.trim();
-  const origin = sourceUrl.safeParse(env.NEXT_PUBLIC_SITE_URL);
-  if (env.META_CONVERSIONS_ENABLED !== "1" || !/^\d{5,30}$/.test(id) || !token || !pseudonymKey || pseudonymKey.length < 32 || !origin.success) return null;
-  const checkoutUrl = new URL("/checkout", origin.data);
+  if (env.META_CONVERSIONS_ENABLED !== "1") return null;
+  const result = metaConversionsEnv.safeParse(env);
+  if (!result.success) return null;
+  const { META_PIXEL_ID: id, META_CONVERSIONS_TOKEN: token, META_EXTERNAL_ID_SECRET: pseudonymKey } = result.data;
+  const checkoutUrl = new URL("/checkout", result.data.NEXT_PUBLIC_SITE_URL);
   checkoutUrl.username = checkoutUrl.password = "";
   return { id, token, pseudonymKey, checkoutUrl: checkoutUrl.href, testCode: env.META_TEST_EVENT_CODE?.trim() };
 }

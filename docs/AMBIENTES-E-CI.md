@@ -37,6 +37,8 @@ As páginas de staging e preview enviam X-Robots-Tag com noindex. O robots.txt d
 
 Ao habilitar notificações de pedidos ou recuperação de carrinhos por WhatsApp, `check:staging` e `check:production` conferem a conexão com base nas variáveis preenchidas e exigem os nomes dos templates do fluxo habilitado. A aprovação dos templates e a entrega das mensagens são verificadas na homologação do provedor.
 
+Quando GA4 ou Meta Conversions API estiverem habilitados, esses comandos também verificam os IDs, os tokens e os segredos de pseudonimização no servidor. Use integrações de teste e confirme o recebimento dos eventos no painel do provedor. [GA4](FASE-9F-GA4.md) · [Meta](FASE-9H-META.md)
+
 A sondagem HTTP pode conferir o commit do build. Na integração Git da Vercel, use `VERCEL_GIT_COMMIT_SHA`. Em outro pipeline, defina `APP_RELEASE_SHA` com o SHA completo antes do build. O valor aparece no cabeçalho `X-MagazineCaze-Revision` quando configurado.
 
 ## Promover migrações

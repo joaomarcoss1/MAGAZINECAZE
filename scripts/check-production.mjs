@@ -1,5 +1,6 @@
 import { validateEnv } from "../src/lib/env.ts";
 import { cartWhatsAppSettings, whatsappSettings } from "../src/lib/notifications/whatsapp.ts";
+import { ga4Env, metaConversionsEnv } from "../src/lib/analytics/env.ts";
 
 const env = process.env;
 const staging = process.argv[2] === "staging";
@@ -17,11 +18,13 @@ for (const key of ["CRON_SECRET", "RESEND_API_KEY", "ORDER_EMAIL_FROM"]) {
   if (!env[key]?.trim()) invalid.push(key);
 }
 
-for (const [flag, settings] of [
-  ["NEXT_PUBLIC_ORDER_WHATSAPP_ENABLED", whatsappSettings],
-  ["CART_RECOVERY_WHATSAPP_ENABLED", cartWhatsAppSettings],
+for (const [enabled, settings] of [
+  [env.NEXT_PUBLIC_ORDER_WHATSAPP_ENABLED === "1", whatsappSettings],
+  [env.CART_RECOVERY_WHATSAPP_ENABLED === "1", cartWhatsAppSettings],
+  [env.GA4_PURCHASE_ENABLED === "1" || env.GA4_FUNNEL_ENABLED === "1", (values) => ga4Env.safeParse(values)],
+  [env.META_CONVERSIONS_ENABLED === "1", (values) => metaConversionsEnv.safeParse(values)],
 ]) {
-  if (env[flag] !== "1") continue;
+  if (!enabled) continue;
   const result = settings(env);
   if (!result.success) invalid.push(...result.error.issues.map(({ path }) => path[0]));
 }

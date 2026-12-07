@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { z } from "zod";
+import { ga4Env } from "./env";
 
 const cents = z.number().int().nonnegative();
 export const ga4Purchase = z.object({
@@ -14,12 +15,12 @@ export const ga4Purchase = z.object({
 });
 
 export function ga4Settings(env: NodeJS.ProcessEnv = process.env, feature: "purchase" | "funnel" = "purchase") {
-  const id = env.GA4_MEASUREMENT_ID?.trim() ?? "";
-  const key = env.GA4_API_SECRET?.trim();
-  const pseudonymKey = env.GA4_CLIENT_ID_SECRET?.trim();
   const enabled = feature === "purchase" ? env.GA4_PURCHASE_ENABLED : env.GA4_FUNNEL_ENABLED;
-  return enabled === "1" && /^G-[A-Z0-9]{4,20}$/.test(id) && key && pseudonymKey && pseudonymKey.length >= 32
-    ? { id, key, pseudonymKey } : null;
+  if (enabled !== "1") return null;
+  const result = ga4Env.safeParse(env);
+  if (!result.success) return null;
+  const { GA4_MEASUREMENT_ID: id, GA4_API_SECRET: key, GA4_CLIENT_ID_SECRET: pseudonymKey } = result.data;
+  return { id, key, pseudonymKey };
 }
 
 export function ga4Identity(visitor: string, pseudonymKey: string) {

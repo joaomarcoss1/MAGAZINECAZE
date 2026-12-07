@@ -225,6 +225,26 @@ test("a checagem de staging exige apenas os templates do WhatsApp habilitados", 
   assert.equal(incomplete.stderr.includes(env.WHATSAPP_ACCESS_TOKEN), false);
 });
 
+test("a checagem de lançamento valida analytics habilitado sem expor credenciais", () => {
+  const env = { ...configured, CRON_SECRET: "cron-fixture", RESEND_API_KEY: "email-fixture",
+    ORDER_EMAIL_FROM: "Loja <loja@example.com>", GA4_FUNNEL_ENABLED: "1", GA4_MEASUREMENT_ID: "G-TEST1234",
+    GA4_API_SECRET: "ga4-fixture", GA4_CLIENT_ID_SECRET: "fixture-ga4".repeat(4),
+    META_CONVERSIONS_ENABLED: "1", META_PIXEL_ID: "12345678", META_CONVERSIONS_TOKEN: "meta-fixture",
+    META_EXTERNAL_ID_SECRET: "fixture-meta".repeat(4) };
+  const run = (overrides) => spawnSync(process.execPath, [
+    "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "scripts/check-production.mjs",
+  ], { env: { ...env, ...overrides }, encoding: "utf8" });
+  assert.equal(run({}).status, 0);
+  assert.equal(run({ GA4_FUNNEL_ENABLED: "0", GA4_API_SECRET: "", META_CONVERSIONS_ENABLED: "0", META_PIXEL_ID: "" }).status, 0);
+  const incomplete = run({ GA4_FUNNEL_ENABLED: "0", GA4_PURCHASE_ENABLED: "1", GA4_CLIENT_ID_SECRET: "curto", META_PIXEL_ID: "inválido" });
+  assert.equal(incomplete.status, 1);
+  assert.match(incomplete.stderr, /GA4_CLIENT_ID_SECRET/);
+  assert.match(incomplete.stderr, /META_PIXEL_ID/);
+  for (const secret of [env.GA4_API_SECRET, env.META_CONVERSIONS_TOKEN, "curto"]) {
+    assert.equal(incomplete.stderr.includes(secret), false);
+  }
+});
+
 test("optar pela Focus NFe valida as credenciais e o emitente do ambiente", () => {
   assert.doesNotThrow(() => validateEnv({ FOCUS_NFE_MODE: "sandbox" }));
   assert.throws(() => validateEnv({ FOCUS_NFE_HOMOLOG_TOKEN: "fixture" }), /FOCUS_NFE_HOMOLOG_CNPJ/);
