@@ -96,6 +96,15 @@ test("sondagem de release usa apenas GET e sinaliza perda de proteção ou domí
   assert.ok(clean.every(({ ok }) => ok));
   const rejected = (await checkRelease(site, undefined, fixture(true))).filter(({ ok }) => !ok);
   assert.equal(rejected.length, 4);
+  assert.match(rejected[0].detail, /modo demonstração/);
+  assert.match(rejected[1].detail, /outra origem/);
+  assert.match(rejected[2].detail, /sitemaps em outra origem/);
+  assert.match(rejected[3].detail, /HTTP 401/);
+  const flat = await checkRelease(site, undefined, async (url, options) => url.pathname === "/sitemap.xml"
+    ? new Response("<urlset/>", { headers }) : fixture(false)(url, options));
+  assert.equal(flat.find(({ label }) => label.startsWith("Índice")).detail, "O XML deve ser um índice de sitemaps.");
+  const offline = await checkRelease(site, undefined, async () => { throw new Error("fixture"); });
+  assert.ok(offline.every(({ status, detail }) => status === null && detail.includes("consulta HTTP")));
   await assert.rejects(checkRelease("http://loja.example", undefined, fixture(false)), /origem HTTPS/);
 });
 

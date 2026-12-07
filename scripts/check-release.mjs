@@ -7,8 +7,8 @@ if (!origin) {
 } else {
   try {
     const checks = await checkRelease(origin, product);
-    for (const { label, ok, status } of checks) {
-      console.log((ok ? "OK" : "PENDENTE") + " · " + label + (status ? " · HTTP " + status : ""));
+    for (const { label, ok, status, detail } of checks) {
+      console.log((ok ? "OK" : "PENDENTE") + " · " + label + (status ? " · HTTP " + status : "") + (detail ? " · " + detail : ""));
     }
     process.exitCode = checks.every(({ ok }) => ok) ? 0 : 1;
   } catch (error) {
