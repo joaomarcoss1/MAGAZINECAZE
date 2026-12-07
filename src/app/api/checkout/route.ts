@@ -73,9 +73,11 @@ async function checkout(req: NextRequest, trace: PaymentTrace) {
     }
     const access = checkoutAccess(process.env, user, input.customer.email);
     if (access === "paused") {
+      trace.access = access;
       return NextResponse.json({ error: "Novas compras estão temporariamente pausadas." }, { status: 503 });
     }
     if (access === "invitation_required") {
+      trace.access = access;
       return NextResponse.json({
         error: "Compras por convite. Entre na conta com o e-mail convidado e use esse mesmo e-mail no pedido.",
       }, { status: 403 });

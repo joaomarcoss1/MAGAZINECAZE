@@ -8,7 +8,7 @@ A idade da fila usa o instante em que cada item ficou disponível ou atrasado. O
 
 ## Checkout e reconciliação
 
-`payment.checkout_ms` agrupa as respostas por etapa, método e resultado. Para taxas de erro, conte as amostras com resultado `error` e compare com o total da mesma etapa. Use as amostras aceitas para observar a latência habitual. Os registros estruturados de checkout e reconciliação incluem o ID do pedido quando ele já existe, sem dados do comprador.
+`payment.checkout_ms` agrupa as respostas por etapa, método e resultado. Para taxas de erro, conte as amostras com resultado `error` e compare com o total da mesma etapa, excluindo `paused` e `invitation_required`. Esses dois resultados identificam pausas e restrições por convite aplicadas pela operação. Use as amostras aceitas para observar a latência habitual. Os registros estruturados de checkout e reconciliação incluem o ID do pedido quando ele já existe, sem dados do comprador.
 
 `payment.reconcile.checked` e `payment.reconcile.failures` mostram o volume e os erros do job de reconciliação. Cruze esses sinais com a idade da fila e os logs da operação antes de reenviar eventos. [Métricas personalizadas na Vercel](https://vercel.com/docs/observability/custom-metrics)
 
