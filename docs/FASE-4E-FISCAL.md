@@ -12,7 +12,7 @@ Para emissão real ainda são necessários os parâmetros tributários por produ
 
 ## Emissão assistida em produção
 
-Aplique `0075_fiscal_environments.sql`. Só configure `FOCUS_NFE_MODE=production` na implantação produtiva quando o responsável fiscal tiver aprovado a integração. Use `FOCUS_NFE_PRODUCTION_TOKEN` e `FOCUS_NFE_PRODUCTION_CNPJ`. O CNPJ precisa coincidir com a identificação da empresa na configuração da loja.
+Aplique `0075_fiscal_environments.sql`. Só configure `FOCUS_NFE_MODE=production` na implantação produtiva quando o responsável fiscal tiver aprovado a integração. Use `FOCUS_NFE_PRODUCTION_TOKEN` e `FOCUS_NFE_PRODUCTION_CNPJ`. O CNPJ precisa coincidir com a identificação da empresa na configuração da loja. A validação do ambiente acusa credenciais faltantes quando a emissão de produção é selecionada ou quando a dupla de homologação é preenchida parcialmente.
 
 Na área **Fiscal**, revise o JSON com o contador e confirme a emissão. O servidor confere o emitente, o CPF do destinatário e o estado do pedido. Cada ambiente tem sua própria fila e protocolo. Se o envio ficar sem resposta, o worker consulta a mesma referência até confirmar o estado ou pedir revisão. [Ambientes da Focus NFe](https://doc.focusnfe.com.br/reference/ambiente)
 

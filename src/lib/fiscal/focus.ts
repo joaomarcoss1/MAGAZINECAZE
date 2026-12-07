@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isProduction } from "../env";
+import { allowsProductionFiscal, normalizedCnpj } from "../env";
 import { isValidCPF, onlyDigits } from "../validators";
 
 export const fiscalKinds = { nfe: "NF-e", nfse: "NFS-e municipal", nfsen: "NFS-e Nacional" } as const;
@@ -9,10 +9,6 @@ export type FiscalEnvironment = "sandbox" | "production";
 const fiscalOrigins: Record<FiscalEnvironment, string> = {
   sandbox: "https://homologacao.focusnfe.com.br", production: "https://api.focusnfe.com.br",
 };
-
-function normalizedCnpj(value: unknown) {
-  return typeof value === "string" ? value.replace(/[./\s-]/g, "").toUpperCase() : "";
-}
 
 export function focusSandboxSettings(env = process.env) {
   const token = env.FOCUS_NFE_HOMOLOG_TOKEN?.trim();
@@ -25,8 +21,7 @@ export function focusSettings(env = process.env): { token: string; account: stri
     const sandbox = focusSandboxSettings(env);
     return sandbox && { ...sandbox, environment: "sandbox" };
   }
-  const live = env.VERCEL_ENV ? env.VERCEL_ENV === "production" : isProduction(env);
-  if (env.FOCUS_NFE_MODE !== "production" || !live) return null;
+  if (env.FOCUS_NFE_MODE !== "production" || !allowsProductionFiscal(env)) return null;
   const token = env.FOCUS_NFE_PRODUCTION_TOKEN?.trim();
   const account = normalizedCnpj(env.FOCUS_NFE_PRODUCTION_CNPJ);
   return token && /^[A-Z0-9]{12}\d{2}$/.test(account) && account === normalizedCnpj(env.NEXT_PUBLIC_COMPANY_CNPJ)

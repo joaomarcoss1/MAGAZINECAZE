@@ -205,3 +205,16 @@ test("check de staging valida sem expor os valores do ambiente", () => {
   assert.match(missing.stderr, /RESEND_API_KEY/);
   assert.equal(missing.stderr.includes(env.SUPABASE_SERVICE_ROLE_KEY), false);
 });
+
+test("optar pela Focus NFe valida as credenciais e o emitente do ambiente", () => {
+  assert.doesNotThrow(() => validateEnv({ FOCUS_NFE_MODE: "sandbox" }));
+  assert.throws(() => validateEnv({ FOCUS_NFE_HOMOLOG_TOKEN: "fixture" }), /FOCUS_NFE_HOMOLOG_CNPJ/);
+  assert.throws(() => validateEnv({ FOCUS_NFE_HOMOLOG_CNPJ: "12.345.678/0001-95" }), /FOCUS_NFE_HOMOLOG_TOKEN/);
+  assert.throws(() => validateEnv({ FOCUS_NFE_MODE: "inválido" }), /FOCUS_NFE_MODE/);
+  const live = { ...configured, FOCUS_NFE_MODE: "production", FOCUS_NFE_PRODUCTION_TOKEN: "fixture",
+    FOCUS_NFE_PRODUCTION_CNPJ: "12345678000195" };
+  assert.doesNotThrow(() => validateEnv(live));
+  assert.throws(() => validateEnv({ ...live, FOCUS_NFE_PRODUCTION_TOKEN: "" }), /FOCUS_NFE_PRODUCTION_TOKEN/);
+  assert.throws(() => validateEnv({ ...live, FOCUS_NFE_PRODUCTION_CNPJ: "12345678000295" }), /FOCUS_NFE_PRODUCTION_CNPJ/);
+  assert.throws(() => validateEnv({ ...live, VERCEL_ENV: "preview", APP_ENV: "production" }), /FOCUS_NFE_MODE/);
+});

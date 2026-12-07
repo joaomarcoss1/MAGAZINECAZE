@@ -8,10 +8,20 @@ const publicSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: url,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: key,
 });
+const cnpjPattern = /^[A-Z0-9]{12}\d{2}$/;
+
+export function normalizedCnpj(value: unknown) {
+  return typeof value === "string" ? value.replace(/[./\s-]/g, "").toUpperCase() : "";
+}
+
+export function allowsProductionFiscal(env: NodeJS.ProcessEnv) {
+  return env.APP_ENV !== "staging" && (env.VERCEL_ENV ? env.VERCEL_ENV === "production" : isProduction(env));
+}
+
 const companySchema = z.object({
   NEXT_PUBLIC_COMPANY_LEGAL_NAME: key,
-  NEXT_PUBLIC_COMPANY_CNPJ: z.string().trim().transform((value) => value.replace(/[./\s-]/g, "").toUpperCase())
-    .pipe(z.string().regex(/^[A-Z0-9]{12}\d{2}$/)).refine((value) => !/^(\d)\1{13}$/.test(value)),
+  NEXT_PUBLIC_COMPANY_CNPJ: z.string().transform(normalizedCnpj)
+    .pipe(z.string().regex(cnpjPattern)).refine((value) => !/^(\d)\1{13}$/.test(value)),
   NEXT_PUBLIC_COMPANY_ADDRESS: key,
   NEXT_PUBLIC_SUPPORT_EMAIL: z.email(),
   NEXT_PUBLIC_SUPPORT_WHATSAPP: z.string().regex(/^55\d{10,11}$/).optional(),
@@ -128,10 +138,23 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
           ["localhost", "127.0.0.1", "[::1]"].includes(target.hostname)) invalid.push(name);
       }
     }
-    if (values.FOCUS_NFE_MODE === "production") invalid.push("FOCUS_NFE_MODE");
     if (values.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio" && values.MELHOR_ENVIO_SANDBOX === "0") {
       invalid.push("MELHOR_ENVIO_SANDBOX");
     }
+  }
+  const fiscalMode = values.FOCUS_NFE_MODE;
+  if (fiscalMode === "production") {
+    if (!allowsProductionFiscal(env)) invalid.push("FOCUS_NFE_MODE");
+    if (!values.FOCUS_NFE_PRODUCTION_TOKEN) invalid.push("FOCUS_NFE_PRODUCTION_TOKEN");
+    const issuer = normalizedCnpj(values.FOCUS_NFE_PRODUCTION_CNPJ);
+    if (!cnpjPattern.test(issuer) || issuer !== normalizedCnpj(values.NEXT_PUBLIC_COMPANY_CNPJ)) {
+      invalid.push("FOCUS_NFE_PRODUCTION_CNPJ");
+    }
+  } else if (fiscalMode && fiscalMode !== "sandbox") {
+    invalid.push("FOCUS_NFE_MODE");
+  } else if (values.FOCUS_NFE_HOMOLOG_TOKEN || values.FOCUS_NFE_HOMOLOG_CNPJ) {
+    if (!values.FOCUS_NFE_HOMOLOG_TOKEN) invalid.push("FOCUS_NFE_HOMOLOG_TOKEN");
+    if (!cnpjPattern.test(normalizedCnpj(values.FOCUS_NFE_HOMOLOG_CNPJ))) invalid.push("FOCUS_NFE_HOMOLOG_CNPJ");
   }
   if (invalid.length) throw new Error(`Configuração inválida: ${[...new Set(invalid)].join(", ")}`);
 }
