@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, Star, Users } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { Product } from "@/lib/catalog/types";
 import { ButtonLink } from "@/components/ui/button";
 import { ProductCover } from "@/components/product/product-cover";
@@ -35,19 +35,6 @@ export function Hero({ spotlight }: { spotlight: Product[] }) {
               Preparatório ENEM
             </ButtonLink>
           </div>
-          <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 text-white">
-            {[
-              { icon: Users, v: "45 mil+", l: "alunos e clientes" },
-              { icon: Star, v: "4,8/5", l: "avaliação média" },
-              { icon: BadgeCheck, v: "7 dias", l: "de garantia" },
-            ].map(({ icon: I, v, l }) => (
-              <div key={l}>
-                <I className="mb-1.5 size-5 text-caja-400" />
-                <dt className="font-display text-xl font-extrabold">{v}</dt>
-                <dd className="text-xs text-brand-200">{l}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
 
         {main && (

@@ -91,3 +91,10 @@ test("categorias, atributos e publicação governam a vitrine", async ({ page })
     await db.from("categories").delete().in("slug", [parent, child]);
   }
 });
+
+test("home divulga o catálogo sem números e depoimentos de exemplo", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Seu próximo passo/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Preparação para o ENEM" })).toBeVisible();
+  await expect(page.getByText(/45 mil\+|4,8\/5|Quem comprou, aprovou|até 50% OFF/i)).toHaveCount(0);
+});
