@@ -33,6 +33,10 @@ export function isProduction(env: NodeJS.ProcessEnv) {
   return env.VERCEL_ENV === "production" || env.APP_ENV === "production";
 }
 
+export function isReviewEnvironment(env: NodeJS.ProcessEnv) {
+  return env.APP_ENV === "staging" || env.VERCEL_ENV === "preview";
+}
+
 const checkoutAccessMode = z.enum(["open", "pilot", "paused"]);
 
 function pilotEmails(env: NodeJS.ProcessEnv) {

@@ -20,12 +20,14 @@ function sitemapLocations(xml) {
   return root === "sitemapindex" ? locations : null;
 }
 
-export async function checkRelease(input, productSlug, request = fetch) {
+export async function checkRelease(input, productSlug, { request = fetch, revision, staging = false } = {}) {
   const site = new URL(input);
   if (site.protocol !== "https:" || site.username || site.password || site.pathname !== "/" || site.search || site.hash) {
     throw new Error("Informe a origem HTTPS da loja.");
   }
   if (productSlug && !/^[a-z0-9_-]{1,100}$/.test(productSlug)) throw new Error("Informe o slug público do produto.");
+
+  if (revision !== undefined && !/^[a-f0-9]{40}$/i.test(revision)) throw new Error("Informe o SHA completo da revisão Git.");
 
   const siteUrl = site.origin;
   const page = (response) => {
@@ -39,6 +41,12 @@ export async function checkRelease(input, productSlug, request = fetch) {
       if (html !== true) return html;
       const issues = [];
       if ((await response.text()).includes("Modo demonstração")) issues.push("Exibe o modo demonstração.");
+      const noindex = /\bnoindex\b/i.test(response.headers.get("x-robots-tag") ?? "");
+      if (staging && !noindex) issues.push("O staging deve sinalizar noindex.");
+      if (!staging && noindex) issues.push("A home contém X-Robots-Tag noindex.");
+      if (revision && response.headers.get("x-magazinecaze-revision")?.toLowerCase() !== revision.toLowerCase()) {
+        issues.push("O cabeçalho da revisão está ausente ou difere do SHA esperado.");
+      }
       if (!response.headers.get("content-security-policy")?.includes("frame-ancestors 'none'")) {
         issues.push("CSP sem a regra esperada de frame-ancestors.");
       }
@@ -56,9 +64,13 @@ export async function checkRelease(input, productSlug, request = fetch) {
       return destination.origin === siteUrl && destination.pathname === "/entrar"
         ? true : "Redirecionamento para outra origem ou rota.";
     }],
-    ["Robots aponta para o domínio informado", "/robots.txt", async (response) =>
-      response.ok && (await response.text()).split(/\r?\n/).includes("Sitemap: " + siteUrl + "/sitemap.xml")
-        ? true : "Referência ao sitemap esperado ausente."],
+    [staging ? "Robots de staging omite sitemap" : "Robots aponta para o domínio informado", "/robots.txt", async (response) => {
+      if (!response.ok) return "robots.txt indisponível.";
+      const contents = await response.text();
+      if (staging) return /^Sitemap:/im.test(contents) ? "O staging anuncia um sitemap." : true;
+      return contents.split(/\r?\n/).includes("Sitemap: " + siteUrl + "/sitemap.xml")
+        ? true : "Referência ao sitemap esperado ausente.";
+    }],
     ["Índice de sitemaps usa o domínio informado", "/sitemap.xml", async (response) => {
       if (!response.ok || !response.headers.get("content-type")?.includes("xml")) return "Resposta XML indisponível.";
       const locations = sitemapLocations(await response.text());

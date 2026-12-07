@@ -91,21 +91,37 @@ test("sondagem de release usa apenas GET e sinaliza perda de proteção ou domí
     return pages(broken)[url.pathname]();
   };
 
-  const clean = await checkRelease(site, "curso-teste", fixture(false));
+  const clean = await checkRelease(site, "curso-teste", { request: fixture(false) });
   assert.equal(clean.length, 7);
   assert.ok(clean.every(({ ok }) => ok));
-  const rejected = (await checkRelease(site, undefined, fixture(true))).filter(({ ok }) => !ok);
+  const rejected = (await checkRelease(site, undefined, { request: fixture(true) })).filter(({ ok }) => !ok);
   assert.equal(rejected.length, 4);
   assert.match(rejected[0].detail, /modo demonstração/);
   assert.match(rejected[1].detail, /outra origem/);
   assert.match(rejected[2].detail, /sitemaps em outra origem/);
   assert.match(rejected[3].detail, /HTTP 401/);
-  const flat = await checkRelease(site, undefined, async (url, options) => url.pathname === "/sitemap.xml"
-    ? new Response("<urlset/>", { headers }) : fixture(false)(url, options));
+  const flat = await checkRelease(site, undefined, { request: async (url, options) => url.pathname === "/sitemap.xml"
+    ? new Response("<urlset/>", { headers }) : fixture(false)(url, options) });
   assert.equal(flat.find(({ label }) => label.startsWith("Índice")).detail, "O XML deve ser um índice de sitemaps.");
-  const offline = await checkRelease(site, undefined, async () => { throw new Error("fixture"); });
+  const preview = await checkRelease(site, undefined, { request: async (url, options) => url.pathname === "/"
+    ? new Response("Revisão", { headers: { ...html, "X-Robots-Tag": "noindex, nofollow" } })
+    : fixture(false)(url, options) });
+  assert.match(preview[0].detail, /noindex/);
+  const revision = "a".repeat(40);
+  const staging = async (url, options) => {
+    if (url.pathname === "/") return new Response("Revisão", {
+      headers: { ...html, "X-Robots-Tag": "noindex", "X-MagazineCaze-Revision": revision },
+    });
+    if (url.pathname === "/robots.txt") return new Response("User-Agent: *");
+    return fixture(false)(url, options);
+  };
+  assert.ok((await checkRelease(site, undefined, { staging: true, revision, request: staging })).every(({ ok }) => ok));
+  const stale = await checkRelease(site, undefined, { staging: true, revision: "b".repeat(40), request: staging });
+  assert.match(stale[0].detail, /difere do SHA/);
+  await assert.rejects(checkRelease(site, undefined, { revision: "abc", request: staging }), /SHA completo/);
+  const offline = await checkRelease(site, undefined, { request: async () => { throw new Error("fixture"); } });
   assert.ok(offline.every(({ status, detail }) => status === null && detail.includes("consulta HTTP")));
-  await assert.rejects(checkRelease("http://loja.example", undefined, fixture(false)), /origem HTTPS/);
+  await assert.rejects(checkRelease("http://loja.example", undefined, { request: fixture(false) }), /origem HTTPS/);
 });
 
 test("checkout piloto usa o e-mail confirmado da sessao e o mesmo e-mail no pedido", () => {

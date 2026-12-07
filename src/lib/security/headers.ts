@@ -1,6 +1,6 @@
 import { localCatalogImageOrigin } from "../catalog/image-origins";
 import { sentryIngestOrigin } from "../operations/error-dsn";
-import { isProduction } from "../env";
+import { isProduction, isReviewEnvironment } from "../env";
 import { pixelSettings } from "../analytics/pixels";
 
 export function securityHeaders(env: NodeJS.ProcessEnv, card = false) {
@@ -35,6 +35,13 @@ export function securityHeaders(env: NodeJS.ProcessEnv, card = false) {
   ];
   if (isProduction(env)) {
     headers.push({ key: "Strict-Transport-Security", value: "max-age=31536000" });
+  }
+  if (isReviewEnvironment(env)) {
+    headers.push({ key: "X-Robots-Tag", value: "noindex, nofollow" });
+  }
+  const revision = env.VERCEL_GIT_COMMIT_SHA || env.APP_RELEASE_SHA || "";
+  if (/^[a-f0-9]{40}$/i.test(revision)) {
+    headers.push({ key: "X-MagazineCaze-Revision", value: revision.toLowerCase() });
   }
   return headers;
 }

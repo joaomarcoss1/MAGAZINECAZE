@@ -33,6 +33,10 @@ Para testar no navegador com Supabase, exporte também as três variáveis local
 
 Use `APP_ENV=staging` em Preview na Vercel ou no host de homologação. Prepare um projeto Supabase separado, credenciais de teste do Mercado Pago, Turnstile e Redis. Use os tokens de homologação nas integrações de frete e fiscal. Com as variáveis de staging carregadas no shell, rode `npm run check:staging`. O comando identifica variáveis ausentes ou incompatíveis. Confirme as contas e credenciais de teste nos painéis de cada provedor.
 
+As páginas de staging e preview enviam X-Robots-Tag com noindex. O robots.txt desses ambientes omite o sitemap. Para restringir acesso ao ambiente, use a proteção de deployment ou autenticação conforme a configuração da operação. [Diretiva noindex](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
+
+A sondagem HTTP pode conferir o commit do build. Na integração Git da Vercel, use `VERCEL_GIT_COMMIT_SHA`. Em outro pipeline, defina `APP_RELEASE_SHA` com o SHA completo antes do build. O valor aparece no cabeçalho `X-MagazineCaze-Revision` quando configurado.
+
 ## Promover migrações
 
 1. Adicione uma migração numerada e teste a sequência completa no banco local com supabase db reset.

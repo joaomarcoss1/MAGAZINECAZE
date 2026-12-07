@@ -89,3 +89,20 @@ test("relato de erro mantém a pilha e retira contexto do usuário e detalhes do
   assert.equal(sentryIngestOrigin("https://" + "a".repeat(32) + "@o123.ingest.us.sentry.io/99"), "https://o123.ingest.us.sentry.io");
   assert.equal(sentryIngestOrigin("https://o123.ingest.us.sentry.io.exemplo.com/99"), null);
 });
+
+test("staging e preview pedem exclusão dos resultados de busca", () => {
+  for (const env of [{ APP_ENV: "staging" }, { VERCEL_ENV: "preview" }]) {
+    assert.deepEqual(securityHeaders({ NODE_ENV: "test", ...env }).find(({ key }) => key === "X-Robots-Tag"),
+      { key: "X-Robots-Tag", value: "noindex, nofollow" });
+  }
+  assert.ok(!securityHeaders({ NODE_ENV: "production", APP_ENV: "production" }).some(({ key }) => key === "X-Robots-Tag"));
+});
+
+test("o cabeçalho de revisão aceita apenas um SHA completo do build", () => {
+  const env = { NODE_ENV: "test", APP_RELEASE_SHA: "a".repeat(40) } as const;
+  const revision = (overrides = {}) => securityHeaders({ ...env, ...overrides })
+    .find(({ key }) => key === "X-MagazineCaze-Revision")?.value;
+  assert.equal(revision(), "a".repeat(40));
+  assert.equal(revision({ VERCEL_GIT_COMMIT_SHA: "B".repeat(40) }), "b".repeat(40));
+  assert.equal(revision({ APP_RELEASE_SHA: "invalid" }), undefined);
+});
