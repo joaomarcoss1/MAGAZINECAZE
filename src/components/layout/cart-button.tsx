@@ -10,7 +10,7 @@ export function CartButton() {
   const count = mounted ? cartCount(items) : 0;
 
   return (
-    <Link
+    <Link prefetch={false}
       href="/carrinho"
       className="relative flex items-center gap-2 rounded-xl px-2 py-2 text-white transition hover:bg-white/10"
     >

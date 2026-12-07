@@ -56,7 +56,7 @@ export function ProductPurchase({ product, variants, companion }: {
         <section className="mt-3 space-y-3 rounded-xl border border-areia-200 bg-areia-50 p-4">
           <h2 className="font-extrabold">Compre junto</h2>
           <p className="text-sm">
-            {product.title} + <Link href={"/produto/" + companion.product.slug} className="font-semibold underline">{companion.product.title}</Link>
+            {product.title} + <Link prefetch={false} href={"/produto/" + companion.product.slug} className="font-semibold underline">{companion.product.title}</Link>
           </p>
           {companion.variants.length > 0 && (
             <label className="grid gap-1 text-sm font-semibold" htmlFor={companionSelect}>Opção do produto complementar

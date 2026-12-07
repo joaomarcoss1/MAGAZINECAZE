@@ -19,7 +19,7 @@ export function SectionTitle({
         {subtitle && <p className="mt-1 text-sm text-ink-500">{subtitle}</p>}
       </div>
       {href && (
-        <Link
+        <Link prefetch={false}
           href={href}
           className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-brand-600 hover:text-brand-800"
         >

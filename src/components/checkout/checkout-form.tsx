@@ -91,7 +91,7 @@ export function CheckoutForm() {
     return (
       <div className="rounded-2xl border border-dashed border-areia-300 bg-white py-16 text-center">
         <p className="font-bold">Seu carrinho está vazio.</p>
-        <ButtonLink href="/produtos" variant="buy" className="mt-4">Ver produtos</ButtonLink>
+        <ButtonLink prefetch={false} href="/produtos" variant="buy" className="mt-4">Ver produtos</ButtonLink>
       </div>
     );
   }
@@ -173,7 +173,7 @@ export function CheckoutForm() {
           className={error ? "rounded-lg bg-coral-50 p-3 text-sm text-coral-600" : "sr-only"}>{error}</p>
         <Step n={1} title="Seus dados" icon={UserRound}>
           <div className="grid gap-4 sm:grid-cols-2">
-            {!signedIn && process.env.NEXT_PUBLIC_SUPABASE_URL && <p className="text-sm sm:col-span-2">Compre como convidado ou <Link className="font-semibold underline" href="/entrar?next=/checkout">entre na sua conta</Link>.</p>}
+            {!signedIn && process.env.NEXT_PUBLIC_SUPABASE_URL && <p className="text-sm sm:col-span-2">Compre como convidado ou <Link prefetch={false} className="font-semibold underline" href="/entrar?next=/checkout">entre na sua conta</Link>.</p>}
             <Field label="Nome completo" autoComplete="name" value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} error={err("customer.name")} className="sm:col-span-2" required />
             <Field label="E-mail" type="email" autoComplete="email" value={c.email} onChange={(e) => setC({ ...c, email: e.target.value })} error={err("customer.email")} hint="Você recebe o acesso neste e-mail" required />
             {local && corrected && <button type="button" className="text-left text-sm text-brand-700 underline sm:col-span-2" onClick={() => setC({ ...c, email: local + "@" + corrected })}>Você quis dizer {local}@{corrected}?</button>}
@@ -280,8 +280,8 @@ export function CheckoutForm() {
             {coupon.trim() ? "Continuar com cupom" : method === "pix" ? `Pagar ${formatBRL(total)} com Pix` : `Pagar ${formatBRL(total)} no cartão`}
           </Button>
           <p className="mt-3 text-center text-[11px] leading-relaxed text-ink-500">
-            Ao finalizar, você concorda com os <Link href="/ajuda/termos" className="underline">Termos de uso</Link> e a{" "}
-            <Link href="/ajuda/privacidade" className="underline">Política de privacidade</Link>.
+            Ao finalizar, você concorda com os <Link prefetch={false} href="/ajuda/termos" className="underline">Termos de uso</Link> e a{" "}
+            <Link prefetch={false} href="/ajuda/privacidade" className="underline">Política de privacidade</Link>.
           </p>
         </OrderSummary>
       </aside>
