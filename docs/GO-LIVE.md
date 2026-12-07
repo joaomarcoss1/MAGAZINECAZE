@@ -19,7 +19,7 @@ Registre a revisão Git, o ID do deployment de produção, o responsável pela l
 - [ ] Webhook de produção em `/api/webhooks/mercadopago` cadastrado. Faça um pagamento real de baixo valor autorizado pela operação e registre a cobrança, o pedido confirmado, a entrega e a notificação. [Webhooks do Mercado Pago](https://www.mercadopago.com.br/developers/pt/docs/your-integrations/notifications/webhooks)
 - [ ] Reembolso real do pedido controlado confirmado no gateway e refletido na loja. Verifique o acesso digital e a revisão fiscal quando aplicáveis.
 - [ ] Documento fiscal de produção emitido pelo canal aprovado pelo contador e conferido no pedido do cliente. Se usar a emissão assistida da Focus NFe, configure o ambiente produtivo e confirme a emissão pelo painel. [Fila fiscal](FASE-4E-FISCAL.md) · [Portal de notas](FASE-4F-NOTAS.md)
-- [ ] Backup recente conferido. Teste restauração de banco e objetos privados do Storage em ambiente separado. [Backups do Supabase](https://supabase.com/docs/guides/platform/backups)
+- [ ] Backup recente conferido. Teste restauração de banco e objetos privados do Storage em ambiente separado. [Evidências da restauração](runbooks/INCIDENTES-DA-LOJA.md#evidências-da-restauração) · [Backups do Supabase](https://supabase.com/docs/guides/platform/backups)
 - [ ] Agendamentos verificados no painel **Operação**. Gere um alerta controlado e confirme a entrega à pessoa de plantão. Revise idade das filas, falhas consecutivas e pedidos pagos sem nota. [Operação e filas](FASE-8C-OPERACAO.md)
 
 ## Abertura gradual de 72 horas
@@ -30,3 +30,7 @@ Registre a revisão Git, o ID do deployment de produção, o responsável pela l
 4. Ao fim das 72 horas, a operação revisa as pendências e registra a decisão de abertura pública. Para liberar compras ao público, defina CHECKOUT_ACCESS_MODE=open, remova a lista e confirme o checkout após o deploy.
 
 Os modos pilot e paused restringem pedidos novos. As tentativas válidas que já têm um pedido poderão ser retomadas com a mesma chave de checkout. A consulta de pedidos e o processamento de webhooks continuam disponíveis.
+
+## Sondagem pública de 07/12/2026
+
+O endereço cadastrado no GitHub respondeu às verificações de checkout público e robots. A home exibe o modo demonstração e responde sem o cabeçalho CSP. A rota da conta respondeu HTTP 200 sem redirecionar, o sitemap retornou uma lista de URLs no lugar do índice esperado e a rota de sondagem operacional respondeu HTTP 404. Repita a sondagem após identificar a implantação de revisão no domínio planejado. [Endereço público cadastrado](https://magazinecaze.vercel.app)
