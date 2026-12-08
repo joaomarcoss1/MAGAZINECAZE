@@ -46,6 +46,14 @@ const serverSchema = z.object({
   MERCADOPAGO_WEBHOOK_SECRET: key,
 });
 
+export function redisCredentials(env: NodeJS.ProcessEnv) {
+  const url = env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  return url || token ? { url, token } : {
+    url: env.KV_REST_API_URL?.trim(), token: env.KV_REST_API_TOKEN?.trim(),
+  };
+}
+
 export function isProduction(env: NodeJS.ProcessEnv) {
   return env.VERCEL_ENV === "production" || env.APP_ENV === "production";
 }
@@ -55,7 +63,11 @@ export function isReviewEnvironment(env: NodeJS.ProcessEnv) {
 }
 
 export function allowsSimulatedPayments(env: NodeJS.ProcessEnv) {
-  return !isProduction(env) && env.APP_ENV !== "staging" && !env.MERCADOPAGO_ACCESS_TOKEN?.trim();
+  return !isProduction(env) && env.APP_ENV !== "staging" && !isCatalogOnly(env) && !env.MERCADOPAGO_ACCESS_TOKEN?.trim();
+}
+
+export function isCatalogOnly(env: NodeJS.ProcessEnv) {
+  return env.CHECKOUT_ACCESS_MODE?.trim() === "paused" && !env.MERCADOPAGO_ACCESS_TOKEN?.trim();
 }
 
 const checkoutAccessMode = z.enum(["open", "pilot", "paused"]);
@@ -83,10 +95,13 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
   const values = Object.fromEntries(
     Object.entries(env).filter(([, value]) => value?.trim()),
   );
+  const redis = redisCredentials(env);
+  values.UPSTASH_REDIS_REST_URL = redis.url || undefined;
+  values.UPSTASH_REDIS_REST_TOKEN = redis.token || undefined;
   const database = Boolean(values.NEXT_PUBLIC_SUPABASE_URL ||
     values.NEXT_PUBLIC_SUPABASE_ANON_KEY || values.SUPABASE_SERVICE_ROLE_KEY);
   const payment = Boolean(values.MERCADOPAGO_ACCESS_TOKEN || values.MERCADOPAGO_WEBHOOK_SECRET);
-  const paymentRequired = production || payment || (staging && values.CHECKOUT_ACCESS_MODE?.trim() !== "paused");
+  const paymentRequired = payment || (hosted && !isCatalogOnly(env));
   const publicResult = (hosted
     ? publicSchema.extend({ NEXT_PUBLIC_SITE_URL: hostedOrigin, NEXT_PUBLIC_SUPABASE_URL: hostedOrigin })
     : database ? publicSchema.partial({ NEXT_PUBLIC_SITE_URL: true }) : publicSchema.partial()

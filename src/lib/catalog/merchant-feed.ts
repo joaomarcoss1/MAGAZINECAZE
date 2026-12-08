@@ -1,6 +1,7 @@
 import "server-only";
 import { metric } from "@vercel/functions";
 import { store } from "@/lib/config";
+import { isCatalogOnly } from "@/lib/env";
 import { createPublicClient } from "@/lib/supabase/server";
 import { catalogImageSource } from "./image-origins";
 import { merchantItem, merchantXml, type MerchantFormat, type MerchantRow } from "./merchant-format";
@@ -9,7 +10,7 @@ const feedLimit = 250;
 const csvHeader = "id,title,description,availability,condition,price,link,image_link,brand,gtin\r\n";
 
 export async function merchantFeed(format: MerchantFormat) {
-  const db = createPublicClient();
+  const db = isCatalogOnly(process.env) ? null : createPublicClient();
   const started = performance.now();
   const page = async (after: string | null) => {
     if (!db) return [];

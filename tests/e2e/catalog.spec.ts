@@ -95,6 +95,8 @@ test("categorias, atributos e publicação governam a vitrine", async ({ page })
 test("home divulga o catálogo sem números e depoimentos de exemplo", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Seu próximo passo/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Preparação para o ENEM" })).toBeVisible();
+  const selection = page.getByRole("region", { name: "Seleção para estudar e trabalhar" });
+  await expect(selection.getByRole("heading", { name: "Logitech C270" })).toBeVisible();
+  await expect(selection.getByRole("link", { name: "Ver no site da Logitech" })).toHaveAttribute("href", /^https:\/\/www\.logitech\.com\//);
   await expect(page.getByText(/45 mil\+|4,8\/5|Quem comprou, aprovou|até 50% OFF/i)).toHaveCount(0);
 });

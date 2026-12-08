@@ -9,6 +9,7 @@ import { StorefrontSignal } from "@/components/layout/storefront-signal";
 import { JsonLd } from "@/components/ui/json-ld";
 import { isDigital, productTypeLabel } from "@/lib/catalog/types";
 import { isDemoMode, store } from "@/lib/config";
+import { isCatalogOnly } from "@/lib/env";
 import { RecentPurchases } from "@/components/product/recent-purchases";
 import { WishlistButton } from "@/components/product/wishlist-button";
 import { formatBRL, formatDate, pixPrice } from "@/lib/format";
@@ -43,6 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
+  const catalogOnly = isCatalogOnly(process.env);
   const [category, related, images, kitDetails, variants, reviews] = await Promise.all([
     getCategory(product.categorySlug),
     getProductRecommendations(product),
@@ -51,7 +53,7 @@ export default async function ProductPage({ params }: Props) {
     product.type === "fisico" ? getProductVariants([product.id]) : [],
     getProductReviews(product.id),
   ]);
-  const companionVariants = await getProductVariants(related.products.filter((item) => item.type === "fisico").map(({ id }) => id)).catch(() => null);
+  const companionVariants = catalogOnly ? [] : await getProductVariants(related.products.filter((item) => item.type === "fisico").map(({ id }) => id)).catch(() => null);
   const companionProduct = related.products.find((item) => {
     if (!companionVariants && item.type === "fisico") return false;
     const options = (companionVariants ?? []).filter((variant) => variant.product_id === item.id);
@@ -67,7 +69,7 @@ export default async function ProductPage({ params }: Props) {
   const image = catalogImageSource(product.imageUrl)?.url
     ?? images.map((entry) => catalogImageSource(entry.url)?.url).find(Boolean);
   const jsonLd = productStructuredData({
-    product, variants, image, origin: store.url, category, kitAvailable: kitDetails?.available ?? null, seller: store.name,
+    product, variants, image, origin: store.url, category, kitAvailable: kitDetails?.available ?? null, seller: store.name, catalogOnly,
   });
 
   return (
@@ -99,7 +101,7 @@ export default async function ProductPage({ params }: Props) {
               <ul className="mt-2 space-y-1 text-sm">{kit.map((item, index) => <li key={index}>{item.quantity} × {item.title}</li>)}</ul>
             </section>
           )}
-          <div className="mt-4 grid grid-cols-3 gap-3 text-center text-xs">
+          {!catalogOnly && <div className="mt-4 grid grid-cols-3 gap-3 text-center text-xs">
             {[
               { icon: Lock, t: "Compra 100% segura" },
               { icon: RotateCcw, t: "7 dias de garantia" },
@@ -109,7 +111,7 @@ export default async function ProductPage({ params }: Props) {
                 <I className="size-5 text-brand-500" /> {t}
               </div>
             ))}
-          </div>
+          </div>}
         </div>
 
         <div>
@@ -126,18 +128,19 @@ export default async function ProductPage({ params }: Props) {
 
           <div className="mt-6 rounded-2xl border border-areia-200 bg-white p-6 shadow-[var(--shadow-card)]">
             {variants.length === 0 && <>
-            <Price priceCents={product.priceCents} compareAtCents={product.compareAtCents} size="lg" />
-            <div className="mt-4 flex items-center gap-3 rounded-xl bg-mandacaru-50 p-3 text-sm text-mandacaru-700">
+            <Price priceCents={product.priceCents} compareAtCents={product.compareAtCents} size="lg" catalogOnly={catalogOnly} />
+            {!catalogOnly && <div className="mt-4 flex items-center gap-3 rounded-xl bg-mandacaru-50 p-3 text-sm text-mandacaru-700">
               <QrCode className="size-5 shrink-0" />
               <span>
                 Pagando com Pix você economiza{" "}
                 <strong>{formatBRL(product.priceCents - pixPrice(product.priceCents))}</strong> ({store.pixDiscountPercent}% OFF).
               </span>
-            </div>
+            </div>}
             </>}
             <div className="mt-5 grid gap-3">
               {product.accessDays && <p className="text-sm font-semibold">Acesso por {product.accessDays} dias após a aprovação do pagamento</p>}
-              <ProductPurchase key={product.id} product={{ ...cartProduct(product), stock: product.stock }} variants={variants} companion={companion} />
+              {catalogOnly ? <p className="text-sm font-medium text-ink-700">Compras temporariamente pausadas.</p> :
+                <ProductPurchase key={product.id} product={{ ...cartProduct(product), stock: product.stock }} variants={variants} companion={companion} />}
               {!isDemoMode && <WishlistButton key={product.id} productId={product.id} returnPath={"/produto/" + product.slug} />}
             </div>
             {!variants.length && product.stock !== null && product.stock < 30 && (

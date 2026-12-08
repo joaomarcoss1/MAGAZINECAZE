@@ -1,13 +1,13 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import type { ZodType } from "zod";
+import { redisCredentials } from "../env";
 
 const timeoutMs = 400;
 type Cache = "cep" | "freight";
 
 function redisSettings() {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const { url, token } = redisCredentials(process.env);
   return url && token ? { url, token } : null;
 }
 

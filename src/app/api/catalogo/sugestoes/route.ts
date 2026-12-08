@@ -1,11 +1,13 @@
 import { createPublicClient } from "@/lib/supabase/server";
 import { categories, products } from "@/lib/catalog/seed";
+import { isCatalogOnly } from "@/lib/env";
 
 export async function GET(request: Request) {
   const term = new URL(request.url).searchParams.get("q")?.trim() ?? "";
   if (term.length < 3 || term.length > 60) return Response.json([]);
   const db = createPublicClient();
   if (!db) {
+    if (isCatalogOnly(process.env)) return Response.json([]);
     const normalize = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
     const matches = (s: string) => normalize(s).includes(normalize(term));
     return Response.json([

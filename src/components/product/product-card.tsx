@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cartProduct, type ProductCardData } from "@/lib/catalog/product-display";
 import { isDigital } from "@/lib/catalog/types";
+import { isCatalogOnly } from "@/lib/env";
 import { Badge, badgeTone } from "@/components/ui/badge";
 import { Price } from "@/components/ui/price";
 import { Rating } from "@/components/ui/rating";
@@ -9,8 +10,9 @@ import { AddToCartButton } from "./add-to-cart-button";
 import { Download, Truck } from "lucide-react";
 
 export function ProductCard({ product }: { product: ProductCardData }) {
+  const catalogOnly = isCatalogOnly(process.env);
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-areia-200 bg-white shadow-[var(--shadow-card)] transition duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-areia-300/65 bg-white transition duration-200 hover:border-brand-300 hover:shadow-[var(--shadow-card)]">
       <div className="relative">
         <ProductCover product={product} hideLabel={Boolean(product.badge)} className="aspect-[4/3] transition duration-300 group-hover:brightness-105" />
         {product.badge && (
@@ -28,9 +30,9 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         </Link>
         <p className="line-clamp-2 text-xs text-ink-500">{product.subtitle}</p>
         <div className="mt-auto pt-2">
-          <Price priceCents={product.priceCents} compareAtCents={product.compareAtCents} />
+          <Price priceCents={product.priceCents} compareAtCents={product.compareAtCents} catalogOnly={catalogOnly} />
         </div>
-        <div className="flex items-center gap-1.5 text-xs font-medium text-mandacaru-600">
+        {!catalogOnly && <div className="flex items-center gap-1.5 text-xs font-medium text-mandacaru-700">
           {isDigital(product) ? (
             <>
               <Download className="size-3.5" /> Acesso imediato
@@ -40,8 +42,8 @@ export function ProductCard({ product }: { product: ProductCardData }) {
               <Truck className="size-3.5" /> Envio com rastreio
             </>
           )}
-        </div>
-        {product.type === "fisico" ? <Link prefetch={false} href={`/produto/${product.slug}`} className="relative z-10 mt-1 rounded-lg border p-2 text-center text-sm font-semibold">Ver opções</Link> :
+        </div>}
+        {catalogOnly || product.type === "fisico" ? <Link prefetch={false} href={`/produto/${product.slug}`} className="relative z-10 mt-1 rounded-lg border border-areia-300 p-2 text-center text-sm font-semibold">{catalogOnly ? "Ver detalhes" : "Ver opções"}</Link> :
           <AddToCartButton product={cartProduct(product)} className="relative z-10 mt-1 w-full" size="sm" />}
       </div>
     </article>

@@ -1,13 +1,17 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { isDemoMode } from "@/lib/config";
+import { isCatalogOnly } from "@/lib/env";
 import { catalogLifetime, catalogTag, productSlugTag, productTag } from "./cache-tags";
 import { sitemapBlockSize, sitemapIds } from "./sitemap-blocks";
 import { createClient, createPublicClient } from "@/lib/supabase/server";
-import { categories as seedCategories, products as seedProducts } from "./seed";
+import { categories, products } from "./seed";
 import type { AdminCatalogQuery } from "./admin-query";
 import { pageSize, priceRanges } from "./pagination";
 import type { Category, Product, ProductImage, ProductQuery, ProductVariant } from "./types";
+
+const seedCategories = isCatalogOnly(process.env) ? [] : categories;
+const seedProducts = isCatalogOnly(process.env) ? [] : products;
 
 /**
  * Camada de acesso ao catálogo. Lê do Supabase quando configurado;
@@ -351,7 +355,7 @@ async function fetchProductImages(id: string): Promise<ProductImage[]> {
   return data ?? [];
 }
 
-export const getCategories = unstable_cache(async (): Promise<Category[]> => {
+const cachedCategories = unstable_cache(async (): Promise<Category[]> => {
   const db = createPublicClient();
   if (!db) return seedCategories;
   const { data, error } = await db.from("categories").select("*").order("position");
@@ -365,6 +369,10 @@ export const getCategories = unstable_cache(async (): Promise<Category[]> => {
     theme: c.theme,
   }));
 }, ["catalog-categories"], { tags: [catalogTag], revalidate: catalogLifetime });
+
+export function getCategories(): Promise<Category[]> {
+  return isDemoMode ? Promise.resolve(seedCategories) : cachedCategories();
+}
 
 export async function getCategory(slug: string): Promise<Category | null> {
   const db = createPublicClient();

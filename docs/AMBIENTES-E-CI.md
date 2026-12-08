@@ -39,6 +39,8 @@ Informe as origens HTTPS da loja e do Supabase em staging e produção. Use some
 
 Para revisar catálogo e conta antes de ligar o Mercado Pago, use `APP_ENV=staging` e `CHECKOUT_ACCESS_MODE=paused`. Nesse caso, deixe vazios o token e o segredo do webhook. O banco e as proteções web continuam obrigatórios e a rota de pagamento simulado fica desativada. Quando o gateway de teste estiver disponível, configure as duas credenciais e habilite compras em staging para concluir a homologação.
 
+Para publicar apenas a vitrine em produção, use `CHECKOUT_ACCESS_MODE=paused` e omita as duas credenciais de pagamento. Esse modo continua exigindo banco, proteções web e dados da empresa. A página de checkout informa a pausa e os feeds de compra ficam vazios. Para abrir vendas, conclua as verificações de gateway, webhook e piloto do checklist.
+
 As páginas de staging e preview enviam X-Robots-Tag com noindex. O robots.txt desses ambientes omite o sitemap. Para restringir acesso ao ambiente, use a proteção de deployment ou autenticação conforme a configuração da operação. [Diretiva noindex](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
 
 Ao habilitar notificações de pedidos ou recuperação de carrinhos por WhatsApp, `check:staging` e `check:production` conferem a conexão com base nas variáveis preenchidas e exigem os nomes dos templates do fluxo habilitado. A aprovação dos templates e a entrega das mensagens são verificadas na homologação do provedor.

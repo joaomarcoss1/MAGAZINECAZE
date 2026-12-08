@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Lock, ShieldCheck } from "lucide-react";
 import { store } from "@/lib/config";
+import { isCatalogOnly } from "@/lib/env";
+import { getCategories } from "@/lib/catalog/repository";
 import { Logo } from "./logo";
 import { CookiePreferences } from "./cookie-preferences";
 
@@ -23,33 +25,34 @@ const groups = [
       { href: "/guias", label: "Guias de estudo" },
     ],
   },
-  {
-    title: "Categorias",
-    links: [
-      { href: "/categoria/enem-vestibulares", label: "ENEM e Vestibulares" },
-      { href: "/categoria/concursos", label: "Concursos" },
-      { href: "/categoria/profissionalizantes", label: "Profissionalizantes" },
-      { href: "/categoria/ebooks", label: "E-books" },
-    ],
-  },
 ];
 
-export function Footer() {
+export async function Footer() {
+  const categories = await getCategories();
+  const links = categories.slice(0, 4).map(({ slug, name }) => ({ href: "/categoria/" + slug, label: name }));
+  const catalogOnly = isCatalogOnly(process.env);
+  const externalOnly = catalogOnly && categories.length === 0;
+  const catalogLink = externalOnly
+    ? { href: "/#selecao", label: "Seleção da vitrine" }
+    : { href: "/produtos", label: "Todos os produtos" };
+  const footerGroups = groups.map((group) => group.title === "Ajuda" && externalOnly
+    ? { ...group, links: group.links.filter(({ href }) => href === "/ajuda" || href === "/guias") }
+    : group);
   return (
     <footer className="mt-20 bg-brand-950 text-brand-100">
       <div className="container-page grid gap-10 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="space-y-4">
           <Logo light />
           <p className="max-w-xs text-sm text-brand-200">{store.tagline}.</p>
-          <div className="flex flex-wrap gap-2 text-xs">
+          {!catalogOnly && <div className="flex flex-wrap gap-2 text-xs">
             {["Pix", "Cartão de crédito"].map((m) => (
               <span key={m} className="rounded-md bg-white/10 px-2 py-1 font-semibold text-white">
                 {m}
               </span>
             ))}
-          </div>
+          </div>}
         </div>
-        {groups.map((g) => (
+        {[...footerGroups, { title: "Catálogo", links: [catalogLink, ...links] }].map((g) => (
           <div key={g.title}>
             <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-white">{g.title}</h3>
             <ul className="space-y-2.5 text-sm">
@@ -76,9 +79,9 @@ export function Footer() {
             <span className="flex items-center gap-1.5">
               <Lock className="size-3.5" /> Site seguro (SSL)
             </span>
-            <span className="flex items-center gap-1.5">
+            {!catalogOnly && <span className="flex items-center gap-1.5">
               <ShieldCheck className="size-3.5" /> 7 dias de garantia
-            </span>
+            </span>}
           </div>
         </div>
       </div>

@@ -4,7 +4,7 @@ export const store = {
   shortName: "Cazé",
   tagline: "Conhecimento e oportunidades do Nordeste para o Brasil",
   description:
-    "Cursos preparatórios para ENEM e concursos, cursos profissionalizantes, e-books, sistemas e achadinhos com entrega rápida. Pague com Pix ou em até 12x.",
+    "Cursos preparatórios, e-books e ferramentas para estudar, trabalhar e desenvolver novas habilidades.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "contato@magazinecaze.com.br",
   whatsapp: process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP?.trim() || "",

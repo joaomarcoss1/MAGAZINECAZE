@@ -1,7 +1,7 @@
 import { createHash, createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { NextResponse } from "next/server";
-import { isProduction } from "../env";
+import { isProduction, redisCredentials } from "../env";
 
 const limits = { privacy: 10, unsubscribe: 10, consent: 20, "analytics-visit": 45, "marketing-pixel": 45, freight: 20, checkout: 20, "checkout-cpf": 6, "checkout-card": 4, pedidos: 120, license: 120, download: 30, login: 15, cadastro: 8 };
 type Scope = keyof typeof limits;
@@ -9,8 +9,7 @@ const windowSeconds = 60;
 const increment = "local n = redis.call('INCR', KEYS[1]); if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end; return {n, redis.call('TTL', KEYS[1])}";
 
 export async function limitRequest(request: Request, scope: Scope, sensitiveKey?: string) {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const { url, token } = redisCredentials(process.env);
   if (!url || !token) return isProduction(process.env) ? unavailable() : null;
   const source = process.env.VERCEL === "1" ? "x-vercel-forwarded-for" : "x-real-ip";
   const address = request.headers.get(source)?.split(",")[0].trim() ?? "";

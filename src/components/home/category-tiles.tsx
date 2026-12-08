@@ -11,15 +11,15 @@ export function CategoryTiles({ categories }: { categories: Category[] }) {
         <Link prefetch={false}
           key={c.slug}
           href={`/categoria/${c.slug}`}
-          className="group flex flex-col items-center gap-3 rounded-2xl border border-areia-200 bg-white p-5 text-center shadow-[var(--shadow-card)] transition hover:-translate-y-1 hover:border-brand-200 hover:shadow-[var(--shadow-lift)]"
+          className="group flex min-h-28 flex-col items-start gap-3 rounded-xl border border-areia-300/70 bg-white p-4 text-left transition hover:border-brand-300 hover:bg-brand-50"
         >
           <span
             className={cn(
-              "flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br shadow-inner transition group-hover:scale-110",
-              coverThemes[c.theme].bg,
+              "flex size-9 items-center justify-center rounded-full bg-gradient-to-br",
+              coverThemes[c.theme]?.bg ?? coverThemes.atlantico.bg,
             )}
           >
-            <Icon name={c.icon} className={cn("size-7", coverThemes[c.theme].accent)} />
+            <Icon name={c.icon} className={cn("size-4.5", coverThemes[c.theme]?.accent ?? coverThemes.atlantico.accent)} />
           </span>
           <span className="text-sm font-bold leading-tight text-ink-900">{c.name}</span>
         </Link>

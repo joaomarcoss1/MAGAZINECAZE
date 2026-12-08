@@ -10,7 +10,7 @@ import { measuredVisit } from "@/lib/visit-server";
 import { checkoutCampaign } from "@/lib/campaign-server";
 import { checkoutAffiliate } from "@/lib/affiliate-server";
 import { store } from "@/lib/config";
-import { checkoutAccess } from "@/lib/env";
+import { checkoutAccess, isCatalogOnly } from "@/lib/env";
 import { pixPrice } from "@/lib/format";
 import { getCurrentUser } from "@/lib/auth";
 import { attachPayment, CheckoutConflict, claimCheckoutPayment, createOrder, findCheckoutOrder, getOrder } from "@/lib/orders/store";
@@ -32,6 +32,10 @@ export async function POST(req: NextRequest) {
 }
 
 async function checkout(req: NextRequest, trace: PaymentTrace) {
+  if (isCatalogOnly(process.env)) {
+    trace.access = "paused";
+    return NextResponse.json({ error: "Novas compras estão temporariamente pausadas." }, { status: 503 });
+  }
   const parsed = checkoutSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     const fields = z.flattenError(parsed.error).fieldErrors;

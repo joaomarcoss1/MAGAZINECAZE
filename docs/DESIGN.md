@@ -23,6 +23,8 @@ O azul organiza, o verde tranquiliza (dinheiro e Pix) e o amarelo destaca.
 
 As fontes são servidas pelo próprio site (pacotes `@fontsource`), sem depender do Google Fonts.
 
+A home usa uma tipografia serifada nos títulos editoriais, superfícies claras e azul profundo. A imagem de leitura é contextual. Os cartões de curadoria levam aos sites oficiais dos fabricantes. [Fotografia editorial do Unsplash](https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8)
+
 ## Componentes base (`src/components/ui`)
 - `Button` / `ButtonLink`: variantes `buy` (laranja), `primary` (azul), `outline`, `ghost` e `pix` (verde).
 - `Badge`: o tom é escolhido automaticamente pelo texto do selo (`badgeTone`).

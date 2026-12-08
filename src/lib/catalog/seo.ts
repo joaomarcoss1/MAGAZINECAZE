@@ -33,7 +33,7 @@ export const structuredGraph = (...entries: object[]) => ({ "@context": schemaOr
 
 export function productStructuredData(input: {
   product: Product; variants: ProductVariant[]; image?: string; origin: string;
-  category: Category | null; kitAvailable: boolean | null; seller: string;
+  category: Category | null; kitAvailable: boolean | null; seller: string; catalogOnly?: boolean;
 }) {
   const { product, variants, image, origin, category, kitAvailable, seller } = input;
   const path = "/produto/" + encodeURIComponent(product.slug);
@@ -56,7 +56,7 @@ export function productStructuredData(input: {
     ...(product.reviewsCount > 0 && product.rating > 0 && {
       aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewsCount },
     }),
-    offers: offer,
+    ...(!input.catalogOnly && { offers: offer }),
   };
   const trail = breadcrumbs(origin,
     ...(category ? [{ name: category.name, path: "/categoria/" + encodeURIComponent(category.slug) }] : []),

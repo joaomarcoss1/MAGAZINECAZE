@@ -33,6 +33,8 @@ export default defineConfig({
       TURNSTILE_SECRET_KEY: "",
       UPSTASH_REDIS_REST_URL: "",
       UPSTASH_REDIS_REST_TOKEN: "",
+      KV_REST_API_URL: "",
+      KV_REST_API_TOKEN: "",
       MERCADOPAGO_ACCESS_TOKEN: "",
       MERCADOPAGO_WEBHOOK_SECRET: "",
       CHECKOUT_ACCESS_MODE: pilotEmail ? "pilot" : "open",

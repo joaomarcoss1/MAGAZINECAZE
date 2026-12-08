@@ -15,7 +15,7 @@ export function SectionTitle({
   return (
     <div className="mb-5 flex items-end justify-between gap-4">
       <div>
-        <h2 className="text-xl font-extrabold text-ink-900 sm:text-2xl">{title}</h2>
+        <h2 className="font-serif text-3xl font-normal text-ink-900 sm:text-4xl">{title}</h2>
         {subtitle && <p className="mt-1 text-sm text-ink-500">{subtitle}</p>}
       </div>
       {href && (

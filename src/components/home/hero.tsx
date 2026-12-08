@@ -1,74 +1,45 @@
-import { ArrowRight } from "lucide-react";
-import type { Product } from "@/lib/catalog/types";
-import { ButtonLink } from "@/components/ui/button";
-import { ProductCover } from "@/components/product/product-cover";
-import { formatBRL } from "@/lib/format";
+import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
-export function Hero({ spotlight }: { spotlight: Product[] }) {
-  const [main, ...rest] = spotlight;
+export function Hero({ hasCatalog }: { hasCatalog: boolean }) {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950">
-      {/* Sol decorativo */}
-      <div className="pointer-events-none absolute -right-32 -top-40 size-[34rem] rounded-full bg-gradient-to-br from-caja-300/40 via-sol-500/25 to-transparent blur-2xl" />
-      <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full text-areia-50" viewBox="0 0 1440 96" preserveAspectRatio="none" aria-hidden>
-        <path fill="currentColor" d="M0 64c120-21 240-32 360-21s240 43 360 43 240-32 360-43 240 0 360 21v32H0z" />
-      </svg>
-
-      <div className="container-page relative grid items-center gap-10 pb-28 pt-12 lg:grid-cols-2 lg:pb-32 lg:pt-16">
-        <div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-caja-200 ring-1 ring-white/15">
-            <span className="size-1.5 rounded-full bg-caja-400" /> Feito no Nordeste, para todo o Brasil
-          </span>
-          <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] text-white sm:text-5xl lg:text-6xl">
-            Seu próximo passo <span className="text-caja-400">começa aqui.</span>
-          </h1>
-          <p className="mt-5 max-w-lg text-lg text-brand-100">
-            Preparatórios para ENEM e concursos, cursos que dão profissão, e-books e sistemas para o seu negócio.
-            Acesso imediato depois do Pix.
+    <section className="container-page pt-5 sm:pt-8">
+      <div className="relative isolate grid overflow-hidden rounded-[1.75rem] bg-brand-950 text-white lg:min-h-[31rem] lg:grid-cols-[1fr_0.9fr]">
+        <div className="relative z-10 flex flex-col items-start justify-center px-7 pb-9 pt-10 sm:px-12 lg:py-16">
+          <p className="border-l border-caja-300 pl-3 text-xs font-semibold uppercase tracking-[0.18em] text-caja-200">
+            Do Nordeste para o Brasil
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink prefetch={false} href="/produtos?ordem=mais-vendidos" variant="buy" size="lg">
-              Ver mais vendidos <ArrowRight className="size-5" />
-            </ButtonLink>
-            <ButtonLink prefetch={false} href="/categoria/enem-vestibulares" size="lg" className="bg-white/10 ring-1 ring-white/25 hover:bg-white/20">
-              Preparatório ENEM
-            </ButtonLink>
+          <h1 className="mt-6 max-w-[13ch] font-serif text-[2.85rem] font-normal leading-[1.03] tracking-tight sm:text-6xl">
+            Seu próximo passo começa aqui.
+          </h1>
+          <p className="mt-5 max-w-sm text-base leading-relaxed text-brand-100">
+            Cursos, livros e ferramentas para estudar, trabalhar e desenvolver novas habilidades.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-4">
+            <Link
+              prefetch={false}
+              href={hasCatalog ? "/produtos" : "#selecao"}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-caja-200 px-5 text-sm font-semibold text-brand-950 hover:bg-caja-300"
+            >
+              {hasCatalog ? "Explorar catálogo" : "Ver seleção"} <ArrowRight className="size-4" aria-hidden />
+            </Link>
+            <Link prefetch={false} href="/guias" className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-white hover:bg-white/10">
+              Guias de estudo
+            </Link>
           </div>
         </div>
-
-        {main && (
-          <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-            <Link prefetch={false} href={`/produto/${main.slug}`} className="group block">
-              <ProductCover
-                product={main}
-                size="hero"
-                contentClassName="pb-24 sm:pb-24"
-                className="aspect-[5/4] rounded-3xl shadow-2xl ring-1 ring-white/20 transition duration-300 group-hover:-rotate-1 group-hover:scale-[1.01]"
-              />
-            </Link>
-            <div className="absolute -bottom-6 left-4 right-4 flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-[var(--shadow-lift)] sm:left-8 sm:right-auto sm:min-w-80">
-              <div>
-                <p className="text-xs font-semibold text-sol-700">{main.badge ?? "Destaque"}</p>
-                <p className="font-bold text-ink-900">{main.title}</p>
-                <p className="text-sm text-ink-500">
-                  por <strong className="text-ink-900">{formatBRL(main.priceCents)}</strong>
-                </p>
-              </div>
-              <ButtonLink prefetch={false} href={`/produto/${main.slug}`} variant="buy" size="sm">
-                Quero
-              </ButtonLink>
-            </div>
-            {rest[0] && (
-              <Link prefetch={false}
-                href={`/produto/${rest[0].slug}`}
-                className="absolute -right-3 -top-6 hidden w-36 rotate-6 transition hover:rotate-3 sm:block"
-              >
-                <ProductCover product={rest[0]} className="aspect-[3/4] rounded-2xl shadow-xl ring-4 ring-white/10" />
-              </Link>
-            )}
-          </div>
-        )}
+        <div className="relative min-h-52 lg:min-h-full">
+          <Image
+            src="/editorial/livros-e-estudo.webp"
+            alt=""
+            fill
+            preload
+            sizes="(min-width: 1280px) 576px, (min-width: 1024px) 46vw, 100vw"
+            className="object-cover object-center"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-brand-950/35 via-transparent to-transparent lg:bg-linear-to-r lg:from-brand-950/45" />
+        </div>
       </div>
     </section>
   );

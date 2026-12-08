@@ -25,6 +25,13 @@ const configured = {
 
 test("permite demonstração local sem credenciais", () => validateEnv({}));
 test("aceita configuração completa em produção", () => validateEnv(configured));
+test("aceita o par Redis da Vercel sem misturar credenciais de origens distintas", () => {
+  const linked = { ...configured, UPSTASH_REDIS_REST_URL: "", UPSTASH_REDIS_REST_TOKEN: "",
+    KV_REST_API_URL: "https://redis-marketplace.example", KV_REST_API_TOKEN: "redis-marketplace-fixture" };
+  assert.doesNotThrow(() => validateEnv(linked));
+  assert.throws(() => validateEnv({ ...linked, UPSTASH_REDIS_REST_URL: "https://outra-instancia.example" }), /UPSTASH_REDIS_REST_TOKEN/);
+  assert.throws(() => validateEnv({ ...linked, KV_REST_API_URL: "http://redis-marketplace.example" }), /UPSTASH_REDIS_REST_URL/);
+});
 test("staging e produção exigem origens HTTPS remotas para a loja e para o Supabase", () => {
   for (const env of [configured, { ...configured, VERCEL_ENV: "preview", APP_ENV: "staging" }]) {
     for (const field of ["NEXT_PUBLIC_SITE_URL", "NEXT_PUBLIC_SUPABASE_URL"]) {
@@ -233,7 +240,12 @@ test("staging com compras pausadas aceita gateway ausente e bloqueia pagamentos 
   assert.throws(() => validateEnv({ ...paused, CHECKOUT_ACCESS_MODE: "open" }), /MERCADOPAGO_ACCESS_TOKEN/);
   assert.throws(() => validateEnv({ ...paused, MERCADOPAGO_ACCESS_TOKEN: "fixture" }), /MERCADOPAGO_WEBHOOK_SECRET/);
   assert.throws(() => validateEnv({ ...paused, TURNSTILE_SECRET_KEY: "" }), /TURNSTILE_SECRET_KEY/);
-  assert.throws(() => validateEnv({ ...paused, VERCEL_ENV: "production", APP_ENV: "production" }), /MERCADOPAGO_ACCESS_TOKEN/);
+  const production = { ...paused, VERCEL_ENV: "production", APP_ENV: "production" };
+  assert.doesNotThrow(() => validateEnv(production));
+  assert.equal(allowsSimulatedPayments(production), false);
+  assert.equal(allowsSimulatedPayments({ CHECKOUT_ACCESS_MODE: "paused" }), false);
+  assert.throws(() => validateEnv({ ...production, CHECKOUT_ACCESS_MODE: "open" }), /MERCADOPAGO_ACCESS_TOKEN/);
+  assert.throws(() => validateEnv({ ...production, NEXT_PUBLIC_COMPANY_CNPJ: "" }), /NEXT_PUBLIC_COMPANY_CNPJ/);
 });
 
 test("a checagem de staging exige apenas os templates do WhatsApp habilitados", () => {
