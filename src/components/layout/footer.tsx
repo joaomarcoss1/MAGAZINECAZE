@@ -33,13 +33,13 @@ export async function Footer() {
   const catalogOnly = isCatalogOnly(process.env);
   const externalOnly = catalogOnly && categories.length === 0;
   const catalogLink = externalOnly
-    ? { href: "/#selecao", label: "Seleção da vitrine" }
+    ? { href: "/selecao", label: "Seleção da vitrine" }
     : { href: "/produtos", label: "Todos os produtos" };
   const footerGroups = groups.map((group) => group.title === "Ajuda" && externalOnly
     ? { ...group, links: group.links.filter(({ href }) => href === "/ajuda" || href === "/guias") }
     : group);
   return (
-    <footer className="mt-20 bg-brand-950 text-brand-100">
+    <footer className="mt-16 border-t border-brand-800 bg-linear-to-br from-brand-950 to-brand-900 text-brand-100">
       <div className="container-page grid gap-10 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="space-y-4">
           <Logo light />

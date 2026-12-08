@@ -24,8 +24,8 @@
   --color-brand-600: #155a8c;
   --color-brand-700: #0f4772;
   --color-brand-800: #0c385b;
-  --color-brand-900: #0a2c47;
-  --color-brand-950: #061b2d;
+  --color-brand-900: #132943;
+  --color-brand-950: #0b1729;
 
   --color-sol-50: #fff4ec;
   --color-sol-100: #ffe4cf;
@@ -39,7 +39,7 @@
   --color-sol-900: #752b10;
 
   --color-caja-100: #fff6d6;
-  --color-caja-200: #ffeaa3;
+  --color-caja-200: #f8dfa8;
   --color-caja-300: #ffdb6e;
   --color-caja-400: #ffc93c;
   --color-caja-500: #f5b308;
@@ -53,10 +53,10 @@
   --color-mandacaru-700: #136646;
   --color-mandacaru-800: #0e5238;
 
-  --color-areia-50: #fcfaf6;
-  --color-areia-100: #f7f2e9;
-  --color-areia-200: #ede5d6;
-  --color-areia-300: #ddd1bc;
+  --color-areia-50: #f8f7f3;
+  --color-areia-100: #f2efe7;
+  --color-areia-200: #e8e4da;
+  --color-areia-300: #d9d1c3;
 
   --color-ink-900: #1a1f2b;
   --color-ink-700: #3b4252;
@@ -79,7 +79,10 @@
     scroll-padding-top: 13rem;
   }
   body {
-    background: var(--color-areia-50);
+    background-color: var(--color-areia-50);
+    background-image:
+      radial-gradient(ellipse 48rem 48rem at 95% 4rem, rgb(198 218 233 / 0.42), transparent 75%),
+      radial-gradient(ellipse 42rem 42rem at 4% 33rem, rgb(242 221 186 / 0.24), transparent 75%);
     color: var(--color-ink-900);
     font-family: var(--font-sans);
   }

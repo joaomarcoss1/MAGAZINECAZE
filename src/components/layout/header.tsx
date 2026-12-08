@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Headset, UserRound } from "lucide-react";
+import { Headset, Search, UserRound } from "lucide-react";
+import { editorialDepartments } from "@/lib/catalog/editorial";
 import { getCategories } from "@/lib/catalog/repository";
 import { store } from "@/lib/config";
 import { isCatalogOnly } from "@/lib/env";
@@ -28,11 +29,26 @@ export async function Header() {
         </div>
       </div>}
 
-      <div className="bg-brand-950">
+      <div className="bg-linear-to-r from-brand-950 to-brand-900">
         <div className="container-page flex flex-wrap items-center gap-x-6 gap-y-3 py-3 lg:flex-nowrap">
           <Logo light />
-          {!externalOnly && <SearchBar className="order-last w-full lg:order-none lg:flex-1" />}
-          {(!externalOnly || store.whatsapp) && <nav aria-label={externalOnly ? "Atendimento" : "Conta e carrinho"} className="ml-auto flex items-center gap-1 lg:ml-0">
+          {externalOnly ? (
+            <form action="/selecao" role="search" aria-label="Pesquisa da vitrine"
+              className="order-last flex w-full items-center rounded-xl bg-white p-1 lg:order-none lg:flex-1">
+              <input type="search" name="q" aria-label="Buscar na seleção externa" maxLength={100}
+                placeholder="Busque por produto, marca ou categoria"
+                className="min-h-10 min-w-0 flex-1 rounded-lg px-3 text-sm text-ink-900 placeholder:text-ink-500" />
+              <button type="submit" aria-label="Pesquisar" className="grid size-10 shrink-0 place-items-center rounded-lg bg-caja-200 text-brand-950 transition hover:bg-caja-300">
+                <Search className="size-5" aria-hidden />
+              </button>
+            </form>
+          ) : <SearchBar className="order-last w-full lg:order-none lg:flex-1" />}
+          {externalOnly && <Link href="/ajuda" prefetch={false}
+            className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-white transition hover:bg-white/10 lg:ml-0">
+            <Headset className="size-5" aria-hidden />
+            Ajuda
+          </Link>}
+          {!externalOnly && <nav aria-label="Conta e carrinho" className="ml-auto flex items-center gap-1 lg:ml-0">
             {store.whatsapp && <a
               href={`https://wa.me/${store.whatsapp}`}
               target="_blank"
@@ -61,14 +77,20 @@ export async function Header() {
         </div>
       </div>
 
-      <nav className="border-b border-areia-300/65 bg-areia-50" aria-label="Categorias">
+      <nav className="border-b border-areia-300/80 bg-areia-50/95 backdrop-blur" aria-label="Categorias">
         <div className="container-page scrollbar-none flex h-12 items-center gap-2 overflow-x-auto">
           <Link prefetch={false}
-            href={externalOnly ? "/#selecao" : "/produtos"}
+            href={externalOnly ? "/selecao" : "/produtos"}
             className="shrink-0 rounded px-3 py-1.5 text-sm font-semibold text-brand-900 hover:bg-areia-100"
           >
             {externalOnly ? "Seleção da vitrine" : "Catálogo"}
           </Link>
+          {externalOnly && Object.entries(editorialDepartments).map(([slug, name]) => (
+            <Link key={slug} prefetch={false} href={"/selecao?categoria=" + slug}
+              className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-ink-700 hover:bg-brand-50 hover:text-brand-800">
+              {name}
+            </Link>
+          ))}
           {externalOnly && <Link prefetch={false} href="/guias" className="shrink-0 rounded px-3 py-1.5 text-sm font-semibold text-brand-900 hover:bg-areia-100">Guias de estudo</Link>}
           {categories.map((c) => (
             <Link prefetch={false}

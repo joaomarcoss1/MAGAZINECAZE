@@ -10,7 +10,7 @@ Identidade inspirada no Nordeste: **mar, sol e sertão**. Os tokens ficam em `sr
 | `sol` | Laranja Sol | `#F66510` (500) | **Somente CTAs de compra** ("Comprar agora", "Finalizar") e urgência. |
 | `caja` | Amarelo Cajá | `#FFC93C` (400) | Destaques, estrelas, busca, selos "Novo". |
 | `mandacaru` | Verde Mandacaru | `#1F9D6B` (500) | Pix, descontos, sucesso, "acesso imediato". |
-| `areia` | Areia | `#FCFAF6` (50) | Fundo da página e superfícies neutras quentes. |
+| `areia` | Areia | `#F8F7F3` (50) | Fundo da página e superfícies neutras quentes. |
 | `ink` | Tinta | `#1A1F2B` (900) | Textos. |
 | `coral` | Coral | `#E5484D` (500) | Selos de oferta, erros, estoque baixo. |
 
@@ -23,7 +23,11 @@ O azul organiza, o verde tranquiliza (dinheiro e Pix) e o amarelo destaca.
 
 As fontes são servidas pelo próprio site (pacotes `@fontsource`), sem depender do Google Fonts.
 
-A home usa uma tipografia serifada nos títulos editoriais, superfícies claras e azul profundo. A imagem de leitura é contextual. Os cartões de curadoria levam aos sites oficiais dos fabricantes. [Fotografia editorial do Unsplash](https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8)
+A vitrine usa azul profundo (`#0B1729`), areia e cajá suave (`#F8DFA8`). O fundo claro com gradientes serve de base para os cartões e a faixa de departamentos. A busca da seleção combina nome, marca e departamento.
+
+A imagem editorial em `public/editorial/estudio-atlantico.webp` foi gerada pelo ImageGen. O pedido descrevia uma fotografia de estúdio em azul profundo, iluminação âmbar, livros e fones de ouvido à direita e espaço livre à esquerda para o título.
+
+A seleção usa imagens dos modelos [JBL Tune 520BT](https://images.kabum.com.br/produtos/fotos/sync_mirakl/466380/xlarge/Headphone-Sem-Fio-JBL-Tune-520bt-Bluetooth-Bateria-At-57Hrs-Comando-De-Voz-Preto_1794418714.png), [Logitech C270](https://images.kabum.com.br/produtos/fotos/37697/webcam-hd-logitech-c270-720p-30-fps-microfone-integrado-usb-2-0-960-000694_1780946241_original.jpg) e [Casio fx-82MS-2](https://images7.kabum.com.br/produtos/fotos/sync_mirakl/319397/xlarge/Calculadora-Cient-fica-Casio-2ND-Edition-Preto-FX-82MS-2W_1781272122.jpg). Cada cartão aponta para a página oficial do fabricante.
 
 ## Componentes base (`src/components/ui`)
 - `Button` / `ButtonLink`: variantes `buy` (laranja), `primary` (azul), `outline`, `ghost` e `pix` (verde).

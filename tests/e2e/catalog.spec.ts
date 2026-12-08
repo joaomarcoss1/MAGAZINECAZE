@@ -100,3 +100,23 @@ test("home divulga o catálogo sem números e depoimentos de exemplo", async ({ 
   await expect(selection.getByRole("link", { name: "Ver no site da Logitech" })).toHaveAttribute("href", /^https:\/\/www\.logitech\.com\//);
   await expect(page.getByText(/45 mil\+|4,8\/5|Quem comprou, aprovou|até 50% OFF/i)).toHaveCount(0);
 });
+
+test("a seleção editorial responde à busca e aos departamentos", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Explore por departamento" }).getByRole("link", { name: /Informática/ }).click();
+  await expect(page.getByRole("heading", { name: "Logitech C270" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "JBL Tune 520BT" })).toHaveCount(0);
+
+  await page.getByRole("navigation", { name: "Departamentos da seleção" }).getByRole("link", { name: "Todos" }).click();
+  const search = page.getByRole("search", { name: "Filtrar seleção" });
+  await search.getByRole("searchbox").fill("audio");
+  await search.getByRole("button", { name: "Buscar" }).click();
+  await expect(page.getByRole("heading", { name: "JBL Tune 520BT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Logitech C270" })).toHaveCount(0);
+
+  await search.getByRole("searchbox").fill("produto inexistente");
+  await search.getByRole("button", { name: "Buscar" }).click();
+  await expect(page.getByRole("heading", { name: "Nenhum produto encontrado" })).toBeVisible();
+  await page.getByRole("link", { name: "Ver toda a seleção" }).click();
+  await expect(page.getByRole("heading", { name: "Casio fx-82MS-2" })).toBeVisible();
+});

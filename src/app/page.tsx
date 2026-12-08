@@ -5,6 +5,7 @@ import { isCatalogOnly } from "@/lib/env";
 import { Hero } from "@/components/home/hero";
 import { CategoryTiles } from "@/components/home/category-tiles";
 import { Benefits } from "@/components/home/benefits";
+import { EditorialDepartments } from "@/components/home/editorial-departments";
 import { EditorialSelection } from "@/components/home/editorial-selection";
 import { ProductRail } from "@/components/product/product-card";
 import { SectionTitle } from "@/components/ui/section-title";
@@ -28,15 +29,15 @@ export default async function HomePage() {
         name: store.name, url: store.url, email: store.supportEmail, ...(store.legalName && { legalName: store.legalName }),
       }} />
       <Hero hasCatalog={newest.length > 0} />
-      <div className="container-page space-y-14 pt-10 sm:space-y-18 sm:pt-14">
+      <div className="container-page space-y-10 pt-5 sm:space-y-12 sm:pt-6">
+        <EditorialDepartments />
+        <EditorialSelection />
         {newest.length > 0 && !isCatalogOnly(process.env) && <Benefits />}
 
         {categories.length > 0 && <section>
           <SectionTitle title="Navegue por categoria" />
           <CategoryTiles categories={categories} />
         </section>}
-
-        <EditorialSelection />
 
         {rankedProducts.length > 0 && (
           <section>
