@@ -32,6 +32,16 @@ test("aceita o par Redis da Vercel sem misturar credenciais de origens distintas
   assert.throws(() => validateEnv({ ...linked, UPSTASH_REDIS_REST_URL: "https://outra-instancia.example" }), /UPSTASH_REDIS_REST_TOKEN/);
   assert.throws(() => validateEnv({ ...linked, KV_REST_API_URL: "http://redis-marketplace.example" }), /UPSTASH_REDIS_REST_URL/);
 });
+test("somente o preview sem banco e com compras pausadas pode usar Redis sem Turnstile", () => {
+  const preview = { VERCEL_ENV: "preview", CHECKOUT_ACCESS_MODE: "paused", NEXT_PUBLIC_SITE_URL: "https://preview.example",
+    KV_REST_API_URL: "https://redis-marketplace.example", KV_REST_API_TOKEN: "redis-fixture" };
+  assert.doesNotThrow(() => validateEnv(preview));
+  assert.throws(() => validateEnv({ ...preview, KV_REST_API_TOKEN: "" }), /UPSTASH_REDIS_REST_TOKEN/);
+  assert.throws(() => validateEnv({ ...preview, TURNSTILE_SECRET_KEY: "fixture" }), /NEXT_PUBLIC_TURNSTILE_SITE_KEY/);
+  assert.throws(() => validateEnv({ ...preview, CHECKOUT_ACCESS_MODE: "open" }), /TURNSTILE_SECRET_KEY/);
+  assert.throws(() => validateEnv({ ...preview, APP_ENV: "staging" }), /TURNSTILE_SECRET_KEY/);
+  assert.throws(() => validateEnv({ ...preview, VERCEL_ENV: "production" }), /TURNSTILE_SECRET_KEY/);
+});
 test("staging e produção exigem origens HTTPS remotas para a loja e para o Supabase", () => {
   for (const env of [configured, { ...configured, VERCEL_ENV: "preview", APP_ENV: "staging" }]) {
     for (const field of ["NEXT_PUBLIC_SITE_URL", "NEXT_PUBLIC_SUPABASE_URL"]) {

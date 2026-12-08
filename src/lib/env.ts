@@ -113,7 +113,12 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
   }).safeParse(values);
   const protection = hosted ||
     Object.keys(protectionSchema.shape).some((name) => values[name]);
-  const protectionResult = (protection ? protectionSchema : protectionSchema.partial()).safeParse(values);
+  const previewWithoutDatabase = env.VERCEL_ENV === "preview" && !hosted && !database && isCatalogOnly(env);
+  const requireTurnstile = !previewWithoutDatabase || Boolean(values.NEXT_PUBLIC_TURNSTILE_SITE_KEY || values.TURNSTILE_SECRET_KEY);
+  const configuredProtection = requireTurnstile ? protectionSchema : protectionSchema.partial({
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: true, TURNSTILE_SECRET_KEY: true,
+  });
+  const protectionResult = (protection ? configuredProtection : protectionSchema.partial()).safeParse(values);
   const companyResult = (production ? companySchema : companySchema.partial()).safeParse(values);
   const invalid = [publicResult, serverResult, protectionResult, companyResult].flatMap((result) =>
     result.success ? [] : result.error.issues.map(({ path }) => path.join(".")),

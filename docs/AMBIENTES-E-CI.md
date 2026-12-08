@@ -41,6 +41,8 @@ Para revisar catálogo e conta antes de ligar o Mercado Pago, use `APP_ENV=stagi
 
 Para publicar apenas a vitrine em produção, use `CHECKOUT_ACCESS_MODE=paused` e omita as duas credenciais de pagamento. Esse modo continua exigindo banco, proteções web e dados da empresa. A página de checkout informa a pausa e os feeds de compra ficam vazios. Para abrir vendas, conclua as verificações de gateway, webhook e piloto do checklist.
 
+O Preview da Vercel com compras pausadas e banco ausente pode exibir a seleção externa enquanto o Turnstile é configurado. A integração do Upstash pelo Marketplace fornece `KV_REST_API_URL` e `KV_REST_API_TOKEN`. O par explícito `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` tem precedência quando configurado. Staging e produção continuam exigindo Turnstile e Redis.
+
 As páginas de staging e preview enviam X-Robots-Tag com noindex. O robots.txt desses ambientes omite o sitemap. Para restringir acesso ao ambiente, use a proteção de deployment ou autenticação conforme a configuração da operação. [Diretiva noindex](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
 
 Ao habilitar notificações de pedidos ou recuperação de carrinhos por WhatsApp, `check:staging` e `check:production` conferem a conexão com base nas variáveis preenchidas e exigem os nomes dos templates do fluxo habilitado. A aprovação dos templates e a entrega das mensagens são verificadas na homologação do provedor.
