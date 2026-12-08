@@ -37,4 +37,7 @@ if (invalid.length) {
   process.exitCode = 1;
 } else {
   console.log("Configuração básica de " + target + " preenchida. Valide os serviços com o checklist de lançamento.");
+  if (staging && !env.MERCADOPAGO_ACCESS_TOKEN?.trim()) {
+    console.log("As compras estão pausadas. A homologação de pagamentos ainda está pendente.");
+  }
 }

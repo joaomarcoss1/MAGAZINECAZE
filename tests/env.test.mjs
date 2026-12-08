@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { checkoutAccess, validateEnv } from "../src/lib/env.ts";
+import { allowsSimulatedPayments, checkoutAccess, validateEnv } from "../src/lib/env.ts";
 import { checkEmailDns } from "../scripts/check-email-dns.mjs";
 import { checkRelease } from "../scripts/release-checks.mjs";
 
@@ -222,6 +222,18 @@ test("check de staging valida sem expor os valores do ambiente", () => {
   assert.match(missing.stderr, /NEXT_PUBLIC_SUPABASE_URL/);
   assert.match(missing.stderr, /RESEND_API_KEY/);
   assert.equal(missing.stderr.includes(env.SUPABASE_SERVICE_ROLE_KEY), false);
+});
+
+test("staging com compras pausadas aceita gateway ausente e bloqueia pagamentos simulados", () => {
+  const paused = { ...configured, VERCEL_ENV: "preview", APP_ENV: "staging", CHECKOUT_ACCESS_MODE: "paused",
+    MERCADOPAGO_ACCESS_TOKEN: "", MERCADOPAGO_WEBHOOK_SECRET: "" };
+  assert.doesNotThrow(() => validateEnv(paused));
+  assert.equal(allowsSimulatedPayments(paused), false);
+  assert.equal(allowsSimulatedPayments({}), true);
+  assert.throws(() => validateEnv({ ...paused, CHECKOUT_ACCESS_MODE: "open" }), /MERCADOPAGO_ACCESS_TOKEN/);
+  assert.throws(() => validateEnv({ ...paused, MERCADOPAGO_ACCESS_TOKEN: "fixture" }), /MERCADOPAGO_WEBHOOK_SECRET/);
+  assert.throws(() => validateEnv({ ...paused, TURNSTILE_SECRET_KEY: "" }), /TURNSTILE_SECRET_KEY/);
+  assert.throws(() => validateEnv({ ...paused, VERCEL_ENV: "production", APP_ENV: "production" }), /MERCADOPAGO_ACCESS_TOKEN/);
 });
 
 test("a checagem de staging exige apenas os templates do WhatsApp habilitados", () => {

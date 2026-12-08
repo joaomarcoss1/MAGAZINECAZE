@@ -37,6 +37,8 @@ Quando `APP_ENV` já está definido no shell, o comando exige que corresponda ao
 
 Informe as origens HTTPS da loja e do Supabase em staging e produção. Use somente o esquema, o domínio e, quando necessário, a porta. As URLs precisam apontar para serviços acessíveis pelo ambiente do deploy.
 
+Para revisar catálogo e conta antes de ligar o Mercado Pago, use `APP_ENV=staging` e `CHECKOUT_ACCESS_MODE=paused`. Nesse caso, deixe vazios o token e o segredo do webhook. O banco e as proteções web continuam obrigatórios e a rota de pagamento simulado fica desativada. Quando o gateway de teste estiver disponível, configure as duas credenciais e habilite compras em staging para concluir a homologação.
+
 As páginas de staging e preview enviam X-Robots-Tag com noindex. O robots.txt desses ambientes omite o sitemap. Para restringir acesso ao ambiente, use a proteção de deployment ou autenticação conforme a configuração da operação. [Diretiva noindex](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
 
 Ao habilitar notificações de pedidos ou recuperação de carrinhos por WhatsApp, `check:staging` e `check:production` conferem a conexão com base nas variáveis preenchidas e exigem os nomes dos templates do fluxo habilitado. A aprovação dos templates e a entrega das mensagens são verificadas na homologação do provedor.

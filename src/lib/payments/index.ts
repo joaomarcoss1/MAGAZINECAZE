@@ -1,5 +1,5 @@
 import "server-only";
-import { isProduction } from "@/lib/env";
+import { allowsSimulatedPayments } from "@/lib/env";
 import { mercadoPagoProvider } from "./mercadopago";
 import { mockProvider } from "./mock";
 import type { PaymentProvider } from "./types";
@@ -10,4 +10,4 @@ export function getPaymentProvider(): PaymentProvider {
   return mercadoPagoProvider;
 }
 
-export const isPaymentSimulated = () => !isProduction(process.env) && !process.env.MERCADOPAGO_ACCESS_TOKEN?.trim();
+export const isPaymentSimulated = () => allowsSimulatedPayments(process.env);

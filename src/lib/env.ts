@@ -54,6 +54,10 @@ export function isReviewEnvironment(env: NodeJS.ProcessEnv) {
   return env.APP_ENV === "staging" || env.VERCEL_ENV === "preview";
 }
 
+export function allowsSimulatedPayments(env: NodeJS.ProcessEnv) {
+  return !isProduction(env) && env.APP_ENV !== "staging" && !env.MERCADOPAGO_ACCESS_TOKEN?.trim();
+}
+
 const checkoutAccessMode = z.enum(["open", "pilot", "paused"]);
 const appEnvironment = z.enum(["development", "test", "staging", "production"]);
 
@@ -82,18 +86,16 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
   const database = Boolean(values.NEXT_PUBLIC_SUPABASE_URL ||
     values.NEXT_PUBLIC_SUPABASE_ANON_KEY || values.SUPABASE_SERVICE_ROLE_KEY);
   const payment = Boolean(values.MERCADOPAGO_ACCESS_TOKEN || values.MERCADOPAGO_WEBHOOK_SECRET);
+  const paymentRequired = production || payment || (staging && values.CHECKOUT_ACCESS_MODE?.trim() !== "paused");
   const publicResult = (hosted
     ? publicSchema.extend({ NEXT_PUBLIC_SITE_URL: hostedOrigin, NEXT_PUBLIC_SUPABASE_URL: hostedOrigin })
     : database ? publicSchema.partial({ NEXT_PUBLIC_SITE_URL: true }) : publicSchema.partial()
   ).safeParse(values);
-  const serverResult = (hosted
-    ? serverSchema
-    : serverSchema.extend({
-      SUPABASE_SERVICE_ROLE_KEY: database ? key : key.optional(),
-      MERCADOPAGO_ACCESS_TOKEN: payment ? key : key.optional(),
-      MERCADOPAGO_WEBHOOK_SECRET: payment ? key : key.optional(),
-    })
-  ).safeParse(values);
+  const serverResult = serverSchema.extend({
+    SUPABASE_SERVICE_ROLE_KEY: hosted || database ? key : key.optional(),
+    MERCADOPAGO_ACCESS_TOKEN: paymentRequired ? key : key.optional(),
+    MERCADOPAGO_WEBHOOK_SECRET: paymentRequired ? key : key.optional(),
+  }).safeParse(values);
   const protection = hosted ||
     Object.keys(protectionSchema.shape).some((name) => values[name]);
   const protectionResult = (protection ? protectionSchema : protectionSchema.partial()).safeParse(values);
