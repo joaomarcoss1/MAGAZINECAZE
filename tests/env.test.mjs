@@ -128,6 +128,18 @@ test("sondagem de release usa apenas GET e sinaliza perda de proteção ou domí
   const clean = await checkRelease(site, "curso-teste", { request: fixture(false) });
   assert.equal(clean.length, 7);
   assert.ok(clean.every(({ ok }) => ok));
+  const editorial = async (url, options) => {
+    if (url.pathname === "/") return new Response('<main id="selecao">Magazine Cazé</main>', { headers: html });
+    if (url.pathname === "/checkout") return new Response("Finalizar compra. Compras temporariamente pausadas", { headers: html });
+    return fixture(false)(url, options);
+  };
+  const catalog = await checkRelease(site, undefined, { request: editorial, catalogOnly: true });
+  assert.ok(catalog.every(({ ok }) => ok));
+  const wrongMode = await checkRelease(site, undefined, { request: fixture(false), catalogOnly: true });
+  assert.match(wrongMode[0].detail, /seleção externa/);
+  assert.match(wrongMode[1].detail, /deve informar a pausa/);
+  const sales = await checkRelease(site, undefined, { request: editorial });
+  assert.equal(sales[1].detail, "O checkout está pausado.");
   const rejected = (await checkRelease(site, undefined, { request: fixture(true) })).filter(({ ok }) => !ok);
   assert.equal(rejected.length, 4);
   assert.match(rejected[0].detail, /modo demonstração/);

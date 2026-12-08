@@ -3,10 +3,12 @@ import { checkRelease } from "./release-checks.mjs";
 
 try {
   const { positionals: [origin, product, extra], values } = parseArgs({
-    allowPositionals: true, options: { revision: { type: "string" }, staging: { type: "boolean" } },
+    allowPositionals: true, options: {
+      revision: { type: "string" }, staging: { type: "boolean" }, "catalog-only": { type: "boolean" },
+    },
   });
   if (!origin || extra) throw new Error("Informe a origem HTTPS e, opcionalmente, o slug de um produto público.");
-  const checks = await checkRelease(origin, product, values);
+  const checks = await checkRelease(origin, product, { ...values, catalogOnly: values["catalog-only"] });
   for (const { label, ok, status, detail } of checks) {
     console.log((ok ? "OK" : "PENDENTE") + " · " + label + (status ? " · HTTP " + status : "") + (detail ? " · " + detail : ""));
   }

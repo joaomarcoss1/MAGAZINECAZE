@@ -20,7 +20,7 @@ function sitemapLocations(xml) {
   return root === "sitemapindex" ? locations : null;
 }
 
-export async function checkRelease(input, productSlug, { request = fetch, revision, staging = false } = {}) {
+export async function checkRelease(input, productSlug, { request = fetch, revision, staging = false, catalogOnly = false } = {}) {
   const site = new URL(input);
   if (site.protocol !== "https:" || site.username || site.password || site.pathname !== "/" || site.search || site.hash) {
     throw new Error("Informe a origem HTTPS da loja.");
@@ -40,7 +40,9 @@ export async function checkRelease(input, productSlug, { request = fetch, revisi
       const html = page(response);
       if (html !== true) return html;
       const issues = [];
-      if ((await response.text()).includes("Modo demonstração")) issues.push("Exibe o modo demonstração.");
+      const body = await response.text();
+      if (body.includes("Modo demonstração")) issues.push("Exibe o modo demonstração.");
+      if (catalogOnly && !body.includes('id="selecao"')) issues.push("A seleção externa está ausente da home.");
       const noindex = /\bnoindex\b/i.test(response.headers.get("x-robots-tag") ?? "");
       if (staging && !noindex) issues.push("O staging deve sinalizar noindex.");
       if (!staging && noindex) issues.push("A home contém X-Robots-Tag noindex.");
@@ -52,10 +54,14 @@ export async function checkRelease(input, productSlug, { request = fetch, revisi
       }
       return issues.length ? issues.join(" ") : true;
     }],
-    ["Checkout público", "/checkout", async (response) => {
+    [catalogOnly ? "Checkout informa a pausa" : "Checkout público", "/checkout", async (response) => {
       const html = page(response);
       if (html !== true) return html;
-      return (await response.text()).includes("Finalizar compra") ? true : "Texto esperado do checkout ausente.";
+      const body = await response.text();
+      if (!body.includes("Finalizar compra")) return "Texto esperado do checkout ausente.";
+      const paused = body.includes("Compras temporariamente pausadas");
+      if (paused === catalogOnly) return true;
+      return catalogOnly ? "A página do checkout deve informar a pausa." : "O checkout está pausado.";
     }],
     ["Conta exige autenticação", "/conta", (response) => {
       const location = response.headers.get("location");
