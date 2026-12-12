@@ -11,7 +11,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const { q, categoria } = await searchParams;
   return {
     title: "Seleção Magazine Cazé",
-    description: "Descubra produtos para estudar e trabalhar e consulte os sites oficiais dos fabricantes.",
+    description: "Descubra produtos para estudar e trabalhar e consulte os produtos nos sites dos fabricantes e varejistas.",
     alternates: { canonical: "/selecao" },
     ...((q || categoria) && { robots: { index: false, follow: true } }),
   };
@@ -28,7 +28,7 @@ export default async function SelectionPage({ searchParams }: Props) {
     <div className="container-page space-y-7 py-8 sm:py-12">
       <div className="overflow-hidden rounded-[1.6rem] border border-brand-800 bg-[radial-gradient(ellipse_at_90%_12%,var(--color-brand-700),var(--color-brand-950)_68%)] px-6 py-9 text-white shadow-lift sm:px-10">
         <h1 className="storefront-enter font-serif text-4xl font-normal tracking-tight sm:text-6xl">Seleção Magazine Cazé</h1>
-        <p className="storefront-enter storefront-delay-1 mt-3 max-w-lg text-brand-100">Ferramentas para estudar e trabalhar, com links para os fabricantes.</p>
+        <p className="storefront-enter storefront-delay-1 mt-3 max-w-lg text-brand-100">Ferramentas para estudar e trabalhar, com links para fabricantes e varejistas.</p>
       </div>
       <div className="space-y-4 rounded-2xl border border-areia-200 bg-white/90 p-4 shadow-card sm:p-5">
         <form action="/selecao" role="search" aria-label="Filtrar seleção" className="storefront-search flex w-full max-w-xl items-center gap-2 rounded-xl border border-areia-300 bg-white p-1.5">
