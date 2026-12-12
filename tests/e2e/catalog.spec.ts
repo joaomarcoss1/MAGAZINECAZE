@@ -120,3 +120,19 @@ test("a seleção editorial responde à busca e aos departamentos", async ({ pag
   await page.getByRole("link", { name: "Ver toda a seleção" }).click();
   await expect(page.getByRole("heading", { name: "Casio fx-82MS-2" })).toBeVisible();
 });
+
+test("a vitrine respeita a preferência por movimento reduzido", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const title = page.getByRole("heading", { name: /Seu próximo passo/ });
+  await expect(title).toHaveCSS("animation-name", "none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(title).toHaveCSS("animation-name", "storefront-rise");
+
+  await page.goto("/selecao?categoria=audio");
+  const results = page.getByRole("region", { name: "Resultados da seleção" });
+  await expect(results).toHaveCSS("animation-name", "storefront-rise");
+  await expect(results.getByText("1 produto", { exact: true })).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(results).toHaveCSS("animation-name", "none");
+});

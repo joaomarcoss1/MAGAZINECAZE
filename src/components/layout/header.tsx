@@ -29,16 +29,16 @@ export async function Header() {
         </div>
       </div>}
 
-      <div className="bg-linear-to-r from-brand-950 to-brand-900">
+      <div className="bg-linear-to-r from-brand-950 via-brand-900 to-brand-800">
         <div className="container-page flex flex-wrap items-center gap-x-6 gap-y-3 py-3 lg:flex-nowrap">
           <Logo light />
           {externalOnly ? (
             <form action="/selecao" role="search" aria-label="Pesquisa da vitrine"
-              className="order-last flex w-full items-center rounded-xl bg-white p-1 lg:order-none lg:flex-1">
+              className="order-last flex w-full items-center storefront-search rounded-xl bg-white p-1 lg:order-none lg:flex-1">
               <input type="search" name="q" aria-label="Buscar na seleção externa" maxLength={100}
                 placeholder="Busque por produto, marca ou categoria"
                 className="min-h-10 min-w-0 flex-1 rounded-lg px-3 text-sm text-ink-900 placeholder:text-ink-500" />
-              <button type="submit" aria-label="Pesquisar" className="grid size-10 shrink-0 place-items-center rounded-lg bg-caja-200 text-brand-950 transition hover:bg-caja-300">
+              <button type="submit" aria-label="Pesquisar" className="storefront-action grid size-10 shrink-0 place-items-center rounded-lg bg-caja-200 text-brand-950 transition hover:bg-caja-300">
                 <Search className="size-5" aria-hidden />
               </button>
             </form>
@@ -77,17 +77,17 @@ export async function Header() {
         </div>
       </div>
 
-      <nav className="border-b border-areia-300/80 bg-areia-50/95 backdrop-blur" aria-label="Categorias">
+      <nav className="border-b border-areia-300/80 bg-areia-50/95 shadow-[0_5px_20px_-15px_#132943] backdrop-blur" aria-label="Categorias">
         <div className="container-page scrollbar-none flex h-12 items-center gap-2 overflow-x-auto">
           <Link prefetch={false}
             href={externalOnly ? "/selecao" : "/produtos"}
-            className="shrink-0 rounded px-3 py-1.5 text-sm font-semibold text-brand-900 hover:bg-areia-100"
+            className="storefront-action shrink-0 rounded-full bg-brand-100 px-3 py-1.5 text-sm font-semibold text-brand-900 hover:bg-brand-200"
           >
             {externalOnly ? "Seleção da vitrine" : "Catálogo"}
           </Link>
           {externalOnly && Object.entries(editorialDepartments).map(([slug, name]) => (
             <Link key={slug} prefetch={false} href={"/selecao?categoria=" + slug}
-              className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-ink-700 hover:bg-brand-50 hover:text-brand-800">
+              className="storefront-action shrink-0 rounded-full px-3 py-1.5 text-sm font-medium text-ink-700 hover:bg-brand-50 hover:text-brand-800">
               {name}
             </Link>
           ))}

@@ -126,3 +126,61 @@
     padding-inline: 2rem;
   }
 }
+
+@layer components {
+  .storefront-search:focus-within {
+    box-shadow: 0 0 0 2px var(--color-caja-300);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .storefront-enter {
+      animation: storefront-rise 480ms cubic-bezier(.2,.65,.3,1) both;
+    }
+
+    .storefront-delay-1 { animation-delay: 65ms; }
+    .storefront-delay-2 { animation-delay: 130ms; }
+    .storefront-delay-3 { animation-delay: 195ms; }
+
+    .storefront-hero-image {
+      animation: storefront-zoom-out 1100ms cubic-bezier(.2,.65,.3,1) both;
+    }
+
+    .storefront-action {
+      transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+    }
+
+    .storefront-action:active { transform: scale(.98); }
+
+    .storefront-arrow,
+    .storefront-product-image {
+      transition: transform 250ms cubic-bezier(.2,.65,.3,1);
+    }
+
+    .storefront-card {
+      transition: transform 240ms cubic-bezier(.2,.65,.3,1), box-shadow 240ms ease, border-color 240ms ease;
+    }
+
+    .group:focus-within .storefront-arrow { transform: translateX(3px); }
+
+    @media (hover: hover) and (pointer: fine) {
+      .group:hover .storefront-arrow { transform: translateX(3px); }
+      .storefront-card:hover { transform: translateY(-5px); }
+      .storefront-card:hover .storefront-product-image { transform: scale(1.06); }
+    }
+  }
+
+  .storefront-card:hover,
+  .storefront-card:focus-within {
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+@keyframes storefront-rise {
+  from { transform: translateY(10px); }
+  to { transform: translateY(0); }
+}
+
+@keyframes storefront-zoom-out {
+  from { transform: scale(1.045); }
+  to { transform: scale(1); }
+}
