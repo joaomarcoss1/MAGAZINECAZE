@@ -3,9 +3,9 @@ import { store } from "@/lib/config";
 
 const items = [
   { icon: QrCode, title: `${store.pixDiscountPercent}% OFF no Pix`, text: "Aprovação em segundos" },
-  { icon: CreditCard, title: `Até ${store.maxInstallments}x sem juros`, text: "Em todos os cartões" },
+  { icon: CreditCard, title: `Até ${store.maxInstallments}x no cartão`, text: "Condições no pagamento" },
   { icon: Download, title: "Acesso imediato", text: "Produtos digitais na hora" },
-  { icon: Headset, title: "Atendimento humano", text: "Pelo WhatsApp, de seg. a sáb." },
+  { icon: Headset, title: "Atendimento humano", text: store.whatsapp ? "Por e-mail e WhatsApp" : "Por e-mail" },
 ];
 
 export function Benefits() {

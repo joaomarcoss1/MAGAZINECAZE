@@ -1,13 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck, Users } from "lucide-react";
-import { getCategory, getProductBySlug, getProducts, getRelatedProducts } from "@/lib/catalog/repository";
+import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck } from "lucide-react";
+import { getCategory, getKitDetails, getProductVariants, getProductBySlug, getProductImages, getProductReviews, getProducts, getProductRecommendations } from "@/lib/catalog/repository";
+import { productStructuredData } from "@/lib/catalog/seo";
+import { catalogImageSource } from "@/lib/catalog/image-origins";
+import { StorefrontSignal } from "@/components/layout/storefront-signal";
+import { JsonLd } from "@/components/ui/json-ld";
 import { isDigital, productTypeLabel } from "@/lib/catalog/types";
-import { store } from "@/lib/config";
-import { formatBRL, pixPrice } from "@/lib/format";
+import { isDemoMode, store } from "@/lib/config";
+import { isCatalogOnly } from "@/lib/env";
+import { RecentPurchases } from "@/components/product/recent-purchases";
+import { WishlistButton } from "@/components/product/wishlist-button";
+import { formatBRL, formatDate, pixPrice } from "@/lib/format";
+import { PresentationVideo } from "@/components/product/presentation-video";
+import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductCover } from "@/components/product/product-cover";
-import { AddToCartButton } from "@/components/product/add-to-cart-button";
+import { ProductPurchase } from "@/components/product/product-purchase";
+import { cartProduct } from "@/lib/catalog/product-display";
 import { ProductRail } from "@/components/product/product-card";
 import { Badge, badgeTone } from "@/components/ui/badge";
 import { Price } from "@/components/ui/price";
@@ -19,46 +29,58 @@ type Props = { params: Promise<{ slug: string }> };
 export const revalidate = 300;
 
 export async function generateStaticParams() {
-  return (await getProducts()).map((p) => ({ slug: p.slug }));
+  return (await getProducts({ sort: "mais-vendidos", limit: 500 })).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProductBySlug((await params).slug);
   if (!p) return {};
-  return { title: p.title, description: p.subtitle, openGraph: { title: p.title, description: p.subtitle } };
+  const title = p.seoTitle ?? p.title;
+  const description = p.seoDescription ?? p.subtitle;
+  const canonical = "/produto/" + encodeURIComponent(p.slug);
+  return { title, description, alternates: { canonical }, openGraph: { title, description, url: canonical } };
 }
 
 export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
-  const [category, related] = await Promise.all([
+  const catalogOnly = isCatalogOnly(process.env);
+  const [category, related, images, kitDetails, variants, reviews] = await Promise.all([
     getCategory(product.categorySlug),
-    getRelatedProducts(product),
+    getProductRecommendations(product),
+    getProductImages(product.id),
+    product.type === "fisico" ? getKitDetails(product.id) : null,
+    product.type === "fisico" ? getProductVariants([product.id]) : [],
+    getProductReviews(product.id),
   ]);
+  const companionVariants = catalogOnly ? [] : await getProductVariants(related.products.filter((item) => item.type === "fisico").map(({ id }) => id)).catch(() => null);
+  const companionProduct = related.products.find((item) => {
+    if (!companionVariants && item.type === "fisico") return false;
+    const options = (companionVariants ?? []).filter((variant) => variant.product_id === item.id);
+    return options.length ? options.some((variant) => variant.stock > 0) : (item.stock ?? 1) > 0;
+  });
+  const companion = companionProduct && {
+    product: { ...cartProduct(companionProduct), stock: companionProduct.stock },
+    variants: (companionVariants ?? []).filter((variant) => variant.product_id === companionProduct.id),
+  };
   const digital = isDigital(product);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.title,
-    description: product.subtitle,
-    aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewsCount },
-    offers: {
-      "@type": "Offer",
-      priceCurrency: "BRL",
-      price: (product.priceCents / 100).toFixed(2),
-      availability: "https://schema.org/InStock",
-    },
-  };
+  const kit = kitDetails?.items ?? [];
+  const image = catalogImageSource(product.imageUrl)?.url
+    ?? images.map((entry) => catalogImageSource(entry.url)?.url).find(Boolean);
+  const jsonLd = productStructuredData({
+    product, variants, image, origin: store.url, category, kitAvailable: kitDetails?.available ?? null, seller: store.name, catalogOnly,
+  });
 
   return (
     <div className="container-page py-8">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd data={jsonLd} />
+      <StorefrontSignal key={product.id} event="view_item" items={[{ id: product.id, quantity: 1 }]} />
       <nav className="mb-6 text-xs text-ink-500" aria-label="Trilha">
-        <Link href="/" className="hover:text-brand-700">Início</Link> <span className="mx-1">/</span>
+        <Link prefetch={false} href="/" className="hover:text-brand-700">Início</Link> <span className="mx-1">/</span>
         {category && (
           <>
-            <Link href={`/categoria/${category.slug}`} className="hover:text-brand-700">{category.name}</Link>
+            <Link prefetch={false} href={`/categoria/${category.slug}`} className="hover:text-brand-700">{category.name}</Link>
             <span className="mx-1">/</span>
           </>
         )}
@@ -67,8 +89,19 @@ export default async function ProductPage({ params }: Props) {
 
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[1.2fr_1fr]">
         <div>
-          <ProductCover product={product} size="hero" className="aspect-[4/3] rounded-3xl shadow-[var(--shadow-card)]" />
-          <div className="mt-4 grid grid-cols-3 gap-3 text-center text-xs">
+          {product.imageUrl || images.length > 0 ? (
+            <ProductGallery product={{ title: product.title, type: product.type, coverTheme: product.coverTheme, coverIcon: product.coverIcon, imageUrl: product.imageUrl }} images={images} />
+          ) : (
+            <ProductCover product={product} size="hero" className="aspect-[4/3] rounded-3xl shadow-[var(--shadow-card)]" />
+          )}
+          {product.presentationVideoId && <PresentationVideo id={product.presentationVideoId} title={product.title} />}
+          {!!kit.length && (
+            <section className="mt-4 rounded-xl border border-areia-200 p-4">
+              <h2 className="font-bold">O que vem no kit</h2>
+              <ul className="mt-2 space-y-1 text-sm">{kit.map((item, index) => <li key={index}>{item.quantity} × {item.title}</li>)}</ul>
+            </section>
+          )}
+          {!catalogOnly && <div className="mt-4 grid grid-cols-3 gap-3 text-center text-xs">
             {[
               { icon: Lock, t: "Compra 100% segura" },
               { icon: RotateCcw, t: "7 dias de garantia" },
@@ -78,7 +111,7 @@ export default async function ProductPage({ params }: Props) {
                 <I className="size-5 text-brand-500" /> {t}
               </div>
             ))}
-          </div>
+          </div>}
         </div>
 
         <div>
@@ -90,25 +123,27 @@ export default async function ProductPage({ params }: Props) {
           <p className="mt-2 text-lg text-ink-500">{product.subtitle}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
             <Rating value={product.rating} count={product.reviewsCount} size="md" />
-            <span className="flex items-center gap-1 text-sm text-ink-500">
-              <Users className="size-4" /> {product.soldCount.toLocaleString("pt-BR")} vendidos
-            </span>
+            {!isDemoMode && <RecentPurchases key={product.id} productId={product.id} />}
           </div>
 
           <div className="mt-6 rounded-2xl border border-areia-200 bg-white p-6 shadow-[var(--shadow-card)]">
-            <Price priceCents={product.priceCents} compareAtCents={product.compareAtCents} size="lg" />
-            <div className="mt-4 flex items-center gap-3 rounded-xl bg-mandacaru-50 p-3 text-sm text-mandacaru-700">
+            {variants.length === 0 && <>
+            <Price priceCents={product.priceCents} compareAtCents={product.compareAtCents} size="lg" catalogOnly={catalogOnly} />
+            {!catalogOnly && <div className="mt-4 flex items-center gap-3 rounded-xl bg-mandacaru-50 p-3 text-sm text-mandacaru-700">
               <QrCode className="size-5 shrink-0" />
               <span>
                 Pagando com Pix você economiza{" "}
                 <strong>{formatBRL(product.priceCents - pixPrice(product.priceCents))}</strong> ({store.pixDiscountPercent}% OFF).
               </span>
-            </div>
+            </div>}
+            </>}
             <div className="mt-5 grid gap-3">
-              <AddToCartButton product={product} buyNow size="lg" className="w-full" />
-              <AddToCartButton product={product} size="lg" className="w-full" />
+              {product.accessDays && <p className="text-sm font-semibold">Acesso por {product.accessDays} dias após a aprovação do pagamento</p>}
+              {catalogOnly ? <p className="text-sm font-medium text-ink-700">Compras temporariamente pausadas.</p> :
+                <ProductPurchase key={product.id} product={{ ...cartProduct(product), stock: product.stock }} variants={variants} companion={companion} />}
+              {!isDemoMode && <WishlistButton key={product.id} productId={product.id} returnPath={"/produto/" + product.slug} />}
             </div>
-            {product.stock !== null && product.stock < 30 && (
+            {!variants.length && product.stock !== null && product.stock < 30 && (
               <p className="mt-3 text-center text-sm font-semibold text-coral-600">
                 Restam apenas {product.stock} unidades!
               </p>
@@ -125,6 +160,26 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </div>
 
+      {!isDemoMode && (
+        <section className="mt-10 space-y-4 rounded-2xl border border-areia-200 bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-extrabold">Avaliações</h2>
+            <Link prefetch={false} href={"/conta/avaliar/" + product.id} className="text-sm font-semibold underline">Avaliar produto</Link>
+          </div>
+          {reviews.length === 0 ? <p className="text-sm">Ainda não há avaliações publicadas.</p> : (
+            <ul className="divide-y divide-areia-200">
+              {reviews.map((review) => (
+                <li key={review.id} className="space-y-2 py-4">
+                  <Rating value={review.score} />
+                  <p className="text-sm font-semibold">Compra verificada · {formatDate(review.created_at)}</p>
+                  <p className="whitespace-pre-wrap">{review.body}</p>
+                  {review.reply && <p className="whitespace-pre-wrap rounded-lg bg-areia-100 p-3 text-sm"><strong>Resposta da loja</strong><br />{review.reply}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <div className="mt-14 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
         <section className="rounded-2xl border border-areia-200 bg-white p-6 sm:p-8">
           <h2 className="text-xl font-extrabold">Sobre este produto</h2>
@@ -133,7 +188,7 @@ export default async function ProductPage({ params }: Props) {
         <section className="rounded-2xl border border-areia-200 bg-white p-6 sm:p-8">
           <h2 className="text-xl font-extrabold">Ficha técnica</h2>
           <dl className="mt-4 divide-y divide-areia-200 text-sm">
-            {Object.entries(product.specs).map(([k, v]) => (
+            {Object.entries(product.specs).filter(([field]) => !product.accessDays || field.toLowerCase() !== "acesso").map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 py-2.5">
                 <dt className="text-ink-500">{k}</dt>
                 <dd className="text-right font-semibold text-ink-900">{v}</dd>
@@ -149,10 +204,21 @@ export default async function ProductPage({ params }: Props) {
         </section>
       </div>
 
-      {related.length > 0 && (
+      {!!product.faq?.length && (
+        <section className="mt-10 space-y-3 rounded-2xl border border-areia-200 bg-white p-6">
+          <h2 className="text-xl font-extrabold">Perguntas frequentes</h2>
+          {product.faq.map(({ question, answer }, index) => (
+            <details key={index} className="rounded-lg border border-areia-200 p-4">
+              <summary className="cursor-pointer font-semibold">{question}</summary>
+              <p className="mt-2 whitespace-pre-wrap text-sm text-ink-700">{answer}</p>
+            </details>
+          ))}
+        </section>
+      )}
+      {related.products.length > 0 && (
         <section className="mt-16">
-          <SectionTitle title="Quem viu este, também comprou" />
-          <ProductRail products={related} />
+          <SectionTitle title={related.purchaseBased ? "Quem comprou também comprou" : "Produtos relacionados"} />
+          <ProductRail products={related.products} />
         </section>
       )}
     </div>

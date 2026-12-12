@@ -24,8 +24,8 @@
   --color-brand-600: #155a8c;
   --color-brand-700: #0f4772;
   --color-brand-800: #0c385b;
-  --color-brand-900: #0a2c47;
-  --color-brand-950: #061b2d;
+  --color-brand-900: #132943;
+  --color-brand-950: #0b1729;
 
   --color-sol-50: #fff4ec;
   --color-sol-100: #ffe4cf;
@@ -39,7 +39,7 @@
   --color-sol-900: #752b10;
 
   --color-caja-100: #fff6d6;
-  --color-caja-200: #ffeaa3;
+  --color-caja-200: #f8dfa8;
   --color-caja-300: #ffdb6e;
   --color-caja-400: #ffc93c;
   --color-caja-500: #f5b308;
@@ -51,11 +51,12 @@
   --color-mandacaru-500: #1f9d6b;
   --color-mandacaru-600: #158055;
   --color-mandacaru-700: #136646;
+  --color-mandacaru-800: #0e5238;
 
-  --color-areia-50: #fcfaf6;
-  --color-areia-100: #f7f2e9;
-  --color-areia-200: #ede5d6;
-  --color-areia-300: #ddd1bc;
+  --color-areia-50: #f8f7f3;
+  --color-areia-100: #f2efe7;
+  --color-areia-200: #e8e4da;
+  --color-areia-300: #d9d1c3;
 
   --color-ink-900: #1a1f2b;
   --color-ink-700: #3b4252;
@@ -75,11 +76,23 @@
   html {
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
+    scroll-padding-top: 13rem;
   }
   body {
-    background: var(--color-areia-50);
+    background-color: var(--color-areia-50);
+    isolation: isolate;
     color: var(--color-ink-900);
     font-family: var(--font-sans);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: #8d641f;
+    opacity: .065;
+    mask: url("/marca/caze-simbolo.webp") 1.5rem 2.5rem / 13rem repeat;
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
@@ -92,6 +105,16 @@
   :focus-visible {
     outline: 2px solid var(--color-brand-500);
     outline-offset: 2px;
+  }
+  header :focus-visible {
+    outline-color: var(--color-caja-400);
+    box-shadow: 0 0 0 2px var(--color-brand-950);
+  }
+  @media (min-width: 64rem) {
+    html { scroll-padding-top: 10rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
   }
 }
 
@@ -110,4 +133,132 @@
   @media (width >= 64rem) {
     padding-inline: 2rem;
   }
+}
+
+@layer components {
+  [data-department="audio"] {
+    --dept-strong: #5b21b6;
+    --dept-bright: #7c3aed;
+    --dept-surface: #e9d5ff;
+  }
+
+  [data-department="informatica"] {
+    --dept-strong: #1048a3;
+    --dept-bright: #1d61da;
+    --dept-surface: #bfdbfe;
+  }
+
+  [data-department="estudos"] {
+    --dept-strong: #984016;
+    --dept-bright: #ffd05c;
+    --dept-surface: #ffebac;
+  }
+
+  [data-department="livros"] {
+    --dept-strong: #075e53;
+    --dept-bright: #008374;
+    --dept-surface: #a7f3df;
+  }
+
+  .storefront-campaign {
+    background-color: var(--color-brand-950);
+    border: 1px solid #b38b4d;
+  }
+
+  .storefront-department {
+    color: white;
+    background: var(--dept-strong);
+  }
+
+  .storefront-department[data-department="estudos"] {
+    color: #4a2305;
+    background: #ffd05c;
+  }
+
+  .storefront-department:is(:hover, :focus-visible) {
+    box-shadow: 0 8px 20px -9px var(--dept-strong);
+  }
+
+  .storefront-product-stage {
+    background-color: color-mix(in srgb, var(--dept-surface) 68%, white);
+    border-bottom: 1px solid color-mix(in srgb, var(--dept-strong) 16%, white);
+  }
+
+  .storefront-card {
+    border: 1px solid color-mix(in srgb, var(--dept-strong) 55%, white);
+    border-top: 3px solid var(--dept-strong);
+  }
+
+  .storefront-department-badge,
+  .storefront-filter,
+  .storefront-product-link {
+    color: var(--dept-strong, #481692);
+    background-color: var(--dept-surface, #ede9fe);
+  }
+
+  .storefront-department-badge { background-color: #fff; }
+
+  .storefront-filter[aria-current="page"],
+  .storefront-product-link:is(:hover, :focus-visible) {
+    color: white;
+    background-color: var(--dept-strong, #481692);
+  }
+
+  .storefront-search:focus-within {
+    box-shadow: 0 0 0 2px var(--color-caja-300);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .storefront-enter {
+      animation: storefront-rise 480ms cubic-bezier(.2,.65,.3,1) both;
+    }
+
+    .storefront-delay-1 { animation-delay: 65ms; }
+    .storefront-delay-2 { animation-delay: 130ms; }
+    .storefront-delay-3 { animation-delay: 195ms; }
+
+    .storefront-hero-image {
+      animation: storefront-zoom-out 1100ms cubic-bezier(.2,.65,.3,1) both;
+    }
+
+    .storefront-action {
+      transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+    }
+
+    .storefront-action:active { transform: scale(.98); }
+
+    .storefront-arrow,
+    .storefront-product-image {
+      transition: transform 250ms cubic-bezier(.2,.65,.3,1);
+    }
+
+    .storefront-card {
+      transition: transform 240ms cubic-bezier(.2,.65,.3,1), box-shadow 240ms ease, border-color 240ms ease;
+    }
+
+    .group:focus-within .storefront-arrow { transform: translateX(3px); }
+
+    @media (hover: hover) and (pointer: fine) {
+      .storefront-department:hover { transform: translateY(-3px); }
+      .group:hover .storefront-arrow { transform: translateX(3px); }
+      .storefront-card:hover { transform: translateY(-5px); }
+      .storefront-card:hover .storefront-product-image { transform: scale(1.06); }
+    }
+  }
+
+  .storefront-card:hover,
+  .storefront-card:focus-within {
+    border-color: var(--dept-strong);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+@keyframes storefront-rise {
+  from { transform: translateY(10px); }
+  to { transform: translateY(0); }
+}
+
+@keyframes storefront-zoom-out {
+  from { transform: scale(1.045); }
+  to { transform: scale(1); }
 }
