@@ -23,11 +23,11 @@ O azul organiza, o verde tranquiliza (dinheiro e Pix) e o amarelo destaca.
 
 As fontes são servidas pelo próprio site (pacotes `@fontsource`), sem depender do Google Fonts.
 
-A barra principal e o rodapé usam azul-marinho sólido, com detalhes dourados. O fundo areia recebe o símbolo da marca em repetição discreta. Áudio usa violeta, Informática usa azul, Estudos usa âmbar e Livros usa turquesa. Os cartões têm contorno na cor do departamento.
+A barra principal e o rodapé usam azul-marinho sólido, com detalhes dourados. O fundo areia recebe uma única marca-d’água em grande escala. Áudio usa violeta, Informática usa azul, Estudos usa âmbar e Livros usa turquesa. Os cartões têm contorno na cor do departamento.
 
-O símbolo da marca em `public/marca/caze-simbolo.webp` e o ícone em `src/app/icon.png` foram produzidos a partir da imagem do ImageGen integrado. Texto usado na geração:
+O monograma em `public/marca/caze-monograma.webp` une um C serifado ao contorno de uma sacola. Ele aparece também no ícone `src/app/icon.png`. A arte foi gerada no ImageGen integrado com esta descrição:
 
-> Create one refined logo SYMBOL for Brazilian premium retail brand Magazine Cazé. Transparent background, a single flat SOLID burnished light gold (#dfaf62) emblem, no text or letters, no surrounding badge. Combine a rising sun (small perfect gold circle) with an abstract open magazine or book formed by three broad, flowing and crisply separated page strokes which recall Atlantic ocean waves. Compact approximately square composition. Simple geometry, generous negative space, crisp edges, small-size legibility, quiet sophistication. Center the emblem and make it use 80% of canvas. No gradient, lighting, texture, shadow, border, mockup or additional variants. True alpha transparency.
+> Design ONE elegant retail brand emblem for Magazine Cazé, a premium Brazilian online department store. Make it sophisticated, distinctive and restrained, inspired by the precision of contemporary editorial lettering. The dominant element is a custom champagne-gold letter C with graceful thick-and-thin engraved serif curves and finely cut terminals. Surround it with a slender continuous rounded trapezoid contour and a compact arched handle that quietly suggest a shopping bag. The interior must be completely transparent aside from the C. C centered and comfortably separated from the contour. Outer line thick enough for a 24px icon; proportioned vertical emblem with optically balanced spacing. All shapes flat solid warm champagne gold #dcad66 on a fully transparent background. No background, no words beyond C, no extra marks, no waves, no gradients, no shading, no mockup, no ornamental frame. Keep it clear and readable at 24–48px but beautiful as a large watermark. Show only the final mark, square canvas, emblem occupies 80% of the height.
 
 O banner editorial `public/editorial/estudio-em-cores.webp` foi gerado pelo ImageGen integrado. Texto usado na geração:
 
