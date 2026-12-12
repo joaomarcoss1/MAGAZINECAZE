@@ -39,7 +39,7 @@ export async function Footer() {
     ? { ...group, links: group.links.filter(({ href }) => href === "/ajuda" || href === "/guias") }
     : group);
   return (
-    <footer className="mt-16 border-t border-brand-800 bg-linear-to-br from-brand-950 to-brand-900 text-brand-100">
+    <footer className="mt-16 border-t border-caja-300/45 bg-brand-950 text-brand-100">
       <div className="container-page grid gap-10 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="space-y-4">
           <Logo light />

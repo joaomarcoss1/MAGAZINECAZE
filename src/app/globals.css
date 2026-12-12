@@ -80,12 +80,19 @@
   }
   body {
     background-color: var(--color-areia-50);
-    background-image:
-      radial-gradient(ellipse 54rem 55rem at 97% 3rem, #d5ccff, transparent 78%),
-      radial-gradient(ellipse 44rem 50rem at 0% 30rem, #ffcfbc, transparent 82%),
-      radial-gradient(ellipse 52rem 70rem at 95% 80rem, #b3efec, transparent 85%);
+    isolation: isolate;
     color: var(--color-ink-900);
     font-family: var(--font-sans);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: #8d641f;
+    opacity: .065;
+    mask: url("/marca/caze-simbolo.webp") 1.5rem 2.5rem / 13rem repeat;
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
@@ -154,17 +161,18 @@
   }
 
   .storefront-campaign {
-    background: linear-gradient(113deg, #481692 0%, #5224b5 44%, #10388a 100%);
+    background-color: var(--color-brand-950);
+    border: 1px solid #b38b4d;
   }
 
   .storefront-department {
     color: white;
-    background: linear-gradient(125deg, var(--dept-strong), var(--dept-bright));
+    background: var(--dept-strong);
   }
 
   .storefront-department[data-department="estudos"] {
     color: #4a2305;
-    background: linear-gradient(125deg, #ffb84d, #ffe170);
+    background: #ffd05c;
   }
 
   .storefront-department:is(:hover, :focus-visible) {
@@ -172,9 +180,13 @@
   }
 
   .storefront-product-stage {
-    background: radial-gradient(circle at 73% 18%, #fff9, transparent 58%),
-      linear-gradient(145deg, var(--dept-surface), color-mix(in srgb, var(--dept-bright) 33%, var(--dept-surface)));
-    border-top: 4px solid var(--dept-bright);
+    background-color: color-mix(in srgb, var(--dept-surface) 68%, white);
+    border-bottom: 1px solid color-mix(in srgb, var(--dept-strong) 16%, white);
+  }
+
+  .storefront-card {
+    border: 1px solid color-mix(in srgb, var(--dept-strong) 55%, white);
+    border-top: 3px solid var(--dept-strong);
   }
 
   .storefront-department-badge,
@@ -199,11 +211,6 @@
   @media (prefers-reduced-motion: no-preference) {
     .storefront-enter {
       animation: storefront-rise 480ms cubic-bezier(.2,.65,.3,1) both;
-    }
-
-    .storefront-campaign {
-      background-size: 130% 100%;
-      animation: storefront-color-arrival 850ms ease-out both;
     }
 
     .storefront-delay-1 { animation-delay: 65ms; }
@@ -241,6 +248,7 @@
 
   .storefront-card:hover,
   .storefront-card:focus-within {
+    border-color: var(--dept-strong);
     box-shadow: var(--shadow-lift);
   }
 }
@@ -253,10 +261,4 @@
 @keyframes storefront-zoom-out {
   from { transform: scale(1.045); }
   to { transform: scale(1); }
-}
-
-
-@keyframes storefront-color-arrival {
-  from { background-position: 100% 50%; }
-  to { background-position: 0% 50%; }
 }

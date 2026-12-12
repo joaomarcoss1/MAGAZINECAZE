@@ -1,29 +1,23 @@
+import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/format";
 
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 40 40" className={className} aria-hidden>
-      <rect width="40" height="40" rx="11" fill="#f66510" />
-      <circle cx="20" cy="19" r="8" fill="#ffc93c" />
-      <g stroke="#ffc93c" strokeWidth="2" strokeLinecap="round">
-        <path d="M20 5.5v3M8.5 10.5l2 2M31.5 10.5l-2 2M5.5 19h3M31.5 19h3" />
-      </g>
-      <path d="M4 27c4-3 8-3 12 0s8 3 12 0 8-3 8 0v9H4z" fill="#0f4772" />
-      <path d="M4 31c4-3 8-3 12 0s8 3 12 0 8-3 8 0" fill="none" stroke="#7bb6dc" strokeWidth="1.5" />
-    </svg>
+    <Image src="/marca/caze-simbolo.webp" alt="" aria-hidden width={56} height={56}
+      className={cn("object-contain", className)} />
   );
 }
 
 export function Logo({ light = false, className }: { light?: boolean; className?: string }) {
   return (
-    <Link prefetch={false} href="/" className={cn("flex items-center gap-2.5", className)}>
-      <LogoMark className="size-10 shrink-0" />
+    <Link prefetch={false} href="/" className={cn("inline-flex items-center gap-2.5", className)}>
+      <LogoMark className="size-11 shrink-0" />
       <span className="leading-none">
-        <span className={cn("block text-[11px] font-semibold uppercase tracking-[0.2em]", light ? "text-brand-200" : "text-brand-500")}>
+        <span className={cn("block text-[11px] font-semibold uppercase tracking-[0.2em]", light ? "text-caja-200" : "text-brand-700")}>
           Magazine{" "}
         </span>
-        <span className={cn("block font-display text-2xl font-extrabold tracking-tight", light ? "text-white" : "text-brand-800")}>
+        <span className={cn("block font-serif text-[1.75rem] font-semibold tracking-tight", light ? "text-white" : "text-brand-800")}>
           Cazé
         </span>
       </span>

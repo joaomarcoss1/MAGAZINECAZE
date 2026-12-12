@@ -11,7 +11,7 @@ const sections = [
 
 export function EditorialDepartments() {
   return (
-    <nav aria-label="Explore por departamento" className="rounded-2xl border border-violet-200 bg-white/90 p-3 shadow-card sm:p-4">
+    <nav aria-label="Explore por departamento" className="rounded-2xl border border-areia-300 bg-white/90 p-3 shadow-card sm:p-4">
       <h2 className="mb-3 px-1 text-base font-bold text-brand-950">Explore por departamento</h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         {sections.map(({ slug, summary, icon: Icon }) => (

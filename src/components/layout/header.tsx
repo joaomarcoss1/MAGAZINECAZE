@@ -29,7 +29,7 @@ export async function Header() {
         </div>
       </div>}
 
-      <div className="storefront-campaign">
+      <div className="border-b border-caja-300/45 bg-brand-950">
         <div className="container-page flex flex-wrap items-center gap-x-6 gap-y-3 py-3 lg:flex-nowrap">
           <Logo light />
           {externalOnly ? (

@@ -23,7 +23,11 @@ O azul organiza, o verde tranquiliza (dinheiro e Pix) e o amarelo destaca.
 
 As fontes são servidas pelo próprio site (pacotes `@fontsource`), sem depender do Google Fonts.
 
-A vitrine usa violeta e azul royal nas áreas de destaque, com coral e amarelo no banner. Áudio usa violeta, Informática usa azul, Estudos usa âmbar e Livros usa turquesa. Os cartões, filtros e atalhos herdam a cor do departamento.
+A barra principal e o rodapé usam azul-marinho sólido, com detalhes dourados. O fundo areia recebe o símbolo da marca em repetição discreta. Áudio usa violeta, Informática usa azul, Estudos usa âmbar e Livros usa turquesa. Os cartões têm contorno na cor do departamento.
+
+O símbolo da marca em `public/marca/caze-simbolo.webp` e o ícone em `src/app/icon.png` foram produzidos a partir da imagem do ImageGen integrado. Texto usado na geração:
+
+> Create one refined logo SYMBOL for Brazilian premium retail brand Magazine Cazé. Transparent background, a single flat SOLID burnished light gold (#dfaf62) emblem, no text or letters, no surrounding badge. Combine a rising sun (small perfect gold circle) with an abstract open magazine or book formed by three broad, flowing and crisply separated page strokes which recall Atlantic ocean waves. Compact approximately square composition. Simple geometry, generous negative space, crisp edges, small-size legibility, quiet sophistication. Center the emblem and make it use 80% of canvas. No gradient, lighting, texture, shadow, border, mockup or additional variants. True alpha transparency.
 
 O banner editorial `public/editorial/estudio-em-cores.webp` foi gerado pelo ImageGen integrado. Texto usado na geração:
 
