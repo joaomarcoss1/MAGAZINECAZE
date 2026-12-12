@@ -26,7 +26,7 @@ export default async function SelectionPage({ searchParams }: Props) {
 
   return (
     <div className="container-page space-y-7 py-8 sm:py-12">
-      <div className="overflow-hidden rounded-[1.6rem] border border-brand-800 bg-[radial-gradient(ellipse_at_90%_12%,var(--color-brand-700),var(--color-brand-950)_68%)] px-6 py-9 text-white shadow-lift sm:px-10">
+      <div className="storefront-campaign overflow-hidden rounded-[1.6rem] px-6 py-9 text-white shadow-lift sm:px-10">
         <h1 className="storefront-enter font-serif text-4xl font-normal tracking-tight sm:text-6xl">Seleção Magazine Cazé</h1>
         <p className="storefront-enter storefront-delay-1 mt-3 max-w-lg text-brand-100">Ferramentas para estudar e trabalhar, com links para fabricantes e varejistas.</p>
       </div>
@@ -42,8 +42,8 @@ export default async function SelectionPage({ searchParams }: Props) {
             const filter = new URLSearchParams();
             if (slug) filter.set("categoria", slug);
             if (query) filter.set("q", query);
-            return <Link key={label} prefetch={false} href={filter.size ? "/selecao?" + filter : "/selecao"} aria-current={selected ? "page" : undefined}
-              className={selected ? "storefront-action inline-flex min-h-10 items-center rounded-full bg-brand-900 px-4 text-sm font-semibold text-white" : "storefront-action inline-flex min-h-10 items-center rounded-full border border-brand-200 bg-white px-4 text-sm font-semibold text-brand-800 hover:bg-brand-50"}>
+            return <Link key={label} data-department={slug || undefined} prefetch={false} href={filter.size ? "/selecao?" + filter : "/selecao"} aria-current={selected ? "page" : undefined}
+              className="storefront-action storefront-filter inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold">
               {label}
             </Link>;
           })}

@@ -29,7 +29,7 @@ export async function Header() {
         </div>
       </div>}
 
-      <div className="bg-linear-to-r from-brand-950 via-brand-900 to-brand-800">
+      <div className="storefront-campaign">
         <div className="container-page flex flex-wrap items-center gap-x-6 gap-y-3 py-3 lg:flex-nowrap">
           <Logo light />
           {externalOnly ? (
@@ -86,8 +86,8 @@ export async function Header() {
             {externalOnly ? "Seleção da vitrine" : "Catálogo"}
           </Link>
           {externalOnly && Object.entries(editorialDepartments).map(([slug, name]) => (
-            <Link key={slug} prefetch={false} href={"/selecao?categoria=" + slug}
-              className="storefront-action shrink-0 rounded-full px-3 py-1.5 text-sm font-medium text-ink-700 hover:bg-brand-50 hover:text-brand-800">
+            <Link key={slug} data-department={slug} prefetch={false} href={"/selecao?categoria=" + slug}
+              className="storefront-action storefront-filter shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold">
               {name}
             </Link>
           ))}

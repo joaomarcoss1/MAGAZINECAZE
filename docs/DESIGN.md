@@ -23,11 +23,13 @@ O azul organiza, o verde tranquiliza (dinheiro e Pix) e o amarelo destaca.
 
 As fontes são servidas pelo próprio site (pacotes `@fontsource`), sem depender do Google Fonts.
 
-A vitrine usa azul profundo (`#0B1729`), areia e cajá suave (`#F8DFA8`). O fundo claro com gradientes serve de base para os cartões e a faixa de departamentos. A busca da seleção combina nome, marca e departamento.
+A vitrine usa violeta e azul royal nas áreas de destaque, com coral e amarelo no banner. Áudio usa violeta, Informática usa azul, Estudos usa âmbar e Livros usa turquesa. Os cartões, filtros e atalhos herdam a cor do departamento.
 
-A imagem editorial em `public/editorial/estudio-atlantico.webp` foi gerada pelo ImageGen. O pedido descrevia uma fotografia de estúdio em azul profundo, iluminação âmbar, livros e fones de ouvido à direita e espaço livre à esquerda para o título.
+O banner editorial `public/editorial/estudio-em-cores.webp` foi gerado pelo ImageGen integrado. Texto usado na geração:
 
-A seleção usa imagens dos modelos [JBL Tune 520BT](https://images.kabum.com.br/produtos/fotos/sync_mirakl/466380/xlarge/Headphone-Sem-Fio-JBL-Tune-520bt-Bluetooth-Bateria-At-57Hrs-Comando-De-Voz-Preto_1794418714.png), [Logitech C270](https://images.kabum.com.br/produtos/fotos/37697/webcam-hd-logitech-c270-720p-30-fps-microfone-integrado-usb-2-0-960-000694_1780946241_original.jpg) e [Casio fx-82MS-2](https://images7.kabum.com.br/produtos/fotos/sync_mirakl/319397/xlarge/Calculadora-Cient-fica-Casio-2ND-Edition-Preto-FX-82MS-2W_1781272122.jpg). Cada cartão aponta para a página oficial do fabricante.
+> Wide 3:2 premium Brazilian ecommerce campaign background, bold COLOR. Left 45% smooth deep royal violet gradient, perfectly clean for overlaid white type, no elements there. On the RIGHT: photoreal coral headphones, vivid turquoise notebooks, yellow pencil, lilac unbranded calculator, on sculptural warm mango and pink curved platforms, with saturated cobalt and lilac studio backdrop and crisp diagonal sunshine. Modern Brazilian editorial design, sophisticated materials, sculptural color-blocking, polished and joyous. Balanced layout, right crop mobile safe. No letters, no logos, no watermarks, no text.
+
+Os cartões têm fotos e capas dos produtos, com links para fabricantes, editoras ou varejistas. As imagens dos itens acrescentados nesta versão vieram das páginas da Logitech e da Editora Sextante. As transições da vitrine respeitam `prefers-reduced-motion`.
 
 ## Componentes base (`src/components/ui`)
 - `Button` / `ButtonLink`: variantes `buy` (laranja), `primary` (azul), `outline`, `ghost` e `pix` (verde).

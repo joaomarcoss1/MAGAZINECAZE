@@ -5,19 +5,19 @@ import { editorialDepartments, editorialProducts, type EditorialProduct } from "
 
 export function EditorialProducts({ products, heading: Heading = "h3" }: { products: readonly EditorialProduct[]; heading?: "h2" | "h3" }) {
   return (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+    <ul className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 xl:gap-5">
       {products.map(({ title, description, vendor, href, department, image, retailer }) => (
-        <li key={title} className="storefront-card group flex flex-col overflow-hidden rounded-[1.35rem] border border-areia-300/80 bg-white shadow-card hover:border-brand-300 focus-within:border-brand-400">
-          <div className="relative grid aspect-[16/10] place-items-center overflow-hidden border-b border-areia-200 bg-linear-to-br from-white via-areia-50 to-brand-50 p-5">
-            <span className="absolute left-4 top-4 z-10 rounded-full border border-white bg-white/95 px-3 py-1.5 text-xs font-semibold text-brand-900">{editorialDepartments[department]}</span>
-            <Image src={image} alt={title} width={600} height={600} sizes="(min-width: 1024px) 320px, (min-width: 640px) 45vw, 85vw" className="storefront-product-image size-full max-h-48 object-contain mix-blend-multiply" />
+        <li key={title} data-department={department} className="storefront-card group flex min-w-0 flex-col overflow-hidden rounded-[1.35rem] border border-areia-300/80 bg-white shadow-card hover:border-brand-300 focus-within:border-brand-400">
+          <div className="storefront-product-stage relative grid aspect-[1/1] place-items-center overflow-hidden p-4 sm:aspect-[16/11]">
+            <span className="storefront-department-badge absolute left-2 top-2 z-10 rounded-full px-2.5 py-1 text-xs font-semibold sm:left-4 sm:top-4">{editorialDepartments[department]}</span>
+            <Image src={image} alt={title} width={600} height={600} sizes="(min-width: 1280px) 280px, (min-width: 768px) 32vw, (min-width: 380px) 48vw, 90vw" className="storefront-product-image size-full max-h-48 object-contain mix-blend-multiply" />
           </div>
-          <div className="flex flex-1 flex-col p-5 sm:p-6">
+          <div className="flex flex-1 flex-col p-3 sm:p-5">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-700">{vendor}</p>
-            <Heading className="mt-1 text-xl font-bold leading-tight">{title}</Heading>
-            <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-700">{description}</p>
-            <a href={href} className="storefront-action mt-5 inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-brand-100 bg-brand-50 px-4 text-sm font-semibold text-brand-900 hover:border-brand-400 hover:bg-brand-100">
-              {retailer ? "Ver na loja " + retailer : "Ver no site da " + vendor} <ArrowUpRight className="storefront-arrow size-4" aria-hidden />
+            <Heading className="mt-1 text-sm font-bold leading-tight sm:text-lg">{title}</Heading>
+            <p className="mt-2 flex-1 text-xs leading-relaxed sm:text-sm text-ink-700">{description}</p>
+            <a href={href} className="storefront-action storefront-product-link mt-4 inline-flex min-h-11 w-full items-center justify-between gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold sm:px-3 sm:text-sm">
+              {retailer ? "Ver na loja " + retailer : "Ver no site da " + vendor} <ArrowUpRight className="storefront-arrow size-4 shrink-0" aria-hidden />
             </a>
           </div>
         </li>
@@ -28,11 +28,11 @@ export function EditorialProducts({ products, heading: Heading = "h3" }: { produ
 
 export function EditorialSelection() {
   return (
-    <section id="selecao" aria-labelledby="selection-title" className="rounded-[1.6rem] border border-areia-200 bg-linear-to-br from-white/85 to-brand-50/60 p-4 sm:p-7">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <section id="selecao" aria-labelledby="selection-title" className="rounded-[1.6rem] border border-violet-200 bg-white/70 p-3 sm:p-6">
+      <div className="storefront-campaign mb-5 flex flex-wrap items-end justify-between gap-4 rounded-2xl p-5 text-white sm:p-7">
         <div>
           <h2 id="selection-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">Seleção para estudar e trabalhar</h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-700">Consulte os detalhes e a disponibilidade na página de cada produto.</p>
+          <p className="mt-2 text-sm leading-relaxed text-violet-100">{editorialProducts.length} produtos para descobrir. Consulte a disponibilidade nos sites parceiros.</p>
         </div>
         <Link href="/selecao" prefetch={false} className="storefront-action group inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand-200 bg-white px-4 text-sm font-semibold text-brand-800 hover:bg-brand-50">
           Explorar seleção <ArrowRight className="storefront-arrow size-4" aria-hidden />

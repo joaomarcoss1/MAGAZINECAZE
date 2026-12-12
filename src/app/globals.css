@@ -81,8 +81,9 @@
   body {
     background-color: var(--color-areia-50);
     background-image:
-      radial-gradient(ellipse 48rem 48rem at 95% 4rem, rgb(198 218 233 / 0.42), transparent 75%),
-      radial-gradient(ellipse 42rem 42rem at 4% 33rem, rgb(242 221 186 / 0.24), transparent 75%);
+      radial-gradient(ellipse 54rem 55rem at 97% 3rem, #d5ccff, transparent 78%),
+      radial-gradient(ellipse 44rem 50rem at 0% 30rem, #ffcfbc, transparent 82%),
+      radial-gradient(ellipse 52rem 70rem at 95% 80rem, #b3efec, transparent 85%);
     color: var(--color-ink-900);
     font-family: var(--font-sans);
   }
@@ -128,6 +129,69 @@
 }
 
 @layer components {
+  [data-department="audio"] {
+    --dept-strong: #5b21b6;
+    --dept-bright: #7c3aed;
+    --dept-surface: #e9d5ff;
+  }
+
+  [data-department="informatica"] {
+    --dept-strong: #1048a3;
+    --dept-bright: #1d61da;
+    --dept-surface: #bfdbfe;
+  }
+
+  [data-department="estudos"] {
+    --dept-strong: #984016;
+    --dept-bright: #ffd05c;
+    --dept-surface: #ffebac;
+  }
+
+  [data-department="livros"] {
+    --dept-strong: #075e53;
+    --dept-bright: #008374;
+    --dept-surface: #a7f3df;
+  }
+
+  .storefront-campaign {
+    background: linear-gradient(113deg, #481692 0%, #5224b5 44%, #10388a 100%);
+  }
+
+  .storefront-department {
+    color: white;
+    background: linear-gradient(125deg, var(--dept-strong), var(--dept-bright));
+  }
+
+  .storefront-department[data-department="estudos"] {
+    color: #4a2305;
+    background: linear-gradient(125deg, #ffb84d, #ffe170);
+  }
+
+  .storefront-department:is(:hover, :focus-visible) {
+    box-shadow: 0 8px 20px -9px var(--dept-strong);
+  }
+
+  .storefront-product-stage {
+    background: radial-gradient(circle at 73% 18%, #fff9, transparent 58%),
+      linear-gradient(145deg, var(--dept-surface), color-mix(in srgb, var(--dept-bright) 33%, var(--dept-surface)));
+    border-top: 4px solid var(--dept-bright);
+  }
+
+  .storefront-department-badge,
+  .storefront-filter,
+  .storefront-product-link {
+    color: var(--dept-strong, #481692);
+    background-color: var(--dept-surface, #ede9fe);
+  }
+
+  .storefront-department-badge { background-color: #fff; }
+
+  .storefront-filter[aria-current="page"],
+  .storefront-product-link:is(:hover, :focus-visible) {
+    color: white;
+    background-color: var(--dept-strong, #481692);
+  }
+
   .storefront-search:focus-within {
     box-shadow: 0 0 0 2px var(--color-caja-300);
   }
@@ -135,6 +199,11 @@
   @media (prefers-reduced-motion: no-preference) {
     .storefront-enter {
       animation: storefront-rise 480ms cubic-bezier(.2,.65,.3,1) both;
+    }
+
+    .storefront-campaign {
+      background-size: 130% 100%;
+      animation: storefront-color-arrival 850ms ease-out both;
     }
 
     .storefront-delay-1 { animation-delay: 65ms; }
@@ -163,6 +232,7 @@
     .group:focus-within .storefront-arrow { transform: translateX(3px); }
 
     @media (hover: hover) and (pointer: fine) {
+      .storefront-department:hover { transform: translateY(-3px); }
       .group:hover .storefront-arrow { transform: translateX(3px); }
       .storefront-card:hover { transform: translateY(-5px); }
       .storefront-card:hover .storefront-product-image { transform: scale(1.06); }
@@ -183,4 +253,10 @@
 @keyframes storefront-zoom-out {
   from { transform: scale(1.045); }
   to { transform: scale(1); }
+}
+
+
+@keyframes storefront-color-arrival {
+  from { background-position: 100% 50%; }
+  to { background-position: 0% 50%; }
 }
