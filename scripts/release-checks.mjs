@@ -87,6 +87,13 @@ export async function checkRelease(input, productSlug, { request = fetch, revisi
     ["Sondagem operacional exige credencial", "/api/cron/sondar-operacao", (response) =>
       response.status === 401 ? true : "A rota deve responder HTTP 401 sem credenciais."],
   ];
+  if (catalogOnly) checks.push(["Seleção externa com busca", "/selecao", async (response) => {
+    const html = page(response);
+    if (html !== true) return html;
+    const body = await response.text();
+    if (!/<h1[^>]*>Seleção Magazine Cazé<\/h1>/u.test(body)) return "Título da seleção externa ausente.";
+    return /<form[^>]*aria-label="Filtrar seleção"[^>]*>/u.test(body) ? true : "Busca da seleção externa ausente.";
+  }]);
   if (productSlug) checks.push(["Produto público", "/produto/" + productSlug, page]);
 
   return Promise.all(checks.map(async ([label, path, verify]) => {

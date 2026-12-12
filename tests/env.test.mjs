@@ -129,12 +129,20 @@ test("sondagem de release usa apenas GET e sinaliza perda de proteção ou domí
   assert.equal(clean.length, 7);
   assert.ok(clean.every(({ ok }) => ok));
   const editorial = async (url, options) => {
+    if (url.pathname === "/selecao") return new Response(
+      '<h1>Seleção Magazine Cazé</h1><form role="search" aria-label="Filtrar seleção"></form>', { headers: html },
+    );
     if (url.pathname === "/") return new Response('<main id="selecao">Magazine Cazé</main>', { headers: html });
     if (url.pathname === "/checkout") return new Response("Finalizar compra. Compras temporariamente pausadas", { headers: html });
     return fixture(false)(url, options);
   };
   const catalog = await checkRelease(site, undefined, { request: editorial, catalogOnly: true });
+  assert.equal(catalog.length, 7);
   assert.ok(catalog.every(({ ok }) => ok));
+  const withoutSearch = await checkRelease(site, undefined, { catalogOnly: true, request: (url, options) =>
+    url.pathname === "/selecao" ? new Response("<h1>Seleção Magazine Cazé</h1>", { headers: html }) : editorial(url, options),
+  });
+  assert.equal(withoutSearch.find(({ label }) => label === "Seleção externa com busca").detail, "Busca da seleção externa ausente.");
   const wrongMode = await checkRelease(site, undefined, { request: fixture(false), catalogOnly: true });
   assert.match(wrongMode[0].detail, /seleção externa/);
   assert.match(wrongMode[1].detail, /deve informar a pausa/);
