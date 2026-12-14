@@ -174,3 +174,23 @@ test("os guias apresentam a integração e os planos previstos do Veritas", asyn
   await expect(plans.getByText(/quando as assinaturas forem ativadas/)).toBeVisible();
   await expect(plans.getByRole("link", { name: "Consultar no Veritas" })).toHaveAttribute("href", "https://veritas-uniclass.vercel.app/financeiro");
 });
+
+test("a barra lateral começa na borda em telas largas e oferece atalhos", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/");
+  const sidebar = page.locator("main aside");
+  const bounds = await sidebar.boundingBox();
+  expect(bounds?.x).toBe(0);
+  expect(bounds?.height).toBeGreaterThan(900);
+  const shortcuts = sidebar.getByRole("navigation", { name: "Mais da vitrine" });
+  await expect(shortcuts.getByRole("link")).toHaveCount(6);
+  await expect(shortcuts.getByRole("link", { name: "Planos do Veritas" })).toHaveAttribute("href", "/guias#veritas-planos");
+  await expect(shortcuts.getByRole("link", { name: "Central de ajuda" })).toHaveAttribute("href", "/ajuda");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await sidebar.locator("summary").click();
+  await expect(shortcuts).toBeHidden();
+  await sidebar.locator("summary").click();
+  await expect(shortcuts).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

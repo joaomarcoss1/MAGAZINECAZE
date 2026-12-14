@@ -29,9 +29,9 @@ export default async function HomePage() {
         "@context": "https://schema.org", "@type": "Organization", "@id": new URL("/#loja", store.url).href,
         name: store.name, url: store.url, email: store.supportEmail, ...(store.legalName && { legalName: store.legalName }),
       }} />
-      <div className="container-page grid gap-5 pt-5 sm:gap-7 sm:pt-7 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="grid w-full gap-5 px-4 pt-5 sm:gap-7 sm:pt-7 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-0 lg:p-0 xl:grid-cols-[20rem_minmax(0,1fr)]">
         <EditorialDepartments />
-        <div className="min-w-0 space-y-8 sm:space-y-10">
+        <div className="mx-auto w-full min-w-0 max-w-[94rem] space-y-8 sm:space-y-10 lg:px-6 lg:pt-7 xl:px-8">
           <Hero hasCatalog={newest.length > 0} />
           <SalesEbookSpotlight />
           {newest.length > 0 && !isCatalogOnly(process.env) && <Benefits />}
