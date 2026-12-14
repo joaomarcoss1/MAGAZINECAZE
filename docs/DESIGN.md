@@ -25,9 +25,9 @@ As fontes são servidas pelo próprio site (pacotes `@fontsource`), sem depender
 
 A barra principal e o rodapé usam azul-marinho sólido, com detalhes dourados. O fundo areia recebe uma única marca-d’água em grande escala. Áudio usa violeta, Informática usa azul, Estudos usa âmbar e Livros usa turquesa. Os cartões têm contorno na cor do departamento.
 
-O monograma em `public/marca/caze-monograma.webp` une um C serifado ao contorno de uma sacola. Ele aparece também no ícone `src/app/icon.png`. A arte foi gerada no ImageGen integrado com esta descrição:
+O símbolo em `public/marca/caze-clique.webp` combina o C de Cazé com a forma de um cursor para remeter à experiência de compra online. Ele aparece no cabeçalho, no rodapé, na marca-d’água e no ícone `src/app/icon.png`. A arte foi gerada no ImageGen integrado com esta descrição:
 
-> Design ONE elegant retail brand emblem for Magazine Cazé, a premium Brazilian online department store. Make it sophisticated, distinctive and restrained, inspired by the precision of contemporary editorial lettering. The dominant element is a custom champagne-gold letter C with graceful thick-and-thin engraved serif curves and finely cut terminals. Surround it with a slender continuous rounded trapezoid contour and a compact arched handle that quietly suggest a shopping bag. The interior must be completely transparent aside from the C. C centered and comfortably separated from the contour. Outer line thick enough for a 24px icon; proportioned vertical emblem with optically balanced spacing. All shapes flat solid warm champagne gold #dcad66 on a fully transparent background. No background, no words beyond C, no extra marks, no waves, no gradients, no shading, no mockup, no ornamental frame. Keep it clear and readable at 24–48px but beautiful as a large watermark. Show only the final mark, square canvas, emblem occupies 80% of the height.
+> undefined
 
 O banner editorial `public/editorial/estudio-em-cores.webp` foi gerado pelo ImageGen integrado. Texto usado na geração:
 

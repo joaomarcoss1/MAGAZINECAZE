@@ -4,7 +4,7 @@ import { cn } from "@/lib/format";
 
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <Image src="/marca/caze-monograma.webp" alt="" aria-hidden unoptimized width={56} height={56}
+    <Image src="/marca/caze-clique.webp" alt="" aria-hidden unoptimized width={56} height={56}
       className={cn("object-contain", className)} />
   );
 }

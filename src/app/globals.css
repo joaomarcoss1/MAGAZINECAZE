@@ -92,7 +92,7 @@
     pointer-events: none;
     background-color: #8d641f;
     opacity: .12;
-    mask-image: url("/marca/caze-monograma.webp");
+    mask-image: url("/marca/caze-clique.webp");
     mask-position: calc(50% + min(24vw, 22rem)) center;
     mask-size: min(112vw, 88rem);
     mask-repeat: no-repeat;
