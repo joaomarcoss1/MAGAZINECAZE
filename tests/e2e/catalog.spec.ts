@@ -161,3 +161,16 @@ test("a vitrine destaca a coleção, a conta e o carrinho", async ({ page }) => 
   await expect(page.getByText("Compras da coleção em breve.")).toBeVisible();
   await expect(collection.locator('a[href$=".pdf"]')).toHaveCount(0);
 });
+
+test("os guias apresentam a integração e os planos previstos do Veritas", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Categorias" }).getByRole("link", { name: "Guias de estudo" }).click();
+  await expect(page.getByRole("heading", { name: "Veritas UniClass", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Começar grátis no Veritas" })).toHaveAttribute("href", "https://veritas-uniclass.vercel.app/cadastro");
+  const plans = page.getByRole("region", { name: "Planos do Veritas" });
+  for (const name of ["Gratuito", "Essencial", "Pro", "Elite"]) {
+    await expect(plans.getByRole("heading", { name, exact: true })).toBeVisible();
+  }
+  await expect(plans.getByText(/quando as assinaturas forem ativadas/)).toBeVisible();
+  await expect(plans.getByRole("link", { name: "Consultar no Veritas" })).toHaveAttribute("href", "https://veritas-uniclass.vercel.app/financeiro");
+});

@@ -29,7 +29,7 @@ export default async function HomePage() {
         "@context": "https://schema.org", "@type": "Organization", "@id": new URL("/#loja", store.url).href,
         name: store.name, url: store.url, email: store.supportEmail, ...(store.legalName && { legalName: store.legalName }),
       }} />
-      <div className="container-page grid gap-5 pt-5 sm:gap-7 sm:pt-7 lg:grid-cols-[13.5rem_minmax(0,1fr)]">
+      <div className="container-page grid gap-5 pt-5 sm:gap-7 sm:pt-7 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)]">
         <EditorialDepartments />
         <div className="min-w-0 space-y-8 sm:space-y-10">
           <Hero hasCatalog={newest.length > 0} />

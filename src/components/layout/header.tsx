@@ -86,7 +86,7 @@ export async function Header() {
               {name}
             </Link>
           ))}
-          {externalOnly && <Link prefetch={false} href="/guias" className="shrink-0 rounded px-3 py-1.5 text-sm font-semibold text-brand-900 hover:bg-areia-100">Guias de estudo</Link>}
+          <Link prefetch={false} href="/guias" className="shrink-0 rounded px-3 py-1.5 text-sm font-semibold text-brand-900 hover:bg-areia-100">Guias de estudo</Link>
           {!externalOnly && <Link prefetch={false} href="/selecao" className="storefront-action shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold text-brand-900 hover:bg-areia-100">Seleção de parceiros</Link>}
           <Link prefetch={false} href="/colecao-vendas" className="shrink-0 rounded-full px-3 py-1.5 text-sm font-bold text-brand-900 hover:bg-areia-100">E-books da coleção</Link>
           {categories.map((c) => (

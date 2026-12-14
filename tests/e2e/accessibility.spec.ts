@@ -24,7 +24,7 @@ async function expectAccessible(page: Page) {
 const product = "/produto/enem-completo-2027";
 
 for (const [name, url] of [
-  ["Home", "/"], ["Seleção", "/selecao"], ["Coleção", "/colecao-vendas"], ["Categoria", "/categoria/enem-vestibulares"], ["Produto", product],
+  ["Home", "/"], ["Seleção", "/selecao"], ["Coleção", "/colecao-vendas"], ["Guias e Veritas", "/guias"], ["Categoria", "/categoria/enem-vestibulares"], ["Produto", product],
 ] as const) {
   test(name + " atende às regras WCAG A e AA verificadas pelo axe", async ({ page }) => {
     const response = await page.goto(url);
