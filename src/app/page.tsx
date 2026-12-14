@@ -30,8 +30,6 @@ export default async function HomePage() {
       }} />
       <Hero hasCatalog={newest.length > 0} />
       <div className="container-page space-y-10 pt-5 sm:space-y-12 sm:pt-6">
-        <EditorialDepartments />
-        <EditorialSelection />
         {newest.length > 0 && !isCatalogOnly(process.env) && <Benefits />}
 
         {categories.length > 0 && <section>
@@ -56,6 +54,8 @@ export default async function HomePage() {
           <ProductRail products={ebooks} />
         </section>}
 
+        <EditorialDepartments />
+        <EditorialSelection />
       </div>
     </>
   );

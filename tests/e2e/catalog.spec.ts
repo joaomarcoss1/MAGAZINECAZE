@@ -96,7 +96,7 @@ test("home divulga o catálogo sem números e depoimentos de exemplo", async ({ 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Seu próximo passo/ })).toBeVisible();
   const selection = page.getByRole("region", { name: "Seleção para estudar e trabalhar" });
-  await expect(selection.getByRole("listitem")).toHaveCount(31);
+  await expect(selection.getByRole("listitem")).toHaveCount(48);
   const webcam = selection.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Logitech C270", exact: true }) });
   await expect(webcam).toBeVisible();
   await expect(webcam.getByRole("link", { name: "Ver no site da Logitech" })).toHaveAttribute("href", /^https:\/\/www\.logitech\.com\//);
@@ -138,7 +138,7 @@ test("a vitrine respeita a preferência por movimento reduzido", async ({ page }
   await page.goto("/selecao?categoria=audio");
   const results = page.getByRole("region", { name: "Resultados da seleção" });
   await expect(results).toHaveCSS("animation-name", "storefront-rise");
-  await expect(results.getByText("4 produtos", { exact: true })).toBeVisible();
+  await expect(results.getByText("5 produtos", { exact: true })).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(results).toHaveCSS("animation-name", "none");
 });

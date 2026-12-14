@@ -60,7 +60,7 @@
 
   --color-ink-900: #1a1f2b;
   --color-ink-700: #3b4252;
-  --color-ink-500: #636b78;
+  --color-ink-500: #505865;
   --color-ink-400: #8d94a0;
   --color-ink-200: #d9dce1;
 
@@ -79,7 +79,7 @@
     scroll-padding-top: 13rem;
   }
   body {
-    background-color: var(--color-areia-50);
+    background-color: #ede3d1;
     isolation: isolate;
     color: var(--color-ink-900);
     font-family: var(--font-sans);
@@ -90,9 +90,9 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background-color: #8d641f;
-    opacity: .12;
-    mask-image: url("/marca/caze-clique.webp");
+    background-color: #77512e;
+    opacity: .13;
+    mask-image: url("/marca/caze-mercado.webp");
     mask-position: calc(50% + min(24vw, 22rem)) center;
     mask-size: min(112vw, 88rem);
     mask-repeat: no-repeat;
@@ -140,32 +140,32 @@
 
 @layer components {
   [data-department="audio"] {
-    --dept-strong: #5b21b6;
+    --dept-strong: #543086;
     --dept-bright: #7c3aed;
     --dept-surface: #e9d5ff;
   }
 
   [data-department="informatica"] {
-    --dept-strong: #1048a3;
+    --dept-strong: #19477b;
     --dept-bright: #1d61da;
     --dept-surface: #bfdbfe;
   }
 
   [data-department="estudos"] {
-    --dept-strong: #984016;
+    --dept-strong: #973d2c;
     --dept-bright: #ffd05c;
-    --dept-surface: #ffebac;
+    --dept-surface: #ffd6bb;
   }
 
   [data-department="livros"] {
-    --dept-strong: #075e53;
+    --dept-strong: #075b55;
     --dept-bright: #008374;
     --dept-surface: #a7f3df;
   }
 
   .storefront-campaign {
     background-color: var(--color-brand-950);
-    border: 1px solid #b38b4d;
+    border: 1px solid #c28d4a;
   }
 
   .storefront-department {
@@ -175,7 +175,7 @@
 
   .storefront-department[data-department="estudos"] {
     color: #4a2305;
-    background: #ffd05c;
+    background: #ffb08c;
   }
 
   .storefront-department:is(:hover, :focus-visible) {
