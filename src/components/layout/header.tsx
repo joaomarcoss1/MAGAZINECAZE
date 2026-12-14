@@ -30,7 +30,7 @@ export async function Header() {
       </div>}
 
       <div className="border-b border-caja-300/45 bg-brand-950">
-        <div className="container-page flex flex-wrap items-center gap-x-6 gap-y-3 py-3 lg:flex-nowrap">
+        <div className="container-page flex flex-wrap items-center gap-x-3 gap-y-3 sm:gap-x-6 py-3 lg:flex-nowrap">
           <Logo light />
           {externalOnly ? (
             <form action="/selecao" role="search" aria-label="Pesquisa da vitrine"
@@ -43,12 +43,7 @@ export async function Header() {
               </button>
             </form>
           ) : <SearchBar className="order-last w-full lg:order-none lg:flex-1" />}
-          {externalOnly && <Link href="/ajuda" prefetch={false}
-            className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-white transition hover:bg-white/10 lg:ml-0">
-            <Headset className="size-5" aria-hidden />
-            Ajuda
-          </Link>}
-          {!externalOnly && <nav aria-label="Conta e carrinho" className="ml-auto flex items-center gap-1 lg:ml-0">
+          <nav aria-label="Conta e carrinho" className="ml-auto flex items-center gap-2 lg:ml-0">
             {store.whatsapp && <a
               href={`https://wa.me/${store.whatsapp}`}
               target="_blank"
@@ -62,18 +57,18 @@ export async function Header() {
                 <strong className="text-sm">WhatsApp</strong>
               </span>
             </a>}
-            {!externalOnly && <Link prefetch={false}
-              href="/conta"
+            <Link prefetch={false}
+              href={externalOnly ? "/entrar" : "/conta"}
               aria-label="Minha conta"
-              className="flex items-center gap-2 rounded-xl px-2 py-2 text-white transition hover:bg-white/10"
+              className="storefront-action flex min-h-11 items-center gap-1.5 rounded-xl border border-caja-200/70 px-2.5 text-white hover:bg-white/10 sm:px-3"
             >
-              <UserRound className="size-6" />
-              <span className="hidden text-left text-xs leading-tight sm:block">
-                <strong className="text-sm">Minha conta</strong>
+              <UserRound className="size-5" aria-hidden />
+              <span className="hidden text-left text-xs leading-tight min-[380px]:block">
+                <strong className="text-sm">Conta</strong>
               </span>
-            </Link>}
-            {!catalogOnly && <CartButton />}
-          </nav>}
+            </Link>
+            <CartButton />
+          </nav>
         </div>
       </div>
 
@@ -93,6 +88,7 @@ export async function Header() {
           ))}
           {externalOnly && <Link prefetch={false} href="/guias" className="shrink-0 rounded px-3 py-1.5 text-sm font-semibold text-brand-900 hover:bg-areia-100">Guias de estudo</Link>}
           {!externalOnly && <Link prefetch={false} href="/selecao" className="storefront-action shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold text-brand-900 hover:bg-areia-100">Seleção de parceiros</Link>}
+          <Link prefetch={false} href="/colecao-vendas" className="shrink-0 rounded-full px-3 py-1.5 text-sm font-bold text-brand-900 hover:bg-areia-100">E-books da coleção</Link>
           {categories.map((c) => (
             <Link prefetch={false}
               key={c.slug}

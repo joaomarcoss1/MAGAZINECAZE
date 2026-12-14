@@ -1,31 +1,33 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, GraduationCap, Headphones, Laptop, LibraryBig } from "lucide-react";
+import { ChevronDown, ChevronRight, LayoutGrid } from "lucide-react";
 import { editorialDepartments } from "@/lib/catalog/editorial";
 
-const sections = [
-  { slug: "audio", summary: "Fones para acompanhar aulas", icon: Headphones },
-  { slug: "informatica", summary: "Acessórios para trabalho e estudo", icon: Laptop },
-  { slug: "estudos", summary: "Ferramentas para aprender", icon: GraduationCap },
-  { slug: "livros", summary: "Leitura, hábitos e carreira", icon: LibraryBig },
-] as const;
+const sections = Object.keys(editorialDepartments) as (keyof typeof editorialDepartments)[];
 
 export function EditorialDepartments() {
   return (
-    <nav aria-label="Explore por departamento" className="rounded-2xl border border-areia-300 bg-white/90 p-3 shadow-card sm:p-4">
-      <h2 className="mb-3 px-1 text-base font-bold text-brand-950">Explore por departamento</h2>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-        {sections.map(({ slug, summary, icon: Icon }) => (
-          <Link key={slug} data-department={slug} prefetch={false} href={"/selecao?categoria=" + slug}
-            className="storefront-action storefront-department group flex min-w-0 flex-col items-center gap-2 rounded-xl px-2 py-4 text-center sm:p-4 lg:flex-row lg:gap-3 lg:text-left">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/20 sm:size-12"><Icon className="size-5" aria-hidden /></span>
-            <span className="min-w-0 flex-1">
-              <strong className="block text-sm leading-tight sm:text-base">{editorialDepartments[slug]}</strong>
-              <span className="mt-1 hidden text-xs leading-relaxed lg:block">{summary}</span>
-            </span>
-            <ArrowRight className="storefront-arrow hidden size-4 shrink-0 xl:block" aria-hidden />
-          </Link>
-        ))}
-      </div>
-    </nav>
+    <aside className="self-start lg:sticky lg:top-36">
+      <details open className="group rounded-2xl border border-areia-300 bg-white p-3 shadow-card">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 py-2 font-bold text-brand-950 lg:hidden">
+          <span className="flex items-center gap-2"><LayoutGrid className="size-4" aria-hidden /> Departamentos</span>
+          <ChevronDown className="size-4 group-open:rotate-180 motion-safe:transition-transform" aria-hidden />
+        </summary>
+        <nav aria-label="Explore por departamento">
+          <h2 className="mb-3 hidden px-2 pt-2 font-bold text-brand-950 lg:block">Explore por departamento</h2>
+          <div className="grid grid-cols-2 gap-2 pt-2 lg:grid-cols-1 lg:pt-0">
+            {sections.map((slug) => (
+              <Link key={slug} prefetch={false} href={"/selecao?categoria=" + slug}
+                className="storefront-action group flex min-w-0 items-center gap-2 rounded-xl border border-areia-200 bg-areia-50 p-2 text-xs font-bold text-brand-950 hover:border-brand-300 hover:bg-white sm:gap-3 sm:text-sm">
+                <Image src={"/departamentos/" + slug + ".webp"} alt="" width={64} height={64}
+                  className="size-10 shrink-0 rounded-lg object-cover sm:size-14" />
+                <span className="min-w-0 flex-1">{editorialDepartments[slug]}</span>
+                <ChevronRight className="storefront-arrow hidden size-4 shrink-0 sm:block" aria-hidden />
+              </Link>
+            ))}
+          </div>
+        </nav>
+      </details>
+    </aside>
   );
 }

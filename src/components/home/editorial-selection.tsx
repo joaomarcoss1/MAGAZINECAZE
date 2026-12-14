@@ -1,16 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { editorialDepartments, editorialProducts, type EditorialProduct } from "@/lib/catalog/editorial";
+import { editorialProducts, type EditorialProduct } from "@/lib/catalog/editorial";
 
 export function EditorialProducts({ products, heading: Heading = "h3" }: { products: readonly EditorialProduct[]; heading?: "h2" | "h3" }) {
   return (
-    <ul className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 xl:gap-5">
-      {products.map(({ title, description, vendor, href, department, image, retailer }) => (
-        <li key={title} data-department={department} className="storefront-card group flex min-w-0 flex-col overflow-hidden rounded-[1.35rem] bg-white shadow-card">
-          <div className="storefront-product-stage relative grid aspect-[1/1] place-items-center overflow-hidden p-4 sm:aspect-[16/11]">
-            <span className="storefront-department-badge absolute left-2 top-2 z-10 rounded-full px-2.5 py-1 text-xs font-semibold sm:left-4 sm:top-4">{editorialDepartments[department]}</span>
-            <Image src={image} alt={title} width={600} height={600} sizes="(min-width: 1280px) 280px, (min-width: 768px) 32vw, (min-width: 380px) 48vw, 90vw" className="storefront-product-image size-full max-h-48 object-contain mix-blend-multiply" />
+    <ul className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 md:grid-cols-3 xl:gap-5">
+      {products.map(({ title, description, vendor, href, image, retailer }) => (
+        <li key={title} className="storefront-card group flex min-w-0 flex-col overflow-hidden rounded-[1.35rem] bg-white shadow-card">
+          <div className="storefront-product-stage grid aspect-square place-items-center overflow-hidden p-2 sm:p-3">
+            <Image src={image} alt={title} width={600} height={600} sizes="(min-width: 1280px) 400px, (min-width: 768px) 32vw, (min-width: 360px) 48vw, 90vw" className="storefront-product-image size-full object-contain" />
           </div>
           <div className="flex flex-1 flex-col p-3 sm:p-5">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-700">{vendor}</p>

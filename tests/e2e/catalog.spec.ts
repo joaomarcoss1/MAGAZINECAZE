@@ -110,6 +110,7 @@ test("a seleção editorial responde à busca e aos departamentos", async ({ pag
   await expect(page.getByRole("heading", { name: "JBL Tune 520BT" })).toHaveCount(0);
 
   await page.getByRole("navigation", { name: "Departamentos da seleção" }).getByRole("link", { name: "Todos" }).click();
+  await expect(page.getByRole("link", { name: "Todos", exact: true })).toHaveAttribute("aria-current", "page");
   const search = page.getByRole("search", { name: "Filtrar seleção" });
   await search.getByRole("searchbox").fill("audio");
   await search.getByRole("button", { name: "Buscar" }).click();
@@ -141,4 +142,22 @@ test("a vitrine respeita a preferência por movimento reduzido", async ({ page }
   await expect(results.getByText("5 produtos", { exact: true })).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(results).toHaveCSS("animation-name", "none");
+});
+
+test("a vitrine destaca a coleção, a conta e o carrinho", async ({ page }) => {
+  await page.goto("/");
+  const departments = page.getByRole("navigation", { name: "Explore por departamento" });
+  await expect(departments.getByRole("link")).toHaveCount(4);
+  const actions = page.getByRole("navigation", { name: "Conta e carrinho" });
+  await expect(actions.getByRole("link", { name: "Minha conta" })).toBeVisible();
+  await expect(actions.getByRole("link", { name: /Carrinho com/ })).toHaveAttribute("href", "/carrinho");
+  const featured = page.getByRole("region", { name: "E-books em destaque" });
+  await expect(featured.getByRole("listitem")).toHaveCount(4);
+  await featured.getByRole("link", { name: "Ver os 20 e-books" }).click();
+  const collection = page.getByRole("region", { name: "Títulos da coleção" });
+  await expect(collection.getByRole("listitem")).toHaveCount(20);
+  await expect(collection.getByRole("heading", { name: "Vendas em Marketplaces" })).toBeVisible();
+  await expect(collection.getByText(/R\$\s+19,99/)).toHaveCount(20);
+  await expect(page.getByText("Compras da coleção em breve.")).toBeVisible();
+  await expect(collection.locator('a[href$=".pdf"]')).toHaveCount(0);
 });

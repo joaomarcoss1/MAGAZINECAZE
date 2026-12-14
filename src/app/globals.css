@@ -141,25 +141,21 @@
 @layer components {
   [data-department="audio"] {
     --dept-strong: #543086;
-    --dept-bright: #7c3aed;
     --dept-surface: #e9d5ff;
   }
 
   [data-department="informatica"] {
     --dept-strong: #19477b;
-    --dept-bright: #1d61da;
     --dept-surface: #bfdbfe;
   }
 
   [data-department="estudos"] {
     --dept-strong: #973d2c;
-    --dept-bright: #ffd05c;
     --dept-surface: #ffd6bb;
   }
 
   [data-department="livros"] {
     --dept-strong: #075b55;
-    --dept-bright: #008374;
     --dept-surface: #a7f3df;
   }
 
@@ -168,43 +164,33 @@
     border: 1px solid #c28d4a;
   }
 
-  .storefront-department {
-    color: white;
-    background: var(--dept-strong);
-  }
-
-  .storefront-department[data-department="estudos"] {
-    color: #4a2305;
-    background: #ffb08c;
-  }
-
-  .storefront-department:is(:hover, :focus-visible) {
-    box-shadow: 0 8px 20px -9px var(--dept-strong);
-  }
-
   .storefront-product-stage {
-    background-color: color-mix(in srgb, var(--dept-surface) 68%, white);
-    border-bottom: 1px solid color-mix(in srgb, var(--dept-strong) 16%, white);
+    background-color: white;
+    border-bottom: 1px solid var(--color-areia-200);
   }
 
   .storefront-card {
-    border: 1px solid color-mix(in srgb, var(--dept-strong) 55%, white);
-    border-top: 3px solid var(--dept-strong);
+    border: 1px solid var(--color-areia-300);
   }
 
-  .storefront-department-badge,
-  .storefront-filter,
-  .storefront-product-link {
+  .storefront-filter {
     color: var(--dept-strong, #481692);
     background-color: var(--dept-surface, #ede9fe);
   }
 
-  .storefront-department-badge { background-color: #fff; }
-
-  .storefront-filter[aria-current="page"],
-  .storefront-product-link:is(:hover, :focus-visible) {
+  .storefront-filter[aria-current="page"] {
     color: white;
     background-color: var(--dept-strong, #481692);
+  }
+
+  .storefront-product-link {
+    color: var(--color-brand-900);
+    background-color: var(--color-areia-100);
+  }
+
+  .storefront-product-link:is(:hover, :focus-visible) {
+    color: white;
+    background-color: var(--color-brand-900);
   }
 
   .storefront-search:focus-within {
@@ -242,7 +228,6 @@
     .group:focus-within .storefront-arrow { transform: translateX(3px); }
 
     @media (hover: hover) and (pointer: fine) {
-      .storefront-department:hover { transform: translateY(-3px); }
       .group:hover .storefront-arrow { transform: translateX(3px); }
       .storefront-card:hover { transform: translateY(-5px); }
       .storefront-card:hover .storefront-product-image { transform: scale(1.06); }
@@ -251,7 +236,7 @@
 
   .storefront-card:hover,
   .storefront-card:focus-within {
-    border-color: var(--dept-strong);
+    border-color: #b38b4d;
     box-shadow: var(--shadow-lift);
   }
 }

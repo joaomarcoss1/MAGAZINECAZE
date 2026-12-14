@@ -12,10 +12,10 @@ export function CartButton() {
   return (
     <Link prefetch={false}
       href="/carrinho"
-      className="relative flex items-center gap-2 rounded-xl px-2 py-2 text-white transition hover:bg-white/10"
+      className="storefront-action relative flex min-h-11 items-center gap-1.5 rounded-xl bg-caja-200 px-2.5 text-brand-950 hover:bg-caja-300 sm:px-3"
     >
-      <ShoppingCart className="size-6" />
-      <span className="sr-only text-sm font-semibold lg:not-sr-only">Carrinho</span>
+      <ShoppingCart className="size-5" aria-hidden />
+      <span className="sr-only text-sm font-semibold min-[380px]:not-sr-only">Carrinho</span>
       <span className="sr-only">com {count} {count === 1 ? "item" : "itens"}</span>
       {count > 0 && (
         <span aria-hidden className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-sol-700 text-[11px] font-bold text-white ring-2 ring-brand-700">
