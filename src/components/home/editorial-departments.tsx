@@ -40,8 +40,8 @@ export function EditorialDepartments() {
               <li key={slug} className="min-w-0">
                 <Link prefetch={false} href={"/selecao?categoria=" + slug}
                   className="storefront-action group flex min-w-0 items-center gap-2 rounded-2xl border border-areia-200 bg-areia-50 p-2 text-xs font-bold text-brand-950 hover:border-brand-300 hover:bg-white sm:gap-3 sm:text-sm lg:min-h-20 lg:gap-2.5 xl:gap-3 xl:p-3">
-                  <Image src={"/departamentos/" + slug + ".webp"} alt="" width={72} height={72}
-                    className="size-10 shrink-0 rounded-xl object-cover sm:size-14 lg:size-16 xl:size-[4.5rem]" />
+                  <Image src={"/departamentos/" + slug + ".webp"} alt="" width={51} height={51}
+                    className="size-7 shrink-0 rounded-lg object-cover sm:size-[2.45rem] lg:size-[2.8rem] xl:size-[3.15rem]" />
                   <span className="min-w-0 flex-1">
                     <span className="block lg:text-base">{editorialDepartments[slug]}</span>
                     <span className="mt-1 hidden text-xs font-normal leading-snug text-ink-700 lg:block">{detail}</span>
