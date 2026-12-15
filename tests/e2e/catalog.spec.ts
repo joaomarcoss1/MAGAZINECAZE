@@ -194,3 +194,14 @@ test("a barra lateral começa na borda em telas largas e oferece atalhos", async
   await expect(shortcuts).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("a lateral da seleção mantém a busca ao trocar de departamento", async ({ page }) => {
+  await page.goto("/selecao?q=Logitech&categoria=informatica");
+  const sidebar = page.getByRole("navigation", { name: "Explore por departamento" });
+  await expect(sidebar.getByRole("link", { name: /Informática/ })).toHaveAttribute("aria-current", "page");
+  await sidebar.getByRole("link", { name: /Áudio/ }).click();
+  await expect(sidebar.getByRole("link", { name: /Áudio/ })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("search", { name: "Filtrar seleção" }).getByRole("searchbox")).toHaveValue("Logitech");
+  await expect(page.getByRole("heading", { name: "Logitech H390" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "JBL Tune 520BT" })).toHaveCount(0);
+});

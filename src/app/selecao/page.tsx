@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
+import { EditorialLayout } from "@/components/home/editorial-departments";
 import { EditorialProducts } from "@/components/home/editorial-selection";
 import { editorialDepartment, editorialDepartments, findEditorialProducts } from "@/lib/catalog/editorial";
 
@@ -25,7 +26,7 @@ export default async function SelectionPage({ searchParams }: Props) {
   const departments = [["", "Todos"], ...Object.entries(editorialDepartments)];
 
   return (
-    <div className="container-page space-y-7 py-8 sm:py-12">
+    <EditorialLayout department={department} query={query}>
       <div className="storefront-campaign overflow-hidden rounded-[1.6rem] px-6 py-9 text-white shadow-lift sm:px-10">
         <h1 className="storefront-enter font-serif text-4xl font-normal tracking-tight sm:text-6xl">Seleção Magazine Cazé</h1>
         <p className="storefront-enter storefront-delay-1 mt-3 max-w-lg text-brand-100">Ferramentas para estudar e trabalhar, com links para fabricantes e varejistas.</p>
@@ -58,6 +59,6 @@ export default async function SelectionPage({ searchParams }: Props) {
           </div>
         )}
       </section>
-    </div>
+    </EditorialLayout>
   );
 }

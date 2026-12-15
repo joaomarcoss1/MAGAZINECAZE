@@ -1,7 +1,8 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { BookOpen, ChevronDown, ChevronRight, CircleHelp, GraduationCap, LayoutGrid, LibraryBig, ListChecks, ShoppingBag } from "lucide-react";
-import { editorialDepartments } from "@/lib/catalog/editorial";
+import { editorialDepartments, type EditorialDepartment } from "@/lib/catalog/editorial";
 
 const departments = [
   { slug: "audio", detail: "Fones e acessórios" },
@@ -25,7 +26,20 @@ const shortcuts = [
   ] },
 ];
 
-export function EditorialDepartments() {
+type DepartmentFilters = { department?: EditorialDepartment; query?: string };
+
+export function EditorialLayout({ children, department, query }: DepartmentFilters & { children: ReactNode }) {
+  return (
+    <div className="grid w-full gap-5 px-4 pt-5 sm:gap-7 sm:pt-7 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-0 lg:p-0 xl:grid-cols-[20rem_minmax(0,1fr)]">
+      <EditorialDepartments department={department} query={query} />
+      <div className="mx-auto w-full min-w-0 max-w-[94rem] space-y-8 sm:space-y-10 lg:px-6 lg:pt-7 xl:px-8">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function EditorialDepartments({ department, query }: DepartmentFilters) {
   return (
     <aside className="min-w-0 lg:min-h-[calc(100svh-8rem)] lg:border-r lg:border-areia-300 lg:bg-areia-50">
       <details open className="group rounded-2xl border border-areia-300 bg-white p-3 shadow-card lg:sticky lg:top-36 lg:max-h-[calc(100svh-9rem)] lg:overflow-y-auto lg:rounded-none lg:border-0 lg:bg-transparent lg:p-4 lg:shadow-none xl:px-5">
@@ -36,20 +50,24 @@ export function EditorialDepartments() {
         <nav aria-label="Explore por departamento">
           <h2 className="mb-4 hidden px-1 pt-1 text-lg font-extrabold text-brand-950 lg:block">Explore por departamento</h2>
           <ul className="grid grid-cols-2 gap-2 pt-2 lg:grid-cols-1 lg:gap-3 lg:pt-0">
-            {departments.map(({ slug, detail }) => (
-              <li key={slug} className="min-w-0">
-                <Link prefetch={false} href={"/selecao?categoria=" + slug}
-                  className="storefront-action group flex min-w-0 items-center gap-2 rounded-2xl border border-areia-200 bg-areia-50 p-2 text-xs font-bold text-brand-950 hover:border-brand-300 hover:bg-white sm:gap-3 sm:text-sm lg:min-h-20 lg:gap-2.5 xl:gap-3 xl:p-3">
-                  <Image src={"/departamentos/" + slug + ".webp"} alt="" width={51} height={51}
-                    className="size-7 shrink-0 rounded-lg object-cover sm:size-[2.45rem] lg:size-[2.8rem] xl:size-[3.15rem]" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block lg:text-base">{editorialDepartments[slug]}</span>
-                    <span className="mt-1 hidden text-xs font-normal leading-snug text-ink-700 lg:block">{detail}</span>
-                  </span>
-                  <ChevronRight className="storefront-arrow hidden size-4 shrink-0 sm:block" aria-hidden />
-                </Link>
-              </li>
-            ))}
+            {departments.map(({ slug, detail }) => {
+              const filter = new URLSearchParams({ categoria: slug });
+              if (query) filter.set("q", query);
+              return (
+                <li key={slug} className="min-w-0">
+                  <Link prefetch={false} href={"/selecao?" + filter} aria-current={slug === department ? "page" : undefined}
+                    className="storefront-action group flex min-w-0 items-center gap-2 rounded-2xl border border-areia-200 bg-areia-50 p-2 text-xs font-bold text-brand-950 hover:border-brand-300 hover:bg-white aria-[current=page]:border-brand-500 aria-[current=page]:bg-brand-50 sm:gap-3 sm:text-sm lg:min-h-20 lg:gap-2.5 xl:gap-3 xl:p-3">
+                    <Image src={"/departamentos/" + slug + ".webp"} alt="" width={51} height={51}
+                      className="size-7 shrink-0 rounded-lg object-cover sm:size-[2.45rem] lg:size-[2.8rem] xl:size-[3.15rem]" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block lg:text-base">{editorialDepartments[slug]}</span>
+                      <span className="mt-1 hidden text-xs font-normal leading-snug text-ink-700 lg:block">{detail}</span>
+                    </span>
+                    <ChevronRight className="storefront-arrow hidden size-4 shrink-0 sm:block" aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </nav>
         <nav aria-label="Mais da vitrine" className="mt-4 space-y-4 border-t border-areia-200 pt-4">
