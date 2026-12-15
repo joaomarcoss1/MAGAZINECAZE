@@ -9,7 +9,7 @@ export function EditorialProducts({ products, heading: Heading = "h3" }: { produ
       {products.map(({ title, description, vendor, href, image, retailer }) => (
         <li key={title} className="storefront-card group flex min-w-0 flex-col overflow-hidden rounded-[1.35rem] bg-white shadow-card">
           <div className="storefront-product-stage grid aspect-square place-items-center overflow-hidden p-2 sm:p-3">
-            <Image src={image} alt={title} width={600} height={600} sizes="(min-width: 1280px) 400px, (min-width: 768px) 32vw, (min-width: 360px) 48vw, 90vw" className="storefront-product-image size-full object-contain" />
+            <Image src={image} alt={title} width={600} height={600} sizes="(min-width: 1280px) 280px, (min-width: 768px) 22.4vw, (min-width: 360px) 33.6vw, 63vw" className="storefront-product-image size-[70%] object-contain" />
           </div>
           <div className="flex flex-1 flex-col p-3 sm:p-5">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-700">{vendor}</p>

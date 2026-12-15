@@ -13,8 +13,8 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   const catalogOnly = isCatalogOnly(process.env);
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-areia-300/65 bg-white transition duration-200 hover:border-brand-300 hover:shadow-[var(--shadow-card)]">
-      <div className="relative">
-        <ProductCover product={product} hideLabel={Boolean(product.badge)} className="aspect-[4/3] transition duration-300 group-hover:brightness-105" />
+      <div className="relative grid aspect-[4/3] place-items-center bg-areia-50">
+        <ProductCover product={product} hideLabel={Boolean(product.badge)} className="aspect-[4/3] w-full scale-70 rounded-md transition duration-300 group-hover:brightness-105" />
         {product.badge && (
           <Badge tone={badgeTone(product.badge)} className="absolute left-3 top-3 shadow-sm">
             {product.badge}
