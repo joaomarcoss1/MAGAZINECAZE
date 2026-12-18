@@ -18,6 +18,11 @@ export interface PaymentInfo {
   id: string;
   status: PaymentStatus;
   orderId: string | null;
+  totalCents?: number;
+  refundedCents?: number;
+  currency?: string;
+  method?: string;
+  paymentType?: string;
 }
 
 export interface PaymentProvider {

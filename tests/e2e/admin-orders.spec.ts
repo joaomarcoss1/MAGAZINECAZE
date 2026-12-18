@@ -1,0 +1,46 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+test("painel combina filtros de pedidos e preserva a seleção ao paginar", async ({ page }) => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  test.skip(!url, "Exige Supabase local");
+  const db = createClient(url!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const prefix = "FILTRO-" + randomUUID();
+  const email = prefix.toLowerCase() + "@example.com";
+  const password = "senha-painel-teste-123";
+  const staff = await db.auth.admin.createUser({ email, password, email_confirm: true });
+  expect(staff.error).toBeNull();
+  const numbers = Array.from({ length: 33 }, (_, i) => prefix + "-" + i);
+
+  try {
+    expect((await db.from("profiles").update({ role: "admin" }).eq("id", staff.data.user!.id)).error).toBeNull();
+    const inserted = await db.from("orders").insert(numbers.map((number, i) => ({
+      number, customer: { name: "Cliente do filtro", email }, subtotal_cents: 1000, total_cents: 1000,
+      status: i === 31 ? "pending" : "paid", payment_method: i === 32 ? "card" : "pix",
+      created_at: "2021-10-10T12:00:00Z",
+    })));
+    expect(inserted.error).toBeNull();
+
+    expect((await page.request.post("/api/auth/session", { data: { mode: "entrar", email, password } })).status()).toBe(200);
+    await page.goto("/admin/pedidos");
+    await page.getByLabel("Status do pedido").selectOption("paid");
+    await page.getByLabel("Método de pagamento").selectOption("pix");
+    await page.getByLabel("De (UTC)").fill("2021-10-10");
+    await page.getByLabel("Até (UTC)").fill("2021-10-10");
+    await page.getByRole("button", { name: "Filtrar pedidos" }).click();
+
+    const rows = page.locator("tbody tr");
+    await expect(rows).toHaveCount(30);
+    await expect(page.getByRole("link", { name: numbers[31], exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: numbers[32], exact: true })).toHaveCount(0);
+    await page.getByRole("link", { name: "Próxima" }).click();
+    await expect(rows).toHaveCount(1);
+    await expect(page.getByLabel("Status do pedido")).toHaveValue("paid");
+    await expect(page.getByLabel("Método de pagamento")).toHaveValue("pix");
+    await expect(page.getByRole("link", { name: "Anterior" })).toBeVisible();
+  } finally {
+    await db.from("orders").delete().in("number", numbers);
+    await db.auth.admin.deleteUser(staff.data.user!.id);
+  }
+});

@@ -15,11 +15,11 @@ export function discountPercent(price: number, compareAt?: number | null): numbe
   return Math.round((1 - price / compareAt) * 100);
 }
 
-/** Maior nº de parcelas sem juros respeitando a parcela mínima. */
-export function installments(cents: number): { count: number; value: number } {
+/** Maior número de parcelas respeitando a parcela mínima. */
+export function installments(cents: number, limit = store.maxInstallments): { count: number; value: number } {
   const count = Math.max(
     1,
-    Math.min(store.maxInstallments, Math.floor(cents / store.minInstallmentCents)),
+    Math.min(store.maxInstallments, limit, Math.floor(cents / store.minInstallmentCents)),
   );
   return { count, value: Math.ceil(cents / count) };
 }
@@ -45,4 +45,13 @@ export function slugify(text: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
+}
+
+/** 8730 → "8,7 mil" (estilo marketplaces). */
+export function compactNumber(n: number): string {
+  if (n >= 1000) {
+    const v = n / 1000;
+    return `${v.toLocaleString("pt-BR", { maximumFractionDigits: v >= 10 ? 0 : 1 })} mil`;
+  }
+  return n.toLocaleString("pt-BR");
 }

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { catalogImageSource } from "@/lib/catalog/image-origins";
 import type { CoverTheme, Product } from "@/lib/catalog/types";
 import { productTypeLabel } from "@/lib/catalog/types";
 import { cn } from "@/lib/format";
@@ -24,23 +25,30 @@ export function ProductCover({
   className,
   hideLabel = false,
   contentClassName,
+  priority = false,
 }: {
-  product: Pick<Product, "title" | "type" | "coverTheme" | "coverIcon" | "imageUrl">;
+  product: Pick<Product, "title" | "type" | "coverTheme" | "coverIcon" | "imageUrl"> & { externalUrl?: string | null };
   size?: "card" | "hero" | "thumb";
   className?: string;
   /** Oculta o rótulo do tipo (ex.: quando um selo já ocupa o canto). */
   hideLabel?: boolean;
   contentClassName?: string;
+  priority?: boolean;
 }) {
-  if (product.imageUrl) {
+  const source = catalogImageSource(product.imageUrl);
+  if (source) {
     return (
-      <div className={cn("relative overflow-hidden bg-areia-100", className)}>
+      <div className={cn("relative overflow-hidden", product.externalUrl ? "bg-white" : "bg-areia-100", className)}>
         <Image
-          src={product.imageUrl}
+          src={source.url}
+          unoptimized={source.local}
           alt={product.title}
           fill
+          priority={priority}
           sizes={size === "hero" ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"}
-          className="object-cover"
+          className={cn(
+            product.externalUrl ? cn("object-contain", size === "thumb" ? "p-2" : "p-4 sm:p-6") : "object-cover",
+          )}
         />
       </div>
     );
