@@ -43,7 +43,7 @@ export function AddToCartButton({
   compact?: boolean;
 }) {
   const add = useCart((s) => s.add);
-  const { openCart, toast } = useUI();
+  const toast = useUI((s) => s.toast);
   const router = useRouter();
   const [added, setAdded] = useState(false);
 
@@ -71,8 +71,8 @@ export function AddToCartButton({
     add(product, quantity);
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
-    if (compact) toast({ title: "Adicionado ao carrinho", description: product.title });
-    else openCart();
+    // Aviso em vez de abrir a gaveta: o cliente segue na página (ex.: adicionar outro tamanho).
+    toast({ title: "Adicionado ao carrinho", description: product.title, action: "cart" });
   };
 
   if (compact) {

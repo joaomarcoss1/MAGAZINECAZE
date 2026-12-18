@@ -1,7 +1,8 @@
 "use client";
 import { create } from "zustand";
 
-export type Toast = { id: number; title: string; description?: string; tone?: "success" | "info" | "error" };
+/** "cart" mostra o botão "Ver carrinho" no aviso, sem tirar o cliente da página. */
+export type Toast = { id: number; title: string; description?: string; tone?: "success" | "info" | "error"; action?: "cart" };
 
 type UIState = {
   cartOpen: boolean;
@@ -26,7 +27,7 @@ export const useUI = create<UIState>()((set, get) => ({
   toast: (t) => {
     const id = ++seq;
     set({ toasts: [...get().toasts.slice(-2), { ...t, id }] });
-    setTimeout(() => get().dismiss(id), 3200);
+    setTimeout(() => get().dismiss(id), t.action ? 4500 : 3200);
   },
   dismiss: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
 }));

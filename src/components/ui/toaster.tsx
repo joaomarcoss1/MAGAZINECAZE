@@ -11,7 +11,7 @@ const tones = {
 };
 
 export function Toaster() {
-  const { toasts, dismiss } = useUI();
+  const { toasts, dismiss, openCart } = useUI();
   return (
     <div
       aria-live="polite"
@@ -31,6 +31,17 @@ export function Toaster() {
               <p className="text-sm font-semibold">{t.title}</p>
               {t.description && <p className="mt-0.5 truncate text-xs text-ink-200">{t.description}</p>}
             </div>
+            {t.action === "cart" && (
+              <button
+                onClick={() => {
+                  dismiss(t.id);
+                  openCart();
+                }}
+                className="shrink-0 self-center rounded-lg bg-caja-400 px-3 py-1.5 text-xs font-bold text-ink-900 transition hover:bg-caja-300 active:scale-95"
+              >
+                Ver carrinho
+              </button>
+            )}
             <button onClick={() => dismiss(t.id)} aria-label="Fechar aviso" className="rounded-md p-0.5 text-ink-400 hover:text-white">
               <X className="size-4" />
             </button>
