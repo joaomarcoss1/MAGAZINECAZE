@@ -10,6 +10,7 @@ export function Rating({
   count?: number;
   size?: "sm" | "md";
 }) {
+  if (count === 0) return <span className="text-xs text-ink-500">Sem avaliações</span>;
   const s = size === "sm" ? "size-3.5" : "size-4.5";
   return (
     <div className="flex items-center gap-1" aria-label={`Nota ${value.toFixed(1)} de 5`}>

@@ -1,0 +1,94 @@
+name: CI
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, types, unitários e checkout demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.23.0
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:coverage
+      - run: npm run build
+      - run: npx tsc --noEmit
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-demo
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  supabase:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Checkout com Supabase local
+            browser: chromium
+            suite: test:e2e
+          - name: Checkout e consentimento no WebKit móvel
+            browser: webkit
+            suite: test:e2e:mobile
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.76.8
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: supabase start
+      - name: Mede consultas com cinco mil produtos fictícios
+        if: matrix.browser == 'chromium'
+        run: docker exec -i supabase_db_magazine-caze psql -X -U postgres -v ON_ERROR_STOP=1 < scripts/benchmark-catalog.sql
+      - name: Exporta as credenciais efêmeras do banco local
+        shell: bash
+        run: |
+          config="$(supabase status -o json)"
+          url="$(jq -er '.API_URL' <<< "$config")"
+          anon="$(jq -er '.ANON_KEY' <<< "$config")"
+          service="$(jq -er '.SERVICE_ROLE_KEY' <<< "$config")"
+          echo "::add-mask::$anon"
+          echo "::add-mask::$service"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$url"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service"
+          } >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: npm run ${{ matrix.suite }}
+      - name: Confere o piloto de compras com contas locais
+        if: matrix.browser == 'chromium'
+        env:
+          E2E_CHECKOUT_PILOT_EMAIL: checkout-piloto@example.com
+        run: npm run test:e2e -- checkout-pilot.spec.ts
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-${{ matrix.browser }}
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7

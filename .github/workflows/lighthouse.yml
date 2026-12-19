@@ -1,0 +1,49 @@
+name: Lighthouse móvel
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/app/page.tsx'
+      - 'src/app/layout.tsx'
+      - 'src/app/globals.css'
+      - 'src/app/categoria/**'
+      - 'src/app/produto/**'
+      - 'src/app/checkout/**'
+      - 'src/components/home/**'
+      - 'src/components/layout/**'
+      - 'src/components/product/**'
+      - 'src/components/checkout/**'
+      - 'src/components/ui/**'
+      - 'scripts/lighthouse-mobile.mjs'
+      - 'scripts/demo-server.mjs'
+      - 'next.config.ts'
+      - 'package-lock.json'
+      - '.github/workflows/lighthouse.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run audit:performance
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lighthouse-movel
+          path: test-results/lighthouse
+          if-no-files-found: ignore

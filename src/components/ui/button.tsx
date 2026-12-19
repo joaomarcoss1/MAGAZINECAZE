@@ -6,11 +6,11 @@ type Variant = "buy" | "primary" | "outline" | "ghost" | "pix";
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  buy: "bg-sol-500 text-white hover:bg-sol-600 shadow-[0_6px_16px_-6px_rgb(246_101_16/0.6)]",
+  buy: "bg-sol-700 text-white hover:bg-sol-800 shadow-[0_6px_16px_-6px_rgb(246_101_16/0.6)]",
   primary: "bg-brand-700 text-white hover:bg-brand-800",
   outline: "border border-brand-200 bg-white text-brand-800 hover:border-brand-400 hover:bg-brand-50",
   ghost: "text-brand-800 hover:bg-brand-50",
-  pix: "bg-mandacaru-500 text-white hover:bg-mandacaru-600",
+  pix: "bg-mandacaru-700 text-white hover:bg-mandacaru-800",
 };
 
 const sizes: Record<Size, string> = {

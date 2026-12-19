@@ -1,0 +1,3 @@
+select 1 / case when current_database() = 'caze_bench_webhooks' then 1 else 0 end;
+\set payment_id 9000000000000 + random(1, 200)
+select public.enqueue_payment_webhook(:payment_id::text);

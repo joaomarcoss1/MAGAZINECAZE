@@ -1,11 +1,11 @@
 import { cn } from "@/lib/format";
 
 const tones = {
-  sol: "bg-sol-500 text-white",
+  sol: "bg-sol-700 text-white",
   caja: "bg-caja-400 text-ink-900",
   mandacaru: "bg-mandacaru-100 text-mandacaru-700",
   brand: "bg-brand-100 text-brand-800",
-  coral: "bg-coral-500 text-white",
+  coral: "bg-coral-600 text-white",
   neutral: "bg-areia-200 text-ink-700",
 } as const;
 

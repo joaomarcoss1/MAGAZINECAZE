@@ -29,7 +29,7 @@ const icons: Record<string, LucideIcon> = {
 
 export const iconNames = Object.keys(icons);
 
-export function Icon({ name, className }: { name: string; className?: string }) {
+export function Icon({ name, className, size }: { name: string; className?: string; size?: number }) {
   const C = icons[name] ?? Sparkles;
-  return <C className={className} aria-hidden />;
+  return <C className={className} size={size} aria-hidden />;
 }

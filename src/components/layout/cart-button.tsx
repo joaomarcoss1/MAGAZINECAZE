@@ -1,28 +1,27 @@
 "use client";
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useHydrated } from "@/components/cart/use-hydrated";
 import { cartCount, useCart } from "@/store/cart";
 
-export function CartButton() {
+export function CartButton({ paused = false }: { paused?: boolean }) {
   const items = useCart((s) => s.items);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const count = mounted ? cartCount(items) : 0;
+  const mounted = useHydrated();
+  const count = mounted && !paused ? cartCount(items) : 0;
 
   return (
-    <Link
-      href="/carrinho"
-      className="relative flex items-center gap-2 rounded-xl px-2 py-2 text-white transition hover:bg-white/10"
-      aria-label={`Carrinho com ${count} ${count === 1 ? "item" : "itens"}`}
+    <Link prefetch={false}
+      href={paused ? "/checkout" : "/carrinho"}
+      className="storefront-action relative flex min-h-11 items-center gap-1.5 rounded-xl bg-caja-200 px-2.5 text-brand-950 hover:bg-caja-300 sm:px-3"
     >
-      <ShoppingCart className="size-6" />
+      <ShoppingCart className="size-5" aria-hidden />
+      <span className="sr-only text-sm font-semibold min-[380px]:not-sr-only">Carrinho</span>
+      <span className="sr-only">{paused ? "Compras pausadas" : `com ${count} ${count === 1 ? "item" : "itens"}`}</span>
       {count > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-sol-500 text-[11px] font-bold text-white ring-2 ring-brand-700">
+        <span aria-hidden className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-sol-700 text-[11px] font-bold text-white ring-2 ring-brand-700">
           {count}
         </span>
       )}
-      <span className="hidden text-sm font-semibold lg:inline">Carrinho</span>
     </Link>
   );
 }
