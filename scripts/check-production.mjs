@@ -1,4 +1,4 @@
-import { isCatalogOnly, validateEnv } from "../src/lib/env.ts";
+import { isCatalogOnly, isEditorialOnly, validateEnv } from "../src/lib/env.ts";
 import { cartWhatsAppSettings, whatsappSettings } from "../src/lib/notifications/whatsapp.ts";
 import { ga4Env, metaConversionsEnv } from "../src/lib/analytics/env.ts";
 
@@ -16,7 +16,8 @@ try {
 }
 if (env.APP_ENV && env.APP_ENV !== expectedEnvironment) invalid.push("APP_ENV");
 
-for (const key of ["CRON_SECRET", "RESEND_API_KEY", "ORDER_EMAIL_FROM"]) {
+const requiredIntegrations = isEditorialOnly(env) ? ["CRON_SECRET"] : ["CRON_SECRET", "RESEND_API_KEY", "ORDER_EMAIL_FROM"];
+for (const key of requiredIntegrations) {
   if (!env[key]?.trim()) invalid.push(key);
 }
 

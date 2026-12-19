@@ -4,6 +4,7 @@ import { GoogleLogin } from "@/components/account/google-login";
 import { LoginForm } from "@/components/account/login-form";
 import { isDemoMode } from "@/lib/config";
 import { LogoMark } from "@/components/layout/logo";
+import { isEditorialOnly } from "@/lib/env";
 
 import { safeReturnPath } from "@/lib/security/return-path";
 
@@ -18,7 +19,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <LogoMark className="mx-auto size-14" />
         <h1 className="mt-4 text-center text-2xl font-extrabold">Acesse sua conta</h1>
         <p className="mt-1 text-center text-sm text-ink-500">Seus cursos, e-books e pedidos em um só lugar.</p>
-        {isDemoMode ? (
+        {isEditorialOnly(process.env) ? (
+          <p className="mt-6 rounded-xl bg-caja-100 p-4 text-sm text-ink-700">
+            O acesso à conta está temporariamente pausado. Você pode continuar explorando a <Link href="/selecao" className="font-semibold text-brand-700 underline">vitrine de parceiros</Link>.
+          </p>
+        ) : isDemoMode ? (
           <p className="mt-6 rounded-xl bg-caja-100 p-4 text-sm text-ink-700">
             O login funciona assim que o Supabase for configurado. No modo demonstração, seus pedidos ficam
             salvos neste navegador em <Link href="/conta" className="font-semibold text-brand-700 underline">Minha conta</Link>.

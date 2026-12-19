@@ -70,6 +70,10 @@ export function isCatalogOnly(env: NodeJS.ProcessEnv) {
   return env.CHECKOUT_ACCESS_MODE?.trim() === "paused" && !env.MERCADOPAGO_ACCESS_TOKEN?.trim();
 }
 
+export function isEditorialOnly(env: NodeJS.ProcessEnv) {
+  return env.EDITORIAL_ONLY === "1" && isCatalogOnly(env) && !env.MERCADOPAGO_WEBHOOK_SECRET?.trim();
+}
+
 const checkoutAccessMode = z.enum(["open", "pilot", "paused"]);
 const appEnvironment = z.enum(["development", "test", "staging", "production"]);
 
@@ -119,10 +123,11 @@ export function validateEnv(env: NodeJS.ProcessEnv) {
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: true, TURNSTILE_SECRET_KEY: true,
   });
   const protectionResult = (protection ? configuredProtection : protectionSchema.partial()).safeParse(values);
-  const companyResult = (production ? companySchema : companySchema.partial()).safeParse(values);
+  const companyResult = (production && !isEditorialOnly(env) ? companySchema : companySchema.partial()).safeParse(values);
   const invalid = [publicResult, serverResult, protectionResult, companyResult].flatMap((result) =>
     result.success ? [] : result.error.issues.map(({ path }) => path.join(".")),
   );
+  if (env.EDITORIAL_ONLY && env.EDITORIAL_ONLY !== "0" && !isEditorialOnly(env)) invalid.push("EDITORIAL_ONLY");
   if (env.APP_ENV && (!appEnvironment.safeParse(env.APP_ENV).success ||
     (env.VERCEL_ENV === "production" && env.APP_ENV !== "production") ||
     (env.VERCEL_ENV && env.VERCEL_ENV !== "production" && env.APP_ENV === "production"))) {

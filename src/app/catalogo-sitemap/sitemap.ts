@@ -4,6 +4,7 @@ import { getCatalogSitemapIds, getCatalogSitemapSlugs } from "@/lib/catalog/repo
 import { guideEntries } from "@/lib/catalog/guides";
 import { sitemapBlock } from "@/lib/catalog/sitemap-blocks";
 import { store } from "@/lib/config";
+import { isEditorialOnly } from "@/lib/env";
 
 export const revalidate = 300;
 
@@ -15,7 +16,7 @@ export default async function sitemap({ id }: { id: Promise<string> }): Promise<
   const name = await id;
   if (name === "paginas") return [
     { url: new URL("/", store.url).href, priority: 1 },
-    { url: new URL("/produtos", store.url).href, priority: 0.8 },
+    ...(!isEditorialOnly(process.env) ? [{ url: new URL("/produtos", store.url).href, priority: 0.8 }] : []),
     { url: new URL("/selecao", store.url).href, priority: 0.8 },
     { url: new URL("/colecao-vendas", store.url).href, priority: 0.8 },
     { url: new URL("/ajuda", store.url).href },

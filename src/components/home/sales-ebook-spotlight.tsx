@@ -3,9 +3,11 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { salesEbookPriceCents, salesEbooks } from "@/lib/catalog/colecao-vendas";
 import { formatBRL } from "@/lib/format";
+import { isEditorialOnly } from "@/lib/env";
 
 export function SalesEbookCards({ featured = false }: { featured?: boolean }) {
   const books = featured ? salesEbooks.slice(0, 4) : salesEbooks;
+  const showPrice = !isEditorialOnly(process.env);
 
   return (
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 xl:gap-5">
@@ -20,7 +22,7 @@ export function SalesEbookCards({ featured = false }: { featured?: boolean }) {
             <p className="text-xs font-semibold text-brand-700">{book.topic}</p>
             <h3 className="text-sm font-bold leading-tight text-brand-950 sm:text-base">{book.title}</h3>
             <p className="text-xs text-ink-500">PDF · {book.pages} páginas</p>
-            <p className="text-base font-extrabold text-brand-950 sm:text-xl">{formatBRL(salesEbookPriceCents)}</p>
+            {showPrice && <p className="text-base font-extrabold text-brand-950 sm:text-xl">{formatBRL(salesEbookPriceCents)}</p>}
             {featured && <Link href={"/colecao-vendas#volume-" + book.volume} className="inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-brand-700 hover:underline sm:text-sm">
               Ver e-book <ArrowRight className="size-3.5" aria-hidden />
             </Link>}

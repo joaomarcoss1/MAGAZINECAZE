@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Lock, ShieldCheck } from "lucide-react";
 import { store } from "@/lib/config";
-import { isCatalogOnly } from "@/lib/env";
+import { isCatalogOnly, isEditorialOnly } from "@/lib/env";
 import { getCategories } from "@/lib/catalog/repository";
 import { Logo } from "./logo";
 import { CookiePreferences } from "./cookie-preferences";
@@ -28,14 +28,18 @@ const groups = [
 ];
 
 export async function Footer() {
-  const categories = await getCategories();
+  const editorialOnly = isEditorialOnly(process.env);
+  const categories = editorialOnly ? [] : await getCategories();
   const links = categories.slice(0, 4).map(({ slug, name }) => ({ href: "/categoria/" + slug, label: name }));
   const catalogOnly = isCatalogOnly(process.env);
   const externalOnly = catalogOnly && categories.length === 0;
   const catalogLink = externalOnly
     ? { href: "/selecao", label: "Seleção da vitrine" }
     : { href: "/produtos", label: "Todos os produtos" };
-  const footerGroups = groups.map((group) => group.title === "Ajuda" && externalOnly
+  const footerGroups = editorialOnly ? [
+    { title: "Magazine Cazé", links: [{ href: "/ajuda", label: "Sobre a vitrine" }] },
+    { title: "Estudos", links: [{ href: "/guias", label: "Guias de estudo" }, { href: "/guias#veritas", label: "Veritas" }] },
+  ] : groups.map((group) => group.title === "Ajuda" && externalOnly
     ? { ...group, links: group.links.filter(({ href }) => href === "/ajuda" || href === "/guias") }
     : group);
   return (
@@ -75,7 +79,7 @@ export async function Footer() {
             {store.legalAddress && <span className="block">{store.legalAddress}</span>}
           </p>
           <div className="flex flex-wrap items-center gap-4">
-            <CookiePreferences />
+            {!editorialOnly && <CookiePreferences />}
             <span className="flex items-center gap-1.5">
               <Lock className="size-3.5" /> Site seguro (SSL)
             </span>

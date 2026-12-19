@@ -3,7 +3,7 @@ import { Headset, Search, UserRound } from "lucide-react";
 import { editorialDepartments } from "@/lib/catalog/editorial";
 import { getCategories } from "@/lib/catalog/repository";
 import { store } from "@/lib/config";
-import { isCatalogOnly } from "@/lib/env";
+import { isCatalogOnly, isEditorialOnly } from "@/lib/env";
 import { formatBRL } from "@/lib/format";
 import { Logo } from "./logo";
 import { SearchBar } from "./search-bar";
@@ -11,7 +11,8 @@ import { CartButton } from "./cart-button";
 import { Icon } from "@/components/ui/icon";
 
 export async function Header() {
-  const categories = await getCategories();
+  const editorialOnly = isEditorialOnly(process.env);
+  const categories = editorialOnly ? [] : await getCategories();
   const catalogOnly = isCatalogOnly(process.env);
   const externalOnly = catalogOnly && categories.length === 0;
   return (
@@ -67,7 +68,7 @@ export async function Header() {
                 <strong className="text-sm">Conta</strong>
               </span>
             </Link>
-            <CartButton />
+            <CartButton paused={editorialOnly} />
           </nav>
         </div>
       </div>

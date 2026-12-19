@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { salesEbookPriceCents } from "@/lib/catalog/colecao-vendas";
 import { formatBRL } from "@/lib/format";
+import { isEditorialOnly } from "@/lib/env";
 
 export function Hero({ hasCatalog }: { hasCatalog: boolean }) {
   return (
@@ -34,7 +35,8 @@ export function Hero({ hasCatalog }: { hasCatalog: boolean }) {
           <div className="storefront-enter storefront-delay-3 mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link prefetch={false} href="/colecao-vendas"
               className="storefront-action group inline-flex min-h-12 items-center gap-2 rounded-xl bg-linear-to-r from-caja-200 to-caja-300 px-5 text-sm font-bold text-brand-950 shadow-[0_8px_28px_-10px_#ffdb6e] hover:from-caja-100 hover:to-caja-200">
-              E-books por {formatBRL(salesEbookPriceCents)} <ArrowRight className="storefront-arrow size-4" aria-hidden />
+              {isEditorialOnly(process.env) ? "Conhecer os e-books" : "E-books por " + formatBRL(salesEbookPriceCents)}
+              <ArrowRight className="storefront-arrow size-4" aria-hidden />
             </Link>
             <Link prefetch={false} href={hasCatalog ? "/produtos" : "/selecao"}
               className="storefront-action inline-flex min-h-12 items-center rounded-xl border border-white/35 bg-brand-950/90 px-4 text-sm font-semibold text-white hover:bg-brand-800">

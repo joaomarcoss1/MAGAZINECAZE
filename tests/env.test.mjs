@@ -25,6 +25,18 @@ const configured = {
 
 test("permite demonstração local sem credenciais", () => validateEnv({}));
 test("aceita configuração completa em produção", () => validateEnv(configured));
+test("vitrine informativa dispensa dados comerciais, mantém proteção e exige compras pausadas", () => {
+  const editorial = {
+    ...configured, EDITORIAL_ONLY: "1", CHECKOUT_ACCESS_MODE: "paused",
+    NEXT_PUBLIC_COMPANY_LEGAL_NAME: undefined, NEXT_PUBLIC_COMPANY_CNPJ: undefined,
+    NEXT_PUBLIC_COMPANY_ADDRESS: undefined, NEXT_PUBLIC_SUPPORT_EMAIL: undefined,
+    MERCADOPAGO_ACCESS_TOKEN: undefined, MERCADOPAGO_WEBHOOK_SECRET: undefined,
+  };
+  assert.doesNotThrow(() => validateEnv(editorial));
+  assert.throws(() => validateEnv({ ...editorial, TURNSTILE_SECRET_KEY: undefined }), /TURNSTILE_SECRET_KEY/);
+  assert.throws(() => validateEnv({ ...editorial, CHECKOUT_ACCESS_MODE: "open" }), /EDITORIAL_ONLY/);
+  assert.throws(() => validateEnv({ ...editorial, MERCADOPAGO_WEBHOOK_SECRET: "active" }), /EDITORIAL_ONLY/);
+});
 test("aceita o par Redis da Vercel sem misturar credenciais de origens distintas", () => {
   const linked = { ...configured, UPSTASH_REDIS_REST_URL: "", UPSTASH_REDIS_REST_TOKEN: "",
     KV_REST_API_URL: "https://redis-marketplace.example", KV_REST_API_TOKEN: "redis-marketplace-fixture" };

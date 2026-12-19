@@ -4,6 +4,7 @@ import { store } from "@/lib/config";
 import { supportWhatsApp } from "@/lib/support";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/input";
+import { isEditorialOnly } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Central de ajuda", alternates: { canonical: "/ajuda" } };
 
@@ -20,6 +21,16 @@ const questions = [
 const searchable = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 export default async function HelpCenter({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
+  if (isEditorialOnly(process.env)) {
+    return (
+      <section className="container-page max-w-3xl space-y-4 py-12">
+        <h1 className="text-3xl font-extrabold">Sobre a vitrine Magazine Cazé</h1>
+        <p>Explore nossa seleção de produtos para estudar e trabalhar. Disponibilidade, preços e condições dos produtos de parceiros são informados nos sites de cada vendedor.</p>
+        <p>O acesso à conta e as compras diretas na Magazine Cazé estão temporariamente pausados.</p>
+        <Link href="/selecao" className="font-semibold text-brand-700 underline">Ver seleção de parceiros</Link>
+      </section>
+    );
+  }
   const { q } = await searchParams;
   const query = typeof q === "string" ? q.trim().slice(0, 100) : "";
   const terms = searchable(query).split(/\s+/).filter(Boolean);

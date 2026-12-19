@@ -1,7 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { isDemoMode } from "@/lib/config";
-import { isCatalogOnly } from "@/lib/env";
+import { isCatalogOnly, isEditorialOnly } from "@/lib/env";
 import { catalogLifetime, catalogTag, productSlugTag, productTag } from "./cache-tags";
 import { sitemapBlockSize, sitemapIds } from "./sitemap-blocks";
 import { createClient, createPublicClient } from "@/lib/supabase/server";
@@ -275,6 +275,7 @@ async function fetchCatalogFacets(query: ProductQuery): Promise<Facet[]> {
 }
 
 export const getCatalogSitemapIds = unstable_cache(async () => {
+  if (isEditorialOnly(process.env)) return ["paginas"];
   const db = createPublicClient();
   if (!db) return sitemapIds(seedProducts.filter((p) => p.active).length, seedCategories.length);
   const [products, categories] = await Promise.all([
