@@ -96,7 +96,8 @@ test("home divulga o catálogo sem números e depoimentos de exemplo", async ({ 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Seu próximo passo/ })).toBeVisible();
   const selection = page.getByRole("region", { name: "Seleção para estudar e trabalhar" });
-  await expect(selection.getByRole("listitem")).toHaveCount(48);
+  await expect(selection.getByRole("listitem")).toHaveCount(12);
+  await expect(selection.getByRole("link", { name: /Ver todos os \d+ produtos/ })).toHaveAttribute("href", "/selecao");
   const webcam = selection.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Logitech C270", exact: true }) });
   await expect(webcam).toBeVisible();
   await expect(webcam.getByRole("link", { name: "Ver no site da Logitech" })).toHaveAttribute("href", /^https:\/\/www\.logitech\.com\//);
@@ -188,10 +189,11 @@ test("a barra lateral começa na borda em telas largas e oferece atalhos", async
   await expect(shortcuts.getByRole("link", { name: "Central de ajuda" })).toHaveAttribute("href", "/ajuda");
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await sidebar.locator("summary").click();
   await expect(shortcuts).toBeHidden();
   await sidebar.locator("summary").click();
   await expect(shortcuts).toBeVisible();
+  await sidebar.locator("summary").click();
+  await expect(shortcuts).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

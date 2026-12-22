@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    { "path": "/api/cron/processar-pagamentos", "schedule": "7 9 * * *" },
+    { "path": "/api/cron/reconciliar-pedidos", "schedule": "17 9 * * *" },
+    { "path": "/api/cron/notificar-pedidos", "schedule": "27 9 * * *" },
+    { "path": "/api/cron/processar-fiscal", "schedule": "37 9 * * *" },
+    { "path": "/api/cron/repassar-fornecedores", "schedule": "47 9 * * *" },
+    { "path": "/api/cron/importar-catalogo", "schedule": "7 10 * * *" },
+    { "path": "/api/cron/enviar-ga4", "schedule": "17 10 * * *" },
+    { "path": "/api/cron/enviar-meta", "schedule": "27 10 * * *" },
+    { "path": "/api/cron/recuperar-carrinhos", "schedule": "13 21 * * *" },
+    { "path": "/api/cron/sondar-operacao", "schedule": "43 11 * * *" }
+  ]
+}

@@ -102,9 +102,10 @@ export function CookiePreferences() {
       </button>
       {visible && (
         <section aria-label="Preferências de cookies"
-          className="fixed bottom-3 left-3 right-3 z-50 max-w-lg space-y-3 rounded-2xl border border-areia-200 bg-white p-4 text-sm text-ink-900 shadow-xl sm:right-auto">
-          <h2 className="text-lg font-bold">Preferências de cookies</h2>
-          <p>Usamos cookies necessários para login, carrinho e segurança. As métricas medem visitas, etapas do carrinho, compras e desempenho e ajudam a diagnosticar erros da aplicação. Cookies de marketing registram indicações de afiliados e campanhas da loja. Você pode ajustar a escolha pelo rodapé.</p>
+          className="fixed bottom-2 left-2 right-2 z-50 max-h-[45svh] max-w-lg space-y-2 overflow-y-auto rounded-2xl border border-areia-200 bg-white p-3 text-sm text-ink-900 shadow-xl sm:bottom-3 sm:left-3 sm:right-auto sm:max-h-none sm:space-y-3 sm:p-4">
+          <h2 className="text-base font-bold sm:text-lg">Preferências de cookies</h2>
+          <p className="sm:hidden">Usamos cookies necessários e, se você permitir, de métricas e marketing.</p>
+          <p className="hidden sm:block">Usamos cookies necessários para login, carrinho e segurança. As métricas medem visitas, etapas do carrinho, compras e desempenho e ajudam a diagnosticar erros da aplicação. Cookies de marketing registram indicações de afiliados e campanhas da loja. Você pode ajustar a escolha pelo rodapé.</p>
           <Link prefetch={false} href="/ajuda/privacidade" className="inline-flex min-h-6 items-center font-semibold text-brand-700 underline">Como usamos seus dados</Link>
           {draft && (
             <fieldset disabled={busy} className="grid gap-2 rounded-xl border border-areia-200 p-3">

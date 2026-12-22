@@ -25,6 +25,8 @@ export function EditorialProducts({ products, heading: Heading = "h3" }: { produ
   );
 }
 
+const homeSelectionSize = 12;
+
 export function EditorialSelection() {
   return (
     <section id="selecao" aria-labelledby="selection-title" className="rounded-[1.6rem] border border-areia-300 bg-white/90 p-3 sm:p-6">
@@ -37,7 +39,12 @@ export function EditorialSelection() {
           Explorar seleção <ArrowRight className="storefront-arrow size-4" aria-hidden />
         </Link>
       </div>
-      <EditorialProducts products={editorialProducts} />
+      <EditorialProducts products={editorialProducts.slice(0, homeSelectionSize)} />
+      {editorialProducts.length > homeSelectionSize && (
+        <Link href="/selecao" prefetch={false} className="storefront-action mx-auto mt-5 flex min-h-11 w-fit items-center gap-2 rounded-xl border border-brand-200 bg-white px-5 text-sm font-semibold text-brand-800 hover:bg-brand-50">
+          Ver todos os {editorialProducts.length} produtos <ArrowRight className="storefront-arrow size-4" aria-hidden />
+        </Link>
+      )}
     </section>
   );
 }
