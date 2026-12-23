@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/store/cart";
 import { formatBRL } from "@/lib/format";
 import { Button } from "@/components/ui/button";
-import { AddToCartButton } from "./add-to-cart-button";
+import { BuyBox } from "./buy-box";
 import { FreightPreview } from "@/components/checkout/freight-options";
 import { Price } from "@/components/ui/price";
 import type { Product, ProductVariant } from "@/lib/catalog/types";
@@ -38,7 +38,7 @@ export function ProductPurchase({ product, variants, companion }: {
     <div className="grid gap-2">
       {variants.length > 0 && <>
         <label className="grid gap-1 text-sm font-semibold">Opção do produto
-          <select value={id} onChange={(event) => setId(event.target.value)} className="rounded-lg border border-areia-200 p-2">
+          <select value={id} onChange={(event) => setId(event.target.value)} className="h-11 rounded-xl border border-areia-200 bg-white px-3 transition focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100">
             <option value="">Selecione uma opção</option>
             {variants.map((option) => <option key={option.id} value={option.id} disabled={option.stock <= 0}>
               {option.label}{option.stock <= 0 ? " (esgotado)" : ""}
@@ -48,12 +48,9 @@ export function ProductPurchase({ product, variants, companion }: {
         {variant && <Price priceCents={variant.price_cents} />}
       </>}
       {available && product.type === "fisico" && process.env.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio" && <FreightPreview items={[{ id: product.id, variantId: variant?.id, quantity: 1 }]} />}
-      {available ? <>
-        <AddToCartButton product={chosen} buyNow size="lg" className="w-full" />
-        <AddToCartButton product={chosen} size="lg" className="w-full" />
-      </> : <p className="text-sm text-ink-500">Produto ou opção indisponível.</p>}
+      {available ? <BuyBox key={variant?.id ?? product.id} product={chosen} /> : <p className="mt-4 text-sm text-ink-500">Produto ou opção indisponível.</p>}
       {available && companion && paired && (
-        <section className="mt-3 space-y-3 rounded-xl border border-areia-200 bg-areia-50 p-4">
+        <section className="mt-5 space-y-3 rounded-2xl border border-areia-200 bg-areia-50 p-4">
           <h2 className="font-extrabold">Compre junto</h2>
           <p className="text-sm">
             {product.title} + <Link prefetch={false} href={"/produto/" + companion.product.slug} className="font-semibold underline">{companion.product.title}</Link>

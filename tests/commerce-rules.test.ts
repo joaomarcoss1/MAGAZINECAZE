@@ -72,7 +72,7 @@ test("papéis só acessam as suas áreas e a vitrine limita os dados de cada car
   const card = {
     id: "p", slug: "livro", title: "Livro", type: "ebook" as const, priceCents: 2000, compareAtCents: null,
     coverTheme: "sol" as const, coverIcon: "book-open", imageUrl: null,
-    badge: null, subtitle: "Exemplo", rating: 5, reviewsCount: 1, deliveryPath: "private/test.pdf",
+    badge: null, subtitle: "Exemplo", rating: 5, reviewsCount: 1, soldCount: 0, deliveryPath: "private/test.pdf",
   };
   assert.equal(productCardData(card).priceCents, 2000);
   assert.equal("deliveryPath" in productCardData(card), false);

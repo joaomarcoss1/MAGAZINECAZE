@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BadgeCheck, CheckCircle2, Download, Lock, QrCode, RotateCcw, Truck } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Download, Info, Lock, QrCode, RotateCcw, Truck } from "lucide-react";
 import { getCategory, getKitDetails, getProductVariants, getProductBySlug, getProductImages, getProductReviews, getProducts, getProductRecommendations } from "@/lib/catalog/repository";
 import { productStructuredData } from "@/lib/catalog/seo";
 import { catalogImageSource } from "@/lib/catalog/image-origins";
 import { StorefrontSignal } from "@/components/layout/storefront-signal";
 import { JsonLd } from "@/components/ui/json-ld";
-import { isDigital, productTypeLabel } from "@/lib/catalog/types";
+import { externalStoreLabel, isDigital, productTypeLabel } from "@/lib/catalog/types";
+import { PRICES_CHECKED_AT } from "@/lib/catalog/seed";
 import { isDemoMode, store } from "@/lib/config";
 import { isCatalogOnly } from "@/lib/env";
 import { RecentPurchases } from "@/components/product/recent-purchases";
 import { WishlistButton } from "@/components/product/wishlist-button";
+import { FavoriteButton } from "@/components/product/favorite-button";
+import { PartnerLink } from "@/components/product/add-to-cart-button";
+import { RecentlyViewed } from "@/components/product/recently-viewed";
+import { ShippingEstimator } from "@/components/product/shipping-estimator";
 import { formatBRL, formatDate, pixPrice } from "@/lib/format";
 import { PresentationVideo } from "@/components/product/presentation-video";
 import { ProductGallery } from "@/components/product/product-gallery";
@@ -20,7 +25,7 @@ import { ProductPurchase } from "@/components/product/product-purchase";
 import { cartProduct } from "@/lib/catalog/product-display";
 import { ProductRail } from "@/components/product/product-card";
 import { Badge, badgeTone } from "@/components/ui/badge";
-import { Price } from "@/components/ui/price";
+import { Price, PriceTag } from "@/components/ui/price";
 import { Rating } from "@/components/ui/rating";
 import { SectionTitle } from "@/components/ui/section-title";
 
@@ -45,16 +50,21 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
   const catalogOnly = isCatalogOnly(process.env);
+  // Produto de loja parceira (afiliado): a compra acontece no site da loja, nunca no nosso checkout.
+  const external = Boolean(product.externalUrl);
+  const partner = product.externalStore ? externalStoreLabel[product.externalStore] : "loja parceira";
   const [category, related, images, kitDetails, variants, reviews] = await Promise.all([
     getCategory(product.categorySlug),
     getProductRecommendations(product),
     getProductImages(product.id),
-    product.type === "fisico" ? getKitDetails(product.id) : null,
-    product.type === "fisico" ? getProductVariants([product.id]) : [],
-    getProductReviews(product.id),
+    product.type === "fisico" && !external ? getKitDetails(product.id) : null,
+    product.type === "fisico" && !external ? getProductVariants([product.id]) : [],
+    external ? [] : getProductReviews(product.id),
   ]);
-  const companionVariants = catalogOnly ? [] : await getProductVariants(related.products.filter((item) => item.type === "fisico").map(({ id }) => id)).catch(() => null);
-  const companionProduct = related.products.find((item) => {
+  // "Compre junto" só com produtos vendidos aqui: parceiros não passam pelo nosso carrinho.
+  const ownRelated = related.products.filter((item) => !item.externalUrl);
+  const companionVariants = catalogOnly || external ? [] : await getProductVariants(ownRelated.filter((item) => item.type === "fisico").map(({ id }) => id)).catch(() => null);
+  const companionProduct = external ? undefined : ownRelated.find((item) => {
     if (!companionVariants && item.type === "fisico") return false;
     const options = (companionVariants ?? []).filter((variant) => variant.product_id === item.id);
     return options.length ? options.some((variant) => variant.stock > 0) : (item.stock ?? 1) > 0;
@@ -74,7 +84,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <div className="container-page py-8">
-      <JsonLd data={jsonLd} />
+      {!external && <JsonLd data={jsonLd} />}
       <StorefrontSignal key={product.id} event="view_item" items={[{ id: product.id, quantity: 1 }]} />
       <nav className="mb-6 text-xs text-ink-500" aria-label="Trilha">
         <Link prefetch={false} href="/" className="hover:text-brand-700">Início</Link> <span className="mx-1">/</span>
@@ -101,7 +111,7 @@ export default async function ProductPage({ params }: Props) {
               <ul className="mt-2 space-y-1 text-sm">{kit.map((item, index) => <li key={index}>{item.quantity} × {item.title}</li>)}</ul>
             </section>
           )}
-          {!catalogOnly && <div className="mt-4 grid grid-cols-3 gap-3 text-center text-xs">
+          {!catalogOnly && !external && <div className="mt-4 grid grid-cols-3 gap-3 text-center text-xs">
             {[
               { icon: Lock, t: "Compra 100% segura" },
               { icon: RotateCcw, t: "7 dias de garantia" },
@@ -119,14 +129,35 @@ export default async function ProductPage({ params }: Props) {
             <Badge tone="neutral">{productTypeLabel[product.type]}</Badge>
             {product.badge && <Badge tone={badgeTone(product.badge)}>{product.badge}</Badge>}
           </div>
-          <h1 className="mt-3 text-3xl font-extrabold leading-tight text-ink-900 sm:text-4xl">{product.title}</h1>
+          <div className="mt-3 flex items-start justify-between gap-3">
+            <h1 className="text-3xl font-extrabold leading-tight text-ink-900 sm:text-4xl">{product.title}</h1>
+            <FavoriteButton id={product.id} title={product.title} size="md" className="shrink-0" />
+          </div>
           <p className="mt-2 text-lg text-ink-500">{product.subtitle}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
             <Rating value={product.rating} count={product.reviewsCount} size="md" />
-            {!isDemoMode && <RecentPurchases key={product.id} productId={product.id} />}
+            {!isDemoMode && !external && <RecentPurchases key={product.id} productId={product.id} />}
           </div>
 
           <div className="mt-6 rounded-2xl border border-areia-200 bg-white p-6 shadow-[var(--shadow-card)]">
+            {external ? <>
+              <p className="text-xs font-bold uppercase tracking-widest text-brand-700">Oferta de loja parceira</p>
+              <p className="mt-2 text-lg font-extrabold">Disponível na {partner}</p>
+              {product.priceCents > 0 && <div className="mt-3">
+                <PriceTag cents={product.priceCents} className="text-4xl" />
+                <p className="mt-1 text-xs text-ink-500">
+                  Preço de referência consultado em {new Date(PRICES_CHECKED_AT + "T12:00:00").toLocaleDateString("pt-BR")}. Pode variar na loja.
+                </p>
+              </div>}
+              <p className="mt-2 text-sm text-ink-500">
+                Preço, estoque, frete e garantia são definidos pela {partner}. Você finaliza a compra no site dela.
+              </p>
+              <PartnerLink product={product} size="lg" className="mt-5 w-full" />
+              <div className="mt-4 flex gap-2 rounded-xl bg-areia-100 p-3 text-xs text-ink-700">
+                <Info className="size-4 shrink-0" aria-hidden />
+                <p>A Magazine Cazé pode receber uma comissão por compras feitas a partir deste link, sem custo extra para você.</p>
+              </div>
+            </> : <>
             {variants.length === 0 && <>
             <Price priceCents={product.priceCents} compareAtCents={product.compareAtCents} size="lg" catalogOnly={catalogOnly} />
             {!catalogOnly && <div className="mt-4 flex items-center gap-3 rounded-xl bg-mandacaru-50 p-3 text-sm text-mandacaru-700">
@@ -148,6 +179,10 @@ export default async function ProductPage({ params }: Props) {
                 Restam apenas {product.stock} unidades!
               </p>
             )}
+            {!catalogOnly && product.type === "fisico" && process.env.NEXT_PUBLIC_FREIGHT_MODE !== "melhor-envio" && (
+              <div className="mt-4"><ShippingEstimator priceCents={product.priceCents} /></div>
+            )}
+            </>}
           </div>
 
           <ul className="mt-6 space-y-2.5">
@@ -160,7 +195,7 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </div>
 
-      {!isDemoMode && (
+      {!isDemoMode && !external && (
         <section className="mt-10 space-y-4 rounded-2xl border border-areia-200 bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-extrabold">Avaliações</h2>
@@ -195,12 +230,12 @@ export default async function ProductPage({ params }: Props) {
               </div>
             ))}
           </dl>
-          <div className="mt-6 flex gap-3 rounded-xl bg-brand-50 p-4 text-sm text-brand-800">
+          {!external && <div className="mt-6 flex gap-3 rounded-xl bg-brand-50 p-4 text-sm text-brand-800">
             <BadgeCheck className="size-5 shrink-0" />
             <p>
               Garantia incondicional de 7 dias (art. 49 do CDC). Não gostou? Devolvemos 100% do valor.
             </p>
-          </div>
+          </div>}
         </section>
       </div>
 
@@ -221,6 +256,7 @@ export default async function ProductPage({ params }: Props) {
           <ProductRail products={related.products} />
         </section>
       )}
+      <RecentlyViewed current={product.slug} />
     </div>
   );
 }

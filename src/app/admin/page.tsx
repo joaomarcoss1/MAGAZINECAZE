@@ -21,7 +21,7 @@ export default async function AdminDashboard() {
   const kpis = [
     { label: "Faturamento", value: formatBRL(revenue), icon: DollarSign, tone: "bg-mandacaru-50 text-mandacaru-600" },
     { label: "Pedidos pagos", value: paid.length.toString(), icon: ShoppingBag, tone: "bg-brand-50 text-brand-600" },
-    { label: "Ticket médio", value: formatBRL(paid.length ? Math.round(revenue / paid.length) : 0), icon: Receipt, tone: "bg-sol-50 text-sol-600" },
+    { label: "Ticket médio", value: formatBRL(paid.length ? Math.round(revenue / paid.length) : 0), icon: Receipt, tone: "bg-sol-50 text-sol-700" },
     { label: "Aguardando pagamento", value: orders.filter((o) => o.status === "pending").length.toString(), icon: Clock, tone: "bg-caja-100 text-caja-600" },
   ];
   const topMax = Math.max(1, ...top.map((p) => p.soldCount));

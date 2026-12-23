@@ -1,17 +1,24 @@
 "use client";
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
-import { useHydrated } from "@/components/cart/use-hydrated";
 import { cartCount, useCart } from "@/store/cart";
+import { useUI } from "@/store/ui";
+import { useHydrated } from "@/components/cart/use-hydrated";
 
 export function CartButton({ paused = false }: { paused?: boolean }) {
   const items = useCart((s) => s.items);
+  const openCart = useUI((s) => s.openCart);
   const mounted = useHydrated();
   const count = mounted && !paused ? cartCount(items) : 0;
 
   return (
     <Link prefetch={false}
       href={paused ? "/checkout" : "/carrinho"}
+      onClick={(event) => {
+        if (paused || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+        event.preventDefault();
+        openCart();
+      }}
       className="storefront-action relative flex min-h-11 items-center gap-1.5 rounded-xl bg-caja-200 px-2.5 text-brand-950 hover:bg-caja-300 sm:px-3"
     >
       <ShoppingCart className="size-5" aria-hidden />

@@ -8,6 +8,7 @@ import { formatBRL } from "@/lib/format";
 import { Logo } from "./logo";
 import { SearchBar } from "./search-bar";
 import { CartButton } from "./cart-button";
+import { WishlistLink } from "./wishlist-link";
 import { Icon } from "@/components/ui/icon";
 
 export async function Header() {
@@ -43,7 +44,7 @@ export async function Header() {
                 <Search className="size-5" aria-hidden />
               </button>
             </form>
-          ) : <SearchBar className="order-last w-full lg:order-none lg:flex-1" />}
+          ) : <SearchBar categories={categories} className="order-last w-full lg:order-none lg:flex-1" />}
           <nav aria-label="Conta e carrinho" className="ml-auto flex items-center gap-2 lg:ml-0">
             {store.whatsapp && <a
               href={`https://wa.me/${store.whatsapp}`}
@@ -68,6 +69,7 @@ export async function Header() {
                 <strong className="text-sm">Conta</strong>
               </span>
             </Link>
+            {!externalOnly && <WishlistLink />}
             <CartButton paused={editorialOnly} />
           </nav>
         </div>

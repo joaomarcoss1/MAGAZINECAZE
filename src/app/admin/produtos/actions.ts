@@ -43,6 +43,8 @@ const schema = z.object({
   faq: z.string().max(14500).optional(),
   affiliateCommission: z.string().trim().regex(/^(?:\d{1,3}(?:[.,]\d{1,2})?)?$/).refine((value) => Number(value.replace(",", ".")) <= 100).optional(),
   deliveryPath: z.string().optional(),
+  externalUrl: z.string().url().or(z.literal("")).optional(),
+  externalStore: z.enum(["amazon", "mercadolivre", "shopee", "magalu", "kabum", ""]).optional(),
   featured: z.string().optional(),
   status: z.enum(["draft", "active", "archived"]),
   publishAt: dateField,
@@ -83,7 +85,7 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
   const faq = productFaq(f.faq ?? "");
   if (!faq.success) return { error: "Informe até 12 perguntas diferentes. Use Pergunta | Resposta, com uma por linha." };
   const priceCents = toCents(f.price);
-  if (!Number.isFinite(priceCents) || priceCents <= 0) return { error: "Preço inválido." };
+  if (!Number.isFinite(priceCents) || priceCents < 0 || (priceCents === 0 && !f.externalUrl)) return { error: "Preço inválido." };
   const compare = f.compareAt ? toCents(f.compareAt) : null;
 
   const promo = f.promoPrice.trim() ? toCents(f.promoPrice) : null;
@@ -119,6 +121,8 @@ export async function saveProduct(_prev: SaveState, form: FormData): Promise<Sav
     featured: f.featured === "on",
     active: f.status === "active",
     deliveryPath: f.deliveryPath || null,
+    externalUrl: f.externalUrl || null,
+    externalStore: f.externalUrl && f.externalStore ? f.externalStore : null,
   }),
     ...(f.presentationVideo !== undefined && { presentation_video_id: video }),
     ...(f.faq !== undefined && { faq: faq.data }),

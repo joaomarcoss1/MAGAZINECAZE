@@ -51,6 +51,8 @@ type ProductRow = {
   featured: boolean;
   active: boolean;
   delivery_path: string | null;
+  external_url: string | null;
+  external_store: Product["externalStore"];
   created_at: string;
   status?: Product["status"];
   publish_at?: string | null;
@@ -100,6 +102,8 @@ export function rowToProduct(r: ProductRow): Product {
     featured: r.featured,
     active: r.active,
     deliveryPath: r.delivery_path,
+    externalUrl: r.external_url ?? null,
+    externalStore: r.external_store ?? null,
     createdAt: r.created_at,
     status: r.status,
     publishAt: r.publish_at,
@@ -139,6 +143,8 @@ export function productToRow(p: Omit<Product, "id" | "createdAt">): Omit<Product
     featured: p.featured,
     active: p.active,
     delivery_path: p.deliveryPath,
+    external_url: p.externalUrl,
+    external_store: p.externalStore,
   };
 }
 
@@ -151,7 +157,7 @@ function applyQuery(list: Product[], q: ProductQuery): Product[] {
   let out = list.filter((p) => p.active);
   if (q.category) out = out.filter((p) => p.categorySlug === q.category);
   if (q.type) out = out.filter((p) => p.type === q.type);
-  if (q.maxPrice !== undefined) out = out.filter((p) => p.priceCents <= q.maxPrice!);
+  if (q.maxPrice !== undefined) out = out.filter((p) => p.priceCents > 0 && p.priceCents <= q.maxPrice!);
   if (q.q) {
     const terms = normalize(q.q).split(/\s+/).filter(Boolean);
     out = out.filter((p) => {
@@ -168,10 +174,12 @@ function applyQuery(list: Product[], q: ProductQuery): Product[] {
     relevancia: (a, b) => Number(b.featured) - Number(a.featured) || b.soldCount - a.soldCount,
   };
   const sort = sorters[q.sort ?? "relevancia"] ?? sorters.relevancia;
-  return out.sort((a, b) => sort(a, b) || a.id.localeCompare(b.id));
+  // Produtos de parceiros não têm preço/vendas nossos: ficam depois dos próprios ao ordenar.
+  out = out.sort((a, b) => Number(Boolean(a.externalUrl)) - Number(Boolean(b.externalUrl)) || sort(a, b) || a.id.localeCompare(b.id));
+  return out;
 }
 
-const columns = "id,slug,title,subtitle,description,type,category_slug,price_cents,compare_at_cents,rating,reviews_count,sold_count,badge,cover_theme,cover_icon,image_url,highlights,specs,stock,featured,active,created_at,access_days";
+const columns = "id,slug,title,subtitle,description,type,category_slug,price_cents,compare_at_cents,rating,reviews_count,sold_count,badge,cover_theme,cover_icon,image_url,highlights,specs,stock,featured,active,created_at,access_days,external_url,external_store";
 
 export async function getProductPage(query: ProductQuery = {}) {
   const standard = !query.q && !query.category && !query.attribute && query.maxPrice === undefined && !query.type && (query.page ?? 1) <= 250;
@@ -218,7 +226,7 @@ async function fetchProducts(query: ProductQuery, count: boolean) {
     ? db.rpc("catalog_matches", matchArgs(query), options)
     : db.from("catalog_readable_products").select(columns, options).eq("active", true);
   if (query.type) request = request.eq("type", query.type);
-  if (query.maxPrice !== undefined) request = request.lte("price_cents", query.maxPrice);
+  if (query.maxPrice !== undefined) request = request.gt("price_cents", 0).lte("price_cents", query.maxPrice);
 
   switch (query.sort) {
     case "mais-vendidos": request = request.order("sold_count", { ascending: false }); break;
