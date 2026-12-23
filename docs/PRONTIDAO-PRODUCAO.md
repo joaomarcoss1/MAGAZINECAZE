@@ -1,0 +1,95 @@
+# Prontidão para produção — Magazine Cazé
+
+Data: 23/12/2026 · Branch analisada: `claude/integracao-completa`, que junta o Codex, os ajustes de produção e o redesign.
+Fora do escopo: o meio de pagamento. O Mercado Pago já está preparado e só faltam as chaves.
+
+## Onde o sistema está hoje
+
+| Área | Situação |
+| --- | --- |
+| Código | TypeScript estrito, lint limpo, 88 testes unitários e 16 testes E2E passando (incluindo acessibilidade WCAG AA com axe) |
+| Banco | 80 migrações e cerca de 55 tabelas, todas com RLS e permissão por coluna. A busca usa o full-text do Postgres (`catalog_pt`) |
+| Segurança | CSP, HSTS, X-Frame-Options, Turnstile, limite de requisições com Redis no checkout, pedidos e downloads. Painel admin com áreas por função |
+| Desempenho | Catálogo em cache (`unstable_cache` + ISR de 5 min). Home com 172 KB de HTML e 27 imagens |
+| Operação | 10 rotinas agendadas, Sentry pronto (sem DSN), runbook de incidentes, CI com Lighthouse |
+| Modelo de venda | Loja própria (digitais e físicos), dropshipping com fornecedores, afiliados e produtos de parceiros (link externo) |
+
+A base é sólida para **uma loja**. O que falta para uma **plataforma multiuso, com vários segmentos, vendedores e alto tráfego** está abaixo, por prioridade.
+
+---
+
+## P0 — Antes de abrir para o público (bloqueia o lançamento)
+
+1. **Dados da empresa nas variáveis da Vercel**: `NEXT_PUBLIC_COMPANY_LEGAL_NAME`, `_CNPJ`, `_ADDRESS`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_PRIVACY_OFFICER_*`. Sem eles, o build de produção recusa sair do modo vitrine. O CDC e a LGPD também exigem esses dados.
+2. **Banco do Supabase conferido**: aplicar as 80 migrações (incluindo a nova `0080_external_products.sql`) e o `seed.sql` no projeto `cutprccvurwysxmhxlsx`, e confirmar com `supabase migration list`. Hoje não há como verificar daqui.
+3. **Rotinas a cada poucos minutos**: no plano Hobby da Vercel, as 10 rotinas rodam 1x por dia. Reconciliar pagamentos, notificar pedidos e processar a fila precisam rodar a cada 5–15 min. Há dois caminhos: Vercel Pro ou mover essas rotinas para o `pg_cron` do Supabase, chamando as rotas com `CRON_SECRET`.
+4. **Monitoramento ligado**: `SENTRY_DSN` e `NEXT_PUBLIC_SENTRY_DSN`, mais alertas no Sentry (erro novo, pico de 5xx) e um uptime externo (Better Stack ou UptimeRobot) em `/` e em uma rota de saúde a criar (`/api/saude`, com teste rápido no banco).
+5. **E-mail transacional**: `RESEND_API_KEY` + `ORDER_EMAIL_FROM`, num domínio próprio com SPF, DKIM e DMARC. Sem isso, confirmação de pedido e recuperação de senha não chegam.
+6. **Domínio próprio** (ex.: `magazinecaze.com.br`) no lugar do `*.vercel.app`, que passa menos confiança e prejudica o SEO e a entrega de e-mails.
+7. **Backups testados**: Supabase Pro com PITR (restauração para qualquer momento) e um teste de restauração documentado.
+8. **Links de afiliado**: hoje os produtos de parceiros (Amazon e KaBuM) não levam sua tag de afiliado, então você não recebe comissão. É preciso cadastrar as tags e rever os preços de referência, que ficam desatualizados.
+
+## P1 — Robustez para muitos acessos por minuto
+
+### Infraestrutura
+- **Supabase Pro**, com instância de computação dimensionada (Small ou Medium) e **Supavisor** (pool de conexões) para tudo que conecta direto ao Postgres. O acesso pelo PostgREST já é agrupado.
+- **Réplica de leitura** para o catálogo quando houver milhares de visitas simultâneas. Escritas (pedidos e estoque) continuam no primário.
+- **Redis obrigatório em produção**. Hoje o limite de requisições depende dele; sem Redis, cada instância serverless conta sozinha e o limite deixa de funcionar.
+- **Vercel Firewall/WAF**: regras contra bots, bloqueio por país se fizer sentido e o *Attack Challenge Mode* pronto para picos.
+
+### Pontos de carga no código
+- **Busca sem cache por termo**: `/api/busca` (autocomplete) e `/produtos?q=` vão ao Postgres a cada termo novo. O cache de 60 s na CDN só ajuda em termos repetidos. Falta pôr essas rotas no limite de requisições do `proxy.ts` e, acima de cerca de 50 mil produtos, migrar a busca para **Meilisearch, Typesense ou Algolia**, com tolerância a erro de digitação, sinônimos e filtros rápidos.
+- **`/api/produtos`** (favoritos e vistos recentemente) também está sem limite de requisições. Ela deve aceitar no máximo cerca de 50 IDs por chamada.
+- **`generateStaticParams` com 500 produtos** no build: com catálogo grande, o build fica lento. Melhor gerar só os 100–200 mais vendidos e deixar o resto sob demanda (ISR).
+- **Imagens externas** (KaBuM e Amazon) passam pelo otimizador da Vercel, que tem cota. Em escala, use o Supabase Storage ou Cloudinary com uma CDN própria, e defina `minimumCacheTTL` alto.
+- **Estoque sob concorrência**: as reservas (`stock_reservations` e `variant_reservations`) existem. Precisam de um teste de carga com dezenas de compras simultâneas do último item.
+
+### Testes de carga e de confiabilidade
+- Testes com **k6** ou **Artillery**: home, categoria, produto, busca e checkout simulado, subindo de 50 a 500 usuários simultâneos. Meta: p95 < 800 ms nas páginas e < 1,5 s no checkout, sem nenhum erro 5xx.
+- **Staging separado de verdade**: outro projeto Supabase e outro projeto Vercel. Toda migração passa por staging antes de produção.
+
+## P1 — Marketplace multiuso (vários vendedores e segmentos)
+
+O modelo atual tem **um vendedor** (a loja) mais fornecedores de dropshipping e afiliados. Para ser um marketplace aberto, faltam:
+
+1. **Vendedores (sellers)**: tabela `sellers` (CNPJ/CPF, razão social, endereço, conta bancária, status), `seller_id` em `products` e em `order_items`, e RLS para cada vendedor ver só o que é dele.
+2. **Cadastro e verificação de vendedor (KYC)**: envio de documentos, aprovação manual no admin e termos de uso específicos para vendedores.
+3. **Painel do vendedor** (`/vendedor`): produtos, estoque, pedidos, etiquetas de envio, saldo e repasses.
+4. **Pedido dividido por vendedor**: um carrinho com itens de 3 vendedores gera 3 sub-pedidos, cada um com frete e prazo próprios. Hoje o pedido é único.
+5. **Comissão e repasse**: taxa por categoria ou vendedor, extrato e saque. Isso se resolve com o *split* de pagamento do Mercado Pago (Marketplace), sem mexer no meio de pagamento já escolhido.
+6. **Categorias com atributos por segmento**: moda (tamanho e cor), eletrônicos (voltagem e garantia), alimentos (validade). `product_attributes` e `product_variants` já existem; falta um **modelo de atributos por categoria**, com campos obrigatórios e filtros próprios.
+7. **Moderação**: fila de aprovação de produtos novos, denúncias, lista de itens proibidos e bloqueio de vendedor.
+8. **Reputação**: nota do vendedor, taxa de cancelamento e prazo de envio, como no Mercado Livre.
+9. **Mensagens comprador ↔ vendedor** com moderação e filtro de contato externo.
+10. **Disputas e devoluções** com mediação da plataforma. A tabela `order_returns` já existe.
+
+## P1 — Segurança e conformidade
+
+- **CSP com nonce** em vez de `'unsafe-inline'` nos scripts.
+- **2FA obrigatório** para contas da equipe (admin e conteúdo) no Supabase Auth.
+- **Log de auditoria** (`audit_log` existe) cobrindo todas as ações de admin e vendedor, com retenção definida.
+- **LGPD**: encarregado (DPO) nomeado, exportação e exclusão de dados (já existe `privacy_requests`; falta ligar `PRIVACY_ACCOUNT_DELETION_ENABLED`), registro das operações de tratamento e política de retenção.
+- **Varredura de dependências** no CI (Dependabot ou Renovate) e varredura de segredos (gitleaks).
+- **Teste de invasão** (pentest) antes de abrir para vendedores de fora.
+
+## P2 — Operação e crescimento
+
+- **Fiscal**: emissor de NF-e/NFS-e em produção (`processar-fiscal` e as tabelas fiscais existem; falta o provedor e o certificado).
+- **Logística**: Melhor Envio em produção (`MELHOR_ENVIO_TOKEN`, CEP de origem, etiquetas) e rastreio na página do pedido.
+- **Notificações**: WhatsApp oficial (Cloud API) para status de pedido; e-mails de carrinho abandonado (o código existe, desligado por variável).
+- **SEO**: sitemap por segmento (já é paginado), dados estruturados por tipo de produto, páginas de categoria com texto próprio e o Google Merchant Center para aparecer no Google Shopping.
+- **Analytics**: GA4 e Meta (rotinas prontas, faltam os IDs), funil de conversão e painel de vendas por segmento.
+- **Atendimento**: central de ajuda pesquisável, chat e SLA de resposta.
+- **Feature flags** para lançar segmentos aos poucos.
+
+---
+
+## Ordem sugerida
+
+| Semana | Entregas |
+| --- | --- |
+| 1 | P0 itens 1–6: dados da empresa, migrações conferidas, rotinas frequentes, Sentry, e-mail, domínio. Depois, o Mercado Pago com as chaves |
+| 2 | Backups/PITR, Redis obrigatório, limite de requisições na busca, WAF, staging separado, teste de carga inicial |
+| 3–4 | Tags de afiliado, Melhor Envio, NF-e, GA4/Meta. Abertura para o público como **loja única** |
+| 5–10 | Marketplace: vendedores, KYC, painel do vendedor, pedido dividido, split e comissão, moderação |
+| Contínuo | Busca dedicada quando o catálogo crescer, réplica de leitura, pentest, reputação e disputas |
