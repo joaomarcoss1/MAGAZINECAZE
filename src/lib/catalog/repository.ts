@@ -51,8 +51,8 @@ type ProductRow = {
   featured: boolean;
   active: boolean;
   delivery_path: string | null;
-  external_url: string | null;
-  external_store: Product["externalStore"];
+  external_url?: string | null;
+  external_store?: Product["externalStore"];
   created_at: string;
   status?: Product["status"];
   publish_at?: string | null;
@@ -143,8 +143,8 @@ export function productToRow(p: Omit<Product, "id" | "createdAt">): Omit<Product
     featured: p.featured,
     active: p.active,
     delivery_path: p.deliveryPath,
-    external_url: p.externalUrl,
-    external_store: p.externalStore,
+    // Só envia as colunas de parceiro quando há link: salvar um produto próprio funciona mesmo sem a migração 0080.
+    ...(p.externalUrl && { external_url: p.externalUrl, external_store: p.externalStore }),
   };
 }
 
@@ -179,7 +179,18 @@ function applyQuery(list: Product[], q: ProductQuery): Product[] {
   return out;
 }
 
-const columns = "id,slug,title,subtitle,description,type,category_slug,price_cents,compare_at_cents,rating,reviews_count,sold_count,badge,cover_theme,cover_icon,image_url,highlights,specs,stock,featured,active,created_at,access_days,external_url,external_store";
+const baseColumns = "id,slug,title,subtitle,description,type,category_slug,price_cents,compare_at_cents,rating,reviews_count,sold_count,badge,cover_theme,cover_icon,image_url,highlights,specs,stock,featured,active,created_at,access_days";
+// Colunas de produtos parceiros (migração 0080). Se o banco ainda não as tem, o catálogo segue sem elas.
+let partnerColumns = ",external_url,external_store";
+const columns = () => baseColumns + partnerColumns;
+
+async function withPartnerColumns<T extends { error: { code?: string } | null }>(run: (cols: string) => PromiseLike<T>): Promise<T> {
+  const result = await run(columns());
+  if (result.error?.code !== "42703" || !partnerColumns) return result;
+  console.warn("[catalog] colunas de parceiros ausentes; aplique a migração 0080_external_products.sql");
+  partnerColumns = "";
+  return run(columns());
+}
 
 export async function getProductPage(query: ProductQuery = {}) {
   const standard = !query.q && !query.category && !query.attribute && query.maxPrice === undefined && !query.type && (query.page ?? 1) <= 250;
@@ -193,13 +204,12 @@ export async function getAdminProductPage(query: AdminCatalogQuery) {
     return getProductPage({ ...query, sort: "novidades" });
   }
   const from = ((query.page ?? 1) - 1) * pageSize;
-  const request = db.rpc("admin_catalog_matches", {
+  const result = await withPartnerColumns((cols) => db.rpc("admin_catalog_matches", {
     p_term: query.q || null, p_category: query.category || null, p_type: query.type ?? null, p_status: query.status ?? null,
-  }, { count: "exact" });
-  const result = await request.select(`${columns},status,publish_at,sku`)
-    .order("created_at", { ascending: false }).order("id").range(from, from + pageSize - 1);
+  }, { count: "exact" }).select(`${cols},status,publish_at,sku`)
+    .order("created_at", { ascending: false }).order("id").range(from, from + pageSize - 1));
   if (result.error && result.status !== 416) throw new Error("Não foi possível carregar os produtos.");
-  const products = ((result.data ?? []) as Omit<ProductRow, "delivery_path">[])
+  const products = ((result.data ?? []) as unknown as Omit<ProductRow, "delivery_path">[])
     .map((row) => rowToProduct({ ...row, delivery_path: null }));
   return { products, total: result.count ?? 0 };
 }
@@ -222,9 +232,10 @@ async function fetchProducts(query: ProductQuery, count: boolean) {
   }
 
   const options = count ? { count: "exact" as const } : undefined;
+  const result = await withPartnerColumns((cols) => {
   let request = (query.q || query.category || query.attribute)
     ? db.rpc("catalog_matches", matchArgs(query), options)
-    : db.from("catalog_readable_products").select(columns, options).eq("active", true);
+    : db.from("catalog_readable_products").select(cols, options).eq("active", true);
   if (query.type) request = request.eq("type", query.type);
   if (query.maxPrice !== undefined) request = request.gt("price_cents", 0).lte("price_cents", query.maxPrice);
 
@@ -237,12 +248,13 @@ async function fetchProducts(query: ProductQuery, count: boolean) {
     default: request = request.order("featured", { ascending: false }).order("sold_count", { ascending: false });
   }
   if (query.sort !== "maior-preco") request = request.order("id");
-  const result = await request.select(columns).range(from, from + limit - 1);
+  return request.select(cols).range(from, from + limit - 1);
+  });
   if (result.error && result.status !== 416) {
     console.error("[catalog]", result.error.code);
     throw new Error("Não foi possível carregar o catálogo.");
   }
-  const products = ((result.data ?? []) as Omit<ProductRow, "delivery_path">[])
+  const products = ((result.data ?? []) as unknown as Omit<ProductRow, "delivery_path">[])
     .map((row) => rowToProduct({ ...row, delivery_path: null }));
   return { products, total: result.count ?? 0 };
 }
@@ -324,17 +336,17 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 async function fetchProductBySlug(slug: string): Promise<Product | null> {
   const db = createPublicClient();
   if (!db) return null;
-  const { data, error } = await db.from("catalog_readable_products").select(`${columns},seo_title,seo_description,presentation_video_id,faq`).eq("slug", slug).eq("active", true).maybeSingle();
+  const { data, error } = await withPartnerColumns((cols) => db.from("catalog_readable_products").select(`${cols},seo_title,seo_description,presentation_video_id,faq`).eq("slug", slug).eq("active", true).maybeSingle());
   if (error) throw new Error("Não foi possível carregar o produto.");
-  return data ? rowToProduct({ ...data, delivery_path: null } as ProductRow) : null;
+  return data ? rowToProduct({ ...(data as unknown as ProductRow), delivery_path: null }) : null;
 }
 
 export async function getProductsByIds(ids: string[]): Promise<Product[]> {
   if (ids.length === 0) return [];
   const db = createPublicClient();
   if (!db) return seedProducts.filter((p) => ids.includes(p.id) && p.active);
-  const { data } = await db.from("catalog_readable_products").select(columns).in("id", ids).eq("active", true);
-  return ((data ?? []) as Omit<ProductRow, "delivery_path">[]).map((row) => rowToProduct({ ...row, delivery_path: null }));
+  const { data } = await withPartnerColumns((cols) => db.from("catalog_readable_products").select(cols).in("id", ids).eq("active", true));
+  return ((data ?? []) as unknown as Omit<ProductRow, "delivery_path">[]).map((row) => rowToProduct({ ...row, delivery_path: null }));
 }
 
 export async function getProductReviews(id: string) {
