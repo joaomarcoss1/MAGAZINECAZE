@@ -110,8 +110,22 @@ O modelo atual tem **um vendedor** (a loja) mais fornecedores de dropshipping e 
 2. Aplicar as migrações e o catálogo no Supabase.
 3. Remover `EDITORIAL_ONLY` e manter `CHECKOUT_ACCESS_MODE=paused` até o Mercado Pago PJ ficar pronto.
 
+## Etapa 2 implementada — catálogo e página de produto
+
+- **Imagens honestas:**
+  - Os produtos próprios de exemplo deixaram de usar fotos de banco de imagem que não mostravam o produto (bolo em "Confeitaria", pessoas aleatórias no "ENEM"). Isso vale para o `seed.ts` e para o `seed.sql`.
+  - O Unsplash saiu das origens de imagem permitidas.
+  - Fotos reais continuam valendo para os produtos de parceiros e para o que for cadastrado no admin.
+- **Capa gerada redesenhada:** cor sólida, tipo do produto, filete e título, no estilo das capas dos e-books. Sem gradiente e sem círculos decorativos.
+- **Página de produto:** galeria quadrada em fundo branco e fixa no desktop. A ordem do conteúdo ficou descrição → ficha técnica → perguntas → avaliações → relacionados.
+- **Filtros:**
+  - Opções sem produto ficam ocultas.
+  - Atributos aparecem agrupados por nome (Cor → Azul, Preto).
+  - Os filtros ativos aparecem como chips removíveis, com "Limpar filtros".
+- **Limpeza:** 11 componentes sem uso removidos, entre eles depoimentos fictícios, uma newsletter que não salvava nada e uma contagem regressiva falsa.
+- **Acessibilidade:** o link duplicado da imagem no cartão ficou oculto para leitores de tela (o título já é o link).
+
 ### Próximas etapas
-- **Etapa 2:** página de produto com galeria e conteúdo revisados, filtros de categoria por atributo, e revisão de textos e imagens reais do catálogo (sem fotos de banco de imagem genéricas).
 - **Etapa 3:** rotinas frequentes via `pg_cron`, e-mail transacional, alertas do Sentry e teste de carga com k6.
 - **Etapa 4:** estrutura de marketplace: vendedores, painel do vendedor, pedido dividido e moderação.
 

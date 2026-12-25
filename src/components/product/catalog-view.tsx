@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SearchX } from "lucide-react";
+import { SearchX, X } from "lucide-react";
 import { getCategories, getProductPage, getCatalogFacets } from "@/lib/catalog/repository";
 import type { ProductType } from "@/lib/catalog/types";
 import { productTypeLabel } from "@/lib/catalog/types";
@@ -36,6 +36,11 @@ export async function CatalogView({
   const counts = new Map(facets.map((facet) => [`${facet.kind}:${facet.facet}`, facet.total]));
   const count = (kind: string, facet: string) => counts.get(`${kind}:${facet}`) ?? 0;
   const attributes = facets.filter((facet) => facet.kind === "attribute");
+  // Atributos agrupados por nome (ex.: Cor → Azul, Preto), na ordem em que chegam.
+  const attributeGroups = [...attributes.reduce((groups, option) => {
+    groups.set(option.facet, [...(groups.get(option.facet) ?? []), option]);
+    return groups;
+  }, new Map<string, typeof attributes>())];
 
   const href = (patch: Partial<CatalogParams>) => {
     const merged = { ...filters, ...patch };
@@ -46,6 +51,14 @@ export async function CatalogView({
     const s = sp.toString();
     return s ? `${basePath}?${s}` : basePath;
   };
+
+  const categoryName = categories.find((c) => c.slug === query.category)?.name;
+  const active = [
+    !basePath.startsWith("/categoria") && query.category && { label: categoryName ?? query.category, remove: href({ categoria: undefined, pagina: undefined }) },
+    type && { label: productTypeLabel[type], remove: href({ tipo: undefined, pagina: undefined }) },
+    maxPrice !== undefined && { label: `Até ${formatBRL(maxPrice)}`, remove: href({ ate: undefined, pagina: undefined }) },
+    query.attribute && { label: `${query.attribute.name}: ${query.attribute.value}`, remove: href({ atributo: undefined, valor: undefined, pagina: undefined }) },
+  ].filter((filter): filter is { label: string; remove: string } => Boolean(filter));
 
   const chip = (active: boolean) =>
     cn(
@@ -79,7 +92,7 @@ export async function CatalogView({
                 <Link prefetch={false} href={href({ categoria: undefined })} className={cn(chip(!query.category), "shrink-0")}>
                   Todas
                 </Link>
-                {categories.map((c) => (
+                {categories.filter((c) => count("category", c.slug) > 0 || params.categoria === c.slug).map((c) => (
                   <Link prefetch={false} key={c.slug} href={href({ categoria: c.slug })} className={cn(chip(params.categoria === c.slug), "shrink-0")}>
                     {c.parentSlug ? "↳ " : ""}{c.name} ({count("category", c.slug)})
                   </Link>
@@ -91,7 +104,7 @@ export async function CatalogView({
             <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-500">Formato</h2>
             <div className="scrollbar-none flex gap-1 overflow-x-auto lg:block lg:space-y-0.5">
               <Link prefetch={false} href={href({ tipo: undefined })} className={cn(chip(!type), "shrink-0")}>Todos</Link>
-              {(Object.keys(productTypeLabel) as ProductType[]).map((t) => (
+              {(Object.keys(productTypeLabel) as ProductType[]).filter((t) => count("type", t) > 0 || type === t).map((t) => (
                 <Link prefetch={false} key={t} href={href({ tipo: t })} className={cn(chip(type === t), "shrink-0")}>
                   {productTypeLabel[t]} ({count("type", t)})
                 </Link>
@@ -109,19 +122,19 @@ export async function CatalogView({
               ))}
             </div>
           </div>
-          {(attributes.length > 0 || query.attribute) && (
-            <div>
-              <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-500">Atributos</h2>
-              <Link prefetch={false} href={href({ atributo: undefined, valor: undefined })} className={chip(!query.attribute)}>Todos os atributos</Link>
-              {attributes.map((option) => (
-                <Link prefetch={false} key={JSON.stringify([option.facet, option.label])}
-                  href={href({ atributo: option.facet, valor: option.label })}
-                  className={chip(query.attribute?.name === option.facet && query.attribute.value === option.label)}>
-                  {option.facet}: {option.label} ({option.total})
-                </Link>
-              ))}
-            </div>
-          )}
+          {attributeGroups.map(([name, options]) => (
+            <details key={name} className="group" open={query.attribute?.name === name || attributeGroups.length <= 3}>
+              <summary className="mb-2 cursor-pointer list-none px-3 text-xs font-bold uppercase tracking-wider text-ink-500">{name}</summary>
+              <div className="scrollbar-none flex gap-1 overflow-x-auto lg:block lg:space-y-0.5">
+                {options.map((option) => (
+                  <Link prefetch={false} key={option.label} href={href({ atributo: option.facet, valor: option.label })}
+                    className={cn(chip(query.attribute?.name === option.facet && query.attribute.value === option.label), "shrink-0")}>
+                    {option.label} ({option.total})
+                  </Link>
+                ))}
+              </div>
+            </details>
+          ))}
         </aside>
 
         <div>
@@ -129,6 +142,17 @@ export async function CatalogView({
             <p className="mb-4 text-sm text-ink-500">
               Resultados para <strong className="text-ink-900">“{query.q}”</strong>
             </p>
+          )}
+          {active.length > 0 && (
+            <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Filtros ativos">
+              {active.map((filter) => (
+                <Link prefetch={false} key={filter.label} href={filter.remove} aria-label={`Remover filtro ${filter.label}`}
+                  className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm text-ink-900 ring-1 ring-areia-300 hover:ring-brand-400">
+                  {filter.label} <X className="size-3.5" aria-hidden />
+                </Link>
+              ))}
+              <Link prefetch={false} href={basePath} className="text-sm font-semibold text-brand-700 hover:underline">Limpar filtros</Link>
+            </div>
           )}
           {products.length ? (
             <CatalogGrid key={href({ pagina: String(page) })} page={page} total={total} filters={filters}

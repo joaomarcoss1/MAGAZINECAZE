@@ -30,7 +30,7 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
     <article className="group/card relative flex h-full flex-col overflow-hidden rounded-xl bg-white ring-1 ring-areia-200 transition-shadow duration-200 hover:shadow-[var(--shadow-card)] hover:ring-areia-300">
       {/* Imagem */}
       <div className="relative overflow-hidden">
-        <Link prefetch={false} href={href} aria-label={product.title} tabIndex={-1}>
+        <Link prefetch={false} href={href} aria-hidden="true" tabIndex={-1}>
           <ProductCover
             product={product}
             className="aspect-square transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover/card:scale-[1.03]"

@@ -98,11 +98,11 @@ export default async function ProductPage({ params }: Props) {
       </nav>
 
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[1.2fr_1fr]">
-        <div>
+        <div className="lg:sticky lg:top-32 lg:self-start">
           {product.imageUrl || images.length > 0 ? (
             <ProductGallery product={{ title: product.title, type: product.type, coverTheme: product.coverTheme, coverIcon: product.coverIcon, imageUrl: product.imageUrl }} images={images} />
           ) : (
-            <ProductCover product={product} size="hero" className="aspect-[4/3] rounded-3xl shadow-[var(--shadow-card)]" />
+            <ProductCover product={product} size="hero" className="aspect-square rounded-2xl" />
           )}
           {product.presentationVideoId && <PresentationVideo id={product.presentationVideoId} title={product.title} />}
           {!!kit.length && (
@@ -197,26 +197,6 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </div>
 
-      {!isDemoMode && !external && (
-        <section className="mt-10 space-y-4 rounded-2xl border border-areia-200 bg-white p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-extrabold">Avaliações</h2>
-            <Link prefetch={false} href={"/conta/avaliar/" + product.id} className="text-sm font-semibold underline">Avaliar produto</Link>
-          </div>
-          {reviews.length === 0 ? <p className="text-sm">Ainda não há avaliações publicadas.</p> : (
-            <ul className="divide-y divide-areia-200">
-              {reviews.map((review) => (
-                <li key={review.id} className="space-y-2 py-4">
-                  <Rating value={review.score} />
-                  <p className="text-sm font-semibold">Compra verificada · {formatDate(review.created_at)}</p>
-                  <p className="whitespace-pre-wrap">{review.body}</p>
-                  {review.reply && <p className="whitespace-pre-wrap rounded-lg bg-areia-100 p-3 text-sm"><strong>Resposta da loja</strong><br />{review.reply}</p>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
       <div className="mt-14 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
         <section className="rounded-2xl border border-areia-200 bg-white p-6 sm:p-8">
           <h2 className="text-xl font-extrabold">Sobre este produto</h2>
@@ -250,6 +230,26 @@ export default async function ProductPage({ params }: Props) {
               <p className="mt-2 whitespace-pre-wrap text-sm text-ink-700">{answer}</p>
             </details>
           ))}
+        </section>
+      )}
+      {!isDemoMode && !external && (
+        <section className="mt-10 space-y-4 rounded-2xl border border-areia-200 bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-extrabold">Avaliações</h2>
+            <Link prefetch={false} href={"/conta/avaliar/" + product.id} className="text-sm font-semibold underline">Avaliar produto</Link>
+          </div>
+          {reviews.length === 0 ? <p className="text-sm">Ainda não há avaliações publicadas.</p> : (
+            <ul className="divide-y divide-areia-200">
+              {reviews.map((review) => (
+                <li key={review.id} className="space-y-2 py-4">
+                  <Rating value={review.score} />
+                  <p className="text-sm font-semibold">Compra verificada · {formatDate(review.created_at)}</p>
+                  <p className="whitespace-pre-wrap">{review.body}</p>
+                  {review.reply && <p className="whitespace-pre-wrap rounded-lg bg-areia-100 p-3 text-sm"><strong>Resposta da loja</strong><br />{review.reply}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
       {related.products.length > 0 && (

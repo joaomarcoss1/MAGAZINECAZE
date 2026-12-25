@@ -2,12 +2,12 @@ const bucketPath = "/storage/v1/object/public/produtos/";
 const localHosts = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
 /**
- * CDNs públicas das fotos reais do catálogo inicial (lojas parceiras e banco de fotos).
+ * CDNs públicas das fotos reais dos produtos das lojas parceiras.
  * Sempre autorizadas, além das origens configuradas em NEXT_PUBLIC_CATALOG_IMAGE_ORIGINS.
  */
-export const builtInImageOrigins = ["https://images.kabum.com.br", "https://m.media-amazon.com", "https://images.unsplash.com"];
-/** O Unsplash redimensiona pela query (?w=, ?q=): só nesta origem os parâmetros são aceitos. */
-const queryImageOrigins = new Set(["https://images.unsplash.com"]);
+export const builtInImageOrigins = ["https://images.kabum.com.br", "https://m.media-amazon.com"];
+/** Origens que redimensionam pela query (?w=, ?q=): só nelas os parâmetros são aceitos. Nenhuma hoje. */
+const queryImageOrigins = new Set<string>();
 
 function httpUrl(value: string | undefined) {
   if (!value) return null;
