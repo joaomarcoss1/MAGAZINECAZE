@@ -106,7 +106,7 @@ export function CartDrawer({ paymentsPaused = false }: { paymentsPaused?: boolea
               <span className="font-display text-2xl font-extrabold">{formatBRL(subtotal)}</span>
             </div>
             {paymentsPaused ? (
-              <p className="text-sm text-ink-700">Pagamentos em ativação. Seu carrinho fica salvo e avisamos quando as compras abrirem.</p>
+              <p className="text-sm text-ink-700">Pagamentos em ativação. Seu carrinho fica salvo; no carrinho você pode pedir um aviso por e-mail.</p>
             ) : <>
               <p className="text-right text-xs font-semibold text-mandacaru-700">ou {formatBRL(pixPrice(subtotal))} no Pix</p>
               <ButtonLink href="/checkout" onClick={closeCart} variant="buy" size="lg" className="w-full">Finalizar compra</ButtonLink>

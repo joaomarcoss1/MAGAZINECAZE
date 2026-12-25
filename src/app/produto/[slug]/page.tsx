@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LaunchNotify } from "@/components/cart/launch-notify";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CheckCircle2, Download, Info, Lock, QrCode, RotateCcw, Truck } from "lucide-react";
 import { getCategory, getKitDetails, getProductVariants, getProductBySlug, getProductImages, getProductReviews, getProducts, getProductRecommendations } from "@/lib/catalog/repository";
@@ -171,9 +172,10 @@ export default async function ProductPage({ params }: Props) {
             <div className="mt-5 grid gap-3">
               {product.accessDays && <p className="text-sm font-semibold">Acesso por {product.accessDays} dias após a aprovação do pagamento</p>}
               <ProductPurchase key={product.id} product={{ ...cartProduct(product), stock: product.stock }} variants={variants} companion={companion} paymentsPaused={catalogOnly} />
-              {catalogOnly && <p className="rounded-xl bg-areia-100 p-3 text-sm text-ink-700">
-                Pagamentos em ativação. Você já pode montar seu carrinho: ele fica salvo e avisamos quando as compras abrirem.
-              </p>}
+              {catalogOnly && <div className="space-y-3 rounded-xl bg-areia-100 p-3">
+                <p className="text-sm text-ink-700">Pagamentos em ativação. Você já pode montar seu carrinho: ele fica salvo.</p>
+                <LaunchNotify source="produto" />
+              </div>}
               {!isDemoMode && <WishlistButton key={product.id} productId={product.id} returnPath={"/produto/" + product.slug} />}
             </div>
             {!variants.length && product.stock !== null && product.stock < 30 && (

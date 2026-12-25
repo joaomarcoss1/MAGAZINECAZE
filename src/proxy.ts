@@ -5,7 +5,7 @@ import { metric } from "@vercel/functions";
 import { limitRequest } from "@/lib/security/limits";
 import { isEditorialOnly } from "@/lib/env";
 
-const editorialPages = new Set(["/", "/api/saude", "/selecao", "/colecao-vendas", "/guias", "/ajuda", "/entrar", "/checkout",
+const editorialPages = new Set(["/", "/api/saude", "/api/avise-me", "/selecao", "/colecao-vendas", "/guias", "/ajuda", "/entrar", "/checkout",
   "/icon.png", "/robots.txt", "/sitemap.xml", "/catalogo-sitemap/sitemap/paginas.xml"]);
 
 export async function proxy(request: NextRequest) {

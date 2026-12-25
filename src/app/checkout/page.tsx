@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Lock } from "lucide-react";
 import Link from "next/link";
+import { LaunchNotify } from "@/components/cart/launch-notify";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { isCatalogOnly } from "@/lib/env";
 
@@ -29,6 +30,7 @@ export default function CheckoutPage() {
             <Link className="rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800" href="/entrar?next=/carrinho">Entrar e salvar carrinho</Link>
             <Link className="rounded-xl border border-areia-300 px-4 py-2.5 text-sm font-semibold text-ink-900 hover:bg-areia-100" href="/carrinho">Ver carrinho</Link>
           </div>
+          <LaunchNotify source="checkout" className="mt-6 border-t border-areia-200 pt-5" />
         </section>
       ) : <CheckoutForm />}
     </div>

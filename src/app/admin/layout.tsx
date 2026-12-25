@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LayoutDashboard, Package, ShoppingBag, Store, Truck, Warehouse, Shield, ClipboardList, Activity, Receipt, UsersRound } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Store, Truck, Warehouse, Shield, ClipboardList, Activity, Receipt, UsersRound, BellRing } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { isStaffRole, roleHasArea, type StaffArea } from "@/lib/staff-roles";
 import { isDemoMode } from "@/lib/config";
@@ -14,6 +14,7 @@ const nav = [
   { href: "/admin/pedidos", area: "pedidos" as StaffArea, label: "Pedidos", icon: ShoppingBag },
   { href: "/admin/produtos", area: "catalogo" as StaffArea, label: "Produtos", icon: Package },
   { href: "/admin/clientes", label: "Clientes", icon: UsersRound },
+  { href: "/admin/avise-me", label: "Avise-me", icon: BellRing },
   { href: "/admin/frete", label: "Frete grátis", icon: Truck },
   { href: "/admin/fornecedores", label: "Fornecedores", icon: Warehouse },
   { href: "/admin/afiliados", label: "Afiliados", icon: UsersRound },

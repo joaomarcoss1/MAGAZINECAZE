@@ -125,6 +125,26 @@ O modelo atual tem **um vendedor** (a loja) mais fornecedores de dropshipping e 
 - **Limpeza:** 11 componentes sem uso removidos, entre eles depoimentos fictícios, uma newsletter que não salvava nada e uma contagem regressiva falsa.
 - **Acessibilidade:** o link duplicado da imagem no cartão ficou oculto para leitores de tela (o título já é o link).
 
+## Etapa 3 implementada: operação
+
+- **Lista "avise-me":** antes o site prometia avisar quando as compras abrissem, mas não guardava nada.
+  - Agora carrinho, checkout e página de produto têm um campo de e-mail.
+  - Migração `0081_launch_waitlist.sql`: guarda só e-mail, origem e data, com RLS e sem acesso direto à tabela.
+  - Inscrever o mesmo e-mail de novo não duplica nem revela se ele já estava na lista.
+  - Limite de 5 tentativas por minuto e campo isca contra robôs.
+  - O painel `/admin/avise-me` lista os inscritos e exporta CSV, protegido contra fórmulas de planilha.
+- **Rotinas frequentes:** `scripts/enable-frequent-crons.sql` agenda pelo Supabase (pg_cron + pg_net), com o segredo guardado no Vault:
+  - pagamentos e pedidos a cada 5–15 minutos;
+  - medição e saúde da operação de hora em hora.
+  - Na Vercel Hobby elas rodam só uma vez por dia.
+- **Teste de carga:** `scripts/carga-catalogo.k6.js`, só leitura, contra a URL informada.
+  - Medição local (build de produção, 4 núcleos, 50 acessos simultâneos, 3.000 requisições): 140 req/s e nenhum erro 5xx.
+  - p95: home 400 ms, produto 361 ms, busca 257 ms, listagens 695 ms.
+  - Na Vercel cada função escala sozinha. As listagens são as páginas mais pesadas e a primeira candidata a cache se o tráfego crescer.
+- **E-mail e alertas:** o e-mail de pedido (Resend) e o Sentry já existem. Basta cadastrar `RESEND_API_KEY`/remetente e `SENTRY_DSN`, depois criar no Sentry um alerta para "novo erro" e "pico de erros".
+  - `scripts/check-email-dns.mjs` confere SPF/DKIM do domínio.
+  - `/api/saude` pode ser cadastrado no UptimeRobot ou no Better Stack (a cada 1 minuto).
+
 ### Próximas etapas
 - **Etapa 3:** rotinas frequentes via `pg_cron`, e-mail transacional, alertas do Sentry e teste de carga com k6.
 - **Etapa 4:** estrutura de marketplace: vendedores, painel do vendedor, pedido dividido e moderação.

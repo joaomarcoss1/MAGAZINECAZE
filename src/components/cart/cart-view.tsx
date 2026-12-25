@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { LaunchNotify } from "./launch-notify";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { cartLineKey, cartHasPhysical, cartSavings, cartSubtotal, useCart } from "@/store/cart";
 import { productTypeLabel } from "@/lib/catalog/types";
@@ -80,10 +81,13 @@ export function CartView({ paymentsPaused = false }: { paymentsPaused?: boolean 
           paymentsPaused={paymentsPaused}
         >
           {paymentsPaused ? (
-            <p className="rounded-xl bg-areia-100 p-3 text-sm text-ink-700">
-              Pagamentos em ativação. Seu carrinho fica salvo{" "}
-              <Link href="/entrar?next=/carrinho" className="font-semibold underline">na sua conta</Link> e avisamos quando as compras abrirem.
-            </p>
+            <div className="space-y-4 rounded-xl bg-areia-100 p-3">
+              <p className="text-sm text-ink-700">
+                Pagamentos em ativação. Seu carrinho fica salvo neste aparelho e,{" "}
+                <Link href="/entrar?next=/carrinho" className="font-semibold underline">entrando na sua conta</Link>, em todos.
+              </p>
+              <LaunchNotify source="carrinho" />
+            </div>
           ) : (
             <ButtonLink href="/checkout" variant="buy" size="lg" className="w-full">
               Finalizar compra
