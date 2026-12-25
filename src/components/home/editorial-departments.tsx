@@ -68,9 +68,9 @@ function DepartmentLinks({ department, query }: DepartmentFilters) {
             return (
               <li key={slug} className="min-w-0">
                 <Link prefetch={false} href={"/selecao?" + filter} aria-current={slug === department ? "page" : undefined}
-                  className="storefront-action group flex min-w-0 items-center gap-2 rounded-2xl border border-areia-200 bg-areia-50 p-2 text-xs font-bold text-brand-950 hover:border-brand-300 hover:bg-white aria-[current=page]:border-brand-500 aria-[current=page]:bg-brand-50 sm:gap-3 sm:text-sm lg:min-h-20 lg:gap-2.5 xl:gap-3 xl:p-3">
+                  className="storefront-action group flex min-w-0 items-center gap-2 rounded-2xl border border-areia-200 bg-areia-50 p-2 text-xs font-bold text-brand-950 hover:border-brand-300 hover:bg-white aria-[current=page]:border-brand-500 aria-[current=page]:bg-brand-50 sm:gap-3 sm:text-sm lg:min-h-16 lg:gap-2.5 xl:gap-3 xl:p-2.5">
                   <Image src={"/departamentos/" + slug + ".webp"} alt="" width={51} height={51}
-                    className="size-7 shrink-0 rounded-lg object-cover sm:size-[2.45rem] lg:size-[2.8rem] xl:size-[3.15rem]" />
+                    className="size-6 shrink-0 rounded-lg object-cover sm:size-8 lg:size-9 xl:size-10" />
                   <span className="min-w-0 flex-1">
                     <span className="block lg:text-base">{editorialDepartments[slug]}</span>
                     <span className="mt-1 hidden text-xs font-normal leading-snug text-ink-700 lg:block">{detail}</span>

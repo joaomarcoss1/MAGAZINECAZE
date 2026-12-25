@@ -5,13 +5,13 @@ import { editorialProducts, type EditorialProduct } from "@/lib/catalog/editoria
 
 export function EditorialProducts({ products, heading: Heading = "h3" }: { products: readonly EditorialProduct[]; heading?: "h2" | "h3" }) {
   return (
-    <ul className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4 xl:gap-4">
+    <ul className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 xl:gap-4">
       {products.map(({ title, description, vendor, href, image, retailer }) => (
         <li key={title} className="storefront-card group flex min-w-0 flex-col overflow-hidden rounded-[1.35rem] bg-white shadow-card">
-          <div className="storefront-product-stage grid aspect-[10/7] place-items-center overflow-hidden p-2 sm:p-3">
-            <Image src={image} alt={title} width={600} height={600} sizes="(min-width: 1536px) 260px, (min-width: 1280px) 280px, (min-width: 768px) 22.4vw, (min-width: 360px) 33.6vw, 63vw" className="storefront-product-image size-[70%] object-contain" />
+          <div className="storefront-product-stage grid aspect-[4/3] place-items-center overflow-hidden p-2 sm:p-3">
+            <Image src={image} alt={title} width={600} height={600} sizes="(min-width: 1536px) 260px, (min-width: 1280px) 280px, (min-width: 768px) 22.4vw, (min-width: 360px) 33.6vw, 63vw" className="storefront-product-image size-[56%] object-contain" />
           </div>
-          <div className="flex flex-1 flex-col p-3 sm:p-5">
+          <div className="flex flex-1 flex-col p-3 sm:p-4">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-700">{vendor}</p>
             <Heading className="mt-1 text-sm font-bold leading-tight sm:text-lg">{title}</Heading>
             <p className="mt-2 flex-1 text-xs leading-relaxed sm:text-sm text-ink-700">{description}</p>

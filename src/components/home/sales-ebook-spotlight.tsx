@@ -6,17 +6,17 @@ import { formatBRL } from "@/lib/format";
 import { isEditorialOnly } from "@/lib/env";
 
 export function SalesEbookCards({ featured = false }: { featured?: boolean }) {
-  const books = featured ? salesEbooks.slice(0, 4) : salesEbooks;
+  const books = featured ? salesEbooks.slice(0, 5) : salesEbooks;
   const showPrice = !isEditorialOnly(process.env);
 
   return (
-    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 xl:gap-5">
+    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5 xl:gap-4">
       {books.map((book) => (
         <li key={book.volume} id={featured ? undefined : "volume-" + book.volume} className="storefront-card min-w-0 scroll-mt-50 overflow-hidden rounded-2xl bg-white shadow-card">
           <div className="bg-areia-100 p-2 sm:p-4">
             <Image src={book.image} alt={book.title} width={600} height={862}
               sizes="(min-width: 1280px) 168px, (min-width: 768px) 21.7vw, 32.2vw"
-              className="mx-auto aspect-[2/3] w-[70%] rounded-md object-contain" />
+              className="mx-auto aspect-[2/3] w-[56%] rounded-md object-contain" />
           </div>
           <div className="space-y-2 p-3 sm:p-4">
             <p className="text-xs font-semibold text-brand-700">{book.topic}</p>

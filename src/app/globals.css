@@ -365,3 +365,25 @@
     transform: none;
   }
 }
+
+/* ───────────── Banner de ofertas e vitrine de lançamentos ───────────── */
+.deal-progress { width: 0; animation: deal-progress linear forwards; }
+@keyframes deal-progress { from { width: 0; } to { width: 100%; } }
+
+.promo-ticker { mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .deal-slide > * { animation: deal-in 520ms cubic-bezier(.2,.65,.3,1) both; }
+  .deal-slide > .deal-cover { animation: deal-cover-in 640ms cubic-bezier(.2,.65,.3,1) both; }
+  .deal-cover img { animation: deal-float 5s ease-in-out 640ms infinite; }
+  .deal-badge { animation: pulse-ring 1.8s ease-out infinite; }
+  .deal-glow { animation: deal-drift 9s ease-in-out infinite alternate; }
+  .promo-ticker-track { animation: marquee 32s linear infinite; }
+  .promo-ticker:hover .promo-ticker-track { animation-play-state: paused; }
+}
+
+@keyframes deal-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes deal-cover-in { from { opacity: 0; transform: translateX(36px) rotate(6deg); } to { opacity: 1; transform: rotate(-3deg); } }
+@keyframes deal-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes deal-drift { from { transform: translate(0, 0); } to { transform: translate(-60px, 40px); } }
+.deal-cover { transform: rotate(-3deg); }

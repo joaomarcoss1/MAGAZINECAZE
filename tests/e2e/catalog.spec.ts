@@ -94,7 +94,7 @@ test("categorias, atributos e publicação governam a vitrine", async ({ page })
 
 test("home divulga o catálogo sem números e depoimentos de exemplo", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Seu próximo passo/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Ofertas em destaque" })).toBeVisible();
   const selection = page.getByRole("region", { name: "Seleção para estudar e trabalhar" });
   await expect(selection.getByRole("listitem")).toHaveCount(12);
   await expect(selection.getByRole("link", { name: /Ver todos os \d+ produtos/ })).toHaveAttribute("href", "/selecao");
@@ -133,10 +133,13 @@ test("a seleção editorial responde à busca e aos departamentos", async ({ pag
 test("a vitrine respeita a preferência por movimento reduzido", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const title = page.getByRole("heading", { name: /Seu próximo passo/ });
+  // Com movimento reduzido o banner não gira sozinho e não anima.
+  const carousel = page.getByRole("region", { name: "Ofertas em destaque" });
+  await expect(carousel.getByRole("button", { name: "Retomar rotação" })).toBeVisible();
+  const title = carousel.locator(".deal-slide > div").first();
   await expect(title).toHaveCSS("animation-name", "none");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(title).toHaveCSS("animation-name", "storefront-rise");
+  await expect(title).toHaveCSS("animation-name", "deal-in");
 
   await page.goto("/selecao?categoria=audio");
   const results = page.getByRole("region", { name: "Resultados da seleção" });
@@ -155,7 +158,7 @@ test("a vitrine destaca a coleção, a conta e o carrinho", async ({ page }) => 
   await expect(actions.getByRole("link", { name: "Minha conta" })).toBeVisible();
   await expect(actions.getByRole("link", { name: /Carrinho com/ })).toHaveAttribute("href", "/carrinho");
   const featured = page.getByRole("region", { name: "E-books em destaque" });
-  await expect(featured.getByRole("listitem")).toHaveCount(4);
+  await expect(featured.getByRole("listitem")).toHaveCount(5);
   await featured.getByRole("link", { name: "Ver os 20 e-books" }).click();
   const collection = page.getByRole("region", { name: "Títulos da coleção" });
   await expect(collection.getByRole("listitem")).toHaveCount(20);
@@ -163,6 +166,23 @@ test("a vitrine destaca a coleção, a conta e o carrinho", async ({ page }) => 
   await expect(collection.getByText(/R\$\s+19,99/)).toHaveCount(20);
   await expect(page.getByText("Compras da coleção em breve.")).toBeVisible();
   await expect(collection.locator('a[href$=".pdf"]')).toHaveCount(0);
+});
+
+test("os lançamentos da Hotmart levam ao checkout e têm página própria", async ({ page }) => {
+  await page.goto("/");
+  const shelf = page.getByRole("region", { name: "Lançamentos de dezembro" });
+  const buy = shelf.getByRole("link", { name: /^Comprar agora: .+ na Hotmart$/ });
+  await expect(buy).toHaveCount(6);
+  for (const href of await buy.evaluateAll((links) => links.map((a) => a.getAttribute("href")))) {
+    expect(href).toMatch(/^https:\/\/pay\.hotmart\.com\/[A-Z0-9]+$/);
+  }
+  const carousel = page.getByRole("region", { name: "Ofertas em destaque" });
+  await carousel.getByRole("button", { name: "Próxima oferta" }).click();
+  await expect(carousel.getByRole("tab", { selected: true })).toHaveAccessibleName("Construir Riquezas II: Multiplique");
+  await shelf.getByRole("link", { name: "Eu Sou do Amado", exact: true }).click();
+  await expect(page).toHaveURL(/\/ebook\/eu-sou-do-amado$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Eu Sou do Amado" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Comprar agora", exact: true })).toHaveAttribute("href", "https://pay.hotmart.com/K108270831X");
 });
 
 test("os guias apresentam a integração e os planos previstos do Veritas", async ({ page }) => {

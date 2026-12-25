@@ -17,7 +17,7 @@ export async function proxy(request: NextRequest) {
     if (path === "/conta") return NextResponse.redirect(new URL("/entrar", request.url));
     if (path === "/carrinho") return NextResponse.redirect(new URL("/checkout", request.url));
     if (path === "/api/cron/sondar-operacao") return new NextResponse(null, { status: 401 });
-    if (editorialPages.has(path) || /^\/guias\/[a-z0-9-]+$/.test(path) ||
+    if (editorialPages.has(path) || /^\/(?:guias|ebook)\/[a-z0-9-]+$/.test(path) ||
       /^\/(?:departamentos|ebooks|editorial|marca|veritas)\/[a-z0-9_./-]+\.(?:webp|png|jpe?g|svg)$/i.test(path)) {
       return NextResponse.next();
     }

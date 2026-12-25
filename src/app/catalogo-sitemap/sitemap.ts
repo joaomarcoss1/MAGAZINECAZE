@@ -1,3 +1,4 @@
+import { hotmartEbooks } from "@/lib/catalog/hotmart-ebooks";
 import type { MetadataRoute } from "next";
 import { notFound } from "next/navigation";
 import { getCatalogSitemapIds, getCatalogSitemapSlugs } from "@/lib/catalog/repository";
@@ -19,6 +20,7 @@ export default async function sitemap({ id }: { id: Promise<string> }): Promise<
     ...(!isEditorialOnly(process.env) ? [{ url: new URL("/produtos", store.url).href, priority: 0.8 }] : []),
     { url: new URL("/selecao", store.url).href, priority: 0.8 },
     { url: new URL("/colecao-vendas", store.url).href, priority: 0.8 },
+    ...hotmartEbooks.map(({ slug }) => ({ url: new URL("/ebook/" + slug, store.url).href, priority: 0.9 })),
     { url: new URL("/ajuda", store.url).href },
     { url: new URL("/guias", store.url).href },
     ...guideEntries.map(({ slug }) => ({ url: new URL("/guias/" + slug, store.url).href })),

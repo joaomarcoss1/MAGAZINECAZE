@@ -2,7 +2,10 @@ import { getCategories, getProducts } from "@/lib/catalog/repository";
 import { JsonLd } from "@/components/ui/json-ld";
 import { store } from "@/lib/config";
 import { isCatalogOnly, isEditorialOnly } from "@/lib/env";
-import { Hero } from "@/components/home/hero";
+import { DealCarousel } from "@/components/home/deal-carousel";
+import { HotmartShelf, PromoTicker, QuickShortcuts } from "@/components/home/hotmart-shelf";
+import { hotmartEbookPriceCents, hotmartEbooks } from "@/lib/catalog/hotmart-ebooks";
+import { formatBRL } from "@/lib/format";
 import { CategoryTiles } from "@/components/home/category-tiles";
 import { Benefits } from "@/components/home/benefits";
 import { EditorialLayout } from "@/components/home/editorial-departments";
@@ -43,7 +46,12 @@ export default async function HomePage() {
         ...(store.legalName && { legalName: store.legalName }),
       }} />
       <HomeShell storefront={newest.length > 0}>
-        <Hero hasCatalog={newest.length > 0} />
+        <div className="space-y-3">
+          <DealCarousel books={hotmartEbooks} price={formatBRL(hotmartEbookPriceCents)} />
+          <PromoTicker />
+        </div>
+        <QuickShortcuts />
+        <HotmartShelf />
         <SalesEbookSpotlight />
         {newest.length > 0 && !isCatalogOnly(process.env) && <Benefits />}
 

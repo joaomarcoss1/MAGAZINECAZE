@@ -47,7 +47,7 @@ export function ProductCover({
           priority={priority}
           sizes={size === "hero" ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"}
           className={cn(
-            product.externalUrl ? cn("object-contain", size === "thumb" ? "p-2" : "p-4 sm:p-6") : "object-cover",
+            product.externalUrl ? cn("object-contain", size === "thumb" ? "p-2" : "p-6 sm:p-9") : "object-cover",
           )}
         />
       </div>
