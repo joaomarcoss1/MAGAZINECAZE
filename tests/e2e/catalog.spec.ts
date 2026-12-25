@@ -105,7 +105,8 @@ test("home divulga o catálogo sem números e depoimentos de exemplo", async ({ 
 });
 
 test("a seleção editorial responde à busca e aos departamentos", async ({ page }) => {
-  await page.goto("/");
+  // Com catálogo próprio, a home é larga; a lateral de departamentos vive na seleção.
+  await page.goto("/selecao");
   await page.getByRole("navigation", { name: "Explore por departamento" }).getByRole("link", { name: /Informática/ }).click();
   await expect(page.getByRole("heading", { name: "Logitech C270" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "JBL Tune 520BT" })).toHaveCount(0);
@@ -146,9 +147,10 @@ test("a vitrine respeita a preferência por movimento reduzido", async ({ page }
 });
 
 test("a vitrine destaca a coleção, a conta e o carrinho", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/selecao");
   const departments = page.getByRole("navigation", { name: "Explore por departamento" });
   await expect(departments.getByRole("link")).toHaveCount(4);
+  await page.goto("/");
   const actions = page.getByRole("navigation", { name: "Conta e carrinho" });
   await expect(actions.getByRole("link", { name: "Minha conta" })).toBeVisible();
   await expect(actions.getByRole("link", { name: /Carrinho com/ })).toHaveAttribute("href", "/carrinho");
@@ -178,7 +180,7 @@ test("os guias apresentam a integração e os planos previstos do Veritas", asyn
 
 test("a barra lateral começa na borda em telas largas e oferece atalhos", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto("/");
+  await page.goto("/selecao");
   const sidebar = page.locator("main aside");
   const bounds = await sidebar.boundingBox();
   expect(bounds?.x).toBe(0);

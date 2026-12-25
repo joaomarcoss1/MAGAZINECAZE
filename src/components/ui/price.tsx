@@ -33,25 +33,14 @@ export function Price({
       {compareAtCents && off ? (
         <div className={cn("flex items-center gap-2", lg ? "text-sm" : "text-xs")}>
           <span className="text-ink-500 line-through">{formatBRL(compareAtCents)}</span>
-          <span className="rounded bg-mandacaru-100 px-1.5 py-0.5 font-bold text-mandacaru-700">-{off}%</span>
+          <span className="font-bold text-mandacaru-700">{off}% OFF</span>
         </div>
       ) : null}
-      <div className="flex items-center gap-2">
-        <PriceTag cents={priceCents} className={lg ? "text-[2.6rem]" : "text-[1.4rem]"} />
-        {off && (
-          <span className={cn("font-bold text-mandacaru-600", lg ? "text-lg" : "text-xs")}>{off}% OFF</span>
-        )}
-      </div>
-      {!catalogOnly && <div className={cn("text-ink-500", lg ? "text-sm" : "text-xs")}>
-        {inst.count > 1 ? (
-          <>
-            em <span className="font-semibold text-mandacaru-600">{inst.count}x {formatBRL(inst.value)} sem juros</span>
-          </>
-        ) : (
-          "à vista no cartão"
-        )}
+      <PriceTag cents={priceCents} className={lg ? "text-[2.6rem]" : "text-[1.4rem]"} />
+      {!catalogOnly && inst.count > 1 && <div className={cn("text-ink-700", lg ? "mt-1 text-sm" : "text-xs")}>
+        ou {inst.count}x de {formatBRL(inst.value)} sem juros
       </div>}
-      {!catalogOnly && <div className={cn("font-semibold text-mandacaru-600", lg ? "mt-1 text-sm" : "text-xs")}>
+      {!catalogOnly && <div className={cn("font-semibold text-mandacaru-700", lg ? "mt-0.5 text-sm" : "text-xs")}>
         {formatBRL(pixPrice(priceCents))} no Pix
       </div>}
     </div>

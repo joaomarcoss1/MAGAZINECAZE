@@ -8,7 +8,7 @@ import { PriceTag } from "@/components/ui/price";
 import { cn } from "@/lib/format";
 
 /** Quantidade + botões de compra, com barra fixa no celular quando a caixa sai da tela. */
-export function BuyBox({ product }: { product: CartProduct & Partial<Pick<Product, "stock">> }) {
+export function BuyBox({ product, paymentsPaused = false }: { product: CartProduct & Partial<Pick<Product, "stock">>; paymentsPaused?: boolean }) {
   const [qty, setQty] = useState(1);
   const [showBar, setShowBar] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -39,7 +39,7 @@ export function BuyBox({ product }: { product: CartProduct & Partial<Pick<Produc
           {product.stock !== null && <span className="text-xs text-ink-400">({product.stock} disponíveis)</span>}
         </div>
         <div className="mt-5 grid gap-3">
-          <AddToCartButton product={product} buyNow quantity={qty} size="lg" className="w-full" />
+          {!paymentsPaused && <AddToCartButton product={product} buyNow quantity={qty} size="lg" className="w-full" />}
           <AddToCartButton product={product} quantity={qty} size="lg" className="w-full" />
         </div>
       </div>
@@ -56,7 +56,7 @@ export function BuyBox({ product }: { product: CartProduct & Partial<Pick<Produc
             <PriceTag cents={product.priceCents} className="text-xl" />
           </div>
           <AddToCartButton product={product} quantity={qty} compact className="size-12" />
-          <AddToCartButton product={product} buyNow quantity={qty} size="md" />
+          {!paymentsPaused && <AddToCartButton product={product} buyNow quantity={qty} size="md" />}
         </div>
       </div>
     </>

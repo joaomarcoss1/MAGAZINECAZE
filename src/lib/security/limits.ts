@@ -3,12 +3,14 @@ import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 import { isProduction, redisCredentials } from "../env";
 
-const limits = { privacy: 10, unsubscribe: 10, consent: 20, "analytics-visit": 45, "marketing-pixel": 45, freight: 20, checkout: 20, "checkout-cpf": 6, "checkout-card": 4, pedidos: 120, license: 120, download: 30, login: 15, cadastro: 8 };
+const limits = { privacy: 10, unsubscribe: 10, consent: 20, "analytics-visit": 45, "marketing-pixel": 45, freight: 20, checkout: 20, "checkout-cpf": 6, "checkout-card": 4, pedidos: 120, license: 120, download: 30, login: 15, cadastro: 8, busca: 90, produtos: 60 };
 type Scope = keyof typeof limits;
 const windowSeconds = 60;
 const increment = "local n = redis.call('INCR', KEYS[1]); if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end; return {n, redis.call('TTL', KEYS[1])}";
 
-export async function limitRequest(request: Request, scope: Scope, sensitiveKey?: string) {
+/** failOpen: em leituras públicas (busca, vitrine), uma falha do Redis não derruba a página; só o abuso é barrado. */
+export async function limitRequest(request: Request, scope: Scope, sensitiveKey?: string, failOpen = false) {
+  const unavailable = () => failOpen ? null : unavailableResponse();
   const { url, token } = redisCredentials(process.env);
   if (!url || !token) return isProduction(process.env) ? unavailable() : null;
   const source = process.env.VERCEL === "1" ? "x-vercel-forwarded-for" : "x-real-ip";
@@ -37,7 +39,7 @@ export async function limitRequest(request: Request, scope: Scope, sensitiveKey?
   }
 }
 
-function unavailable() {
+function unavailableResponse() {
   return NextResponse.json({ error: "Serviço temporariamente indisponível. Tente novamente." }, {
     status: 503, headers: { "Retry-After": "5", "Cache-Control": "no-store" },
   });

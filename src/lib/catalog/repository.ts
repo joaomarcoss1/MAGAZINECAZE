@@ -342,10 +342,16 @@ async function fetchProductBySlug(slug: string): Promise<Product | null> {
 }
 
 export async function getProductsByIds(ids: string[]): Promise<Product[]> {
-  if (ids.length === 0) return [];
+  return getProductsByKeys("id", ids);
+}
+
+/** Busca direta por id ou slug (no máximo 50), sem carregar o catálogo inteiro. */
+export async function getProductsByKeys(field: "id" | "slug", keys: string[]): Promise<Product[]> {
+  const wanted = [...new Set(keys)].slice(0, 50);
+  if (wanted.length === 0) return [];
   const db = createPublicClient();
-  if (!db) return seedProducts.filter((p) => ids.includes(p.id) && p.active);
-  const { data } = await withPartnerColumns((cols) => db.from("catalog_readable_products").select(cols).in("id", ids).eq("active", true));
+  if (!db) return seedProducts.filter((p) => wanted.includes(field === "id" ? p.id : p.slug) && p.active);
+  const { data } = await withPartnerColumns((cols) => db.from("catalog_readable_products").select(cols).in(field, wanted).eq("active", true));
   return ((data ?? []) as unknown as Omit<ProductRow, "delivery_path">[]).map((row) => rowToProduct({ ...row, delivery_path: null }));
 }
 

@@ -34,7 +34,7 @@ type Props = { params: Promise<{ slug: string }> };
 export const revalidate = 300;
 
 export async function generateStaticParams() {
-  return (await getProducts({ sort: "mais-vendidos", limit: 500 })).map((p) => ({ slug: p.slug }));
+  return (await getProducts({ sort: "mais-vendidos", limit: 120 })).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -63,7 +63,7 @@ export default async function ProductPage({ params }: Props) {
   ]);
   // "Compre junto" só com produtos vendidos aqui: parceiros não passam pelo nosso carrinho.
   const ownRelated = related.products.filter((item) => !item.externalUrl);
-  const companionVariants = catalogOnly || external ? [] : await getProductVariants(ownRelated.filter((item) => item.type === "fisico").map(({ id }) => id)).catch(() => null);
+  const companionVariants = external ? [] : await getProductVariants(ownRelated.filter((item) => item.type === "fisico").map(({ id }) => id)).catch(() => null);
   const companionProduct = external ? undefined : ownRelated.find((item) => {
     if (!companionVariants && item.type === "fisico") return false;
     const options = (companionVariants ?? []).filter((variant) => variant.product_id === item.id);
@@ -170,8 +170,10 @@ export default async function ProductPage({ params }: Props) {
             </>}
             <div className="mt-5 grid gap-3">
               {product.accessDays && <p className="text-sm font-semibold">Acesso por {product.accessDays} dias após a aprovação do pagamento</p>}
-              {catalogOnly ? <p className="text-sm font-medium text-ink-700">Compras temporariamente pausadas.</p> :
-                <ProductPurchase key={product.id} product={{ ...cartProduct(product), stock: product.stock }} variants={variants} companion={companion} />}
+              <ProductPurchase key={product.id} product={{ ...cartProduct(product), stock: product.stock }} variants={variants} companion={companion} paymentsPaused={catalogOnly} />
+              {catalogOnly && <p className="rounded-xl bg-areia-100 p-3 text-sm text-ink-700">
+                Pagamentos em ativação. Você já pode montar seu carrinho: ele fica salvo e avisamos quando as compras abrirem.
+              </p>}
               {!isDemoMode && <WishlistButton key={product.id} productId={product.id} returnPath={"/produto/" + product.slug} />}
             </div>
             {!variants.length && product.stock !== null && product.stock < 30 && (

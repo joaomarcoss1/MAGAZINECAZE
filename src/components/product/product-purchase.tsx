@@ -19,10 +19,11 @@ function chooseProduct(product: Purchasable, variant?: ProductVariant) {
     compareAtCents: null, title: product.title + " — " + variant.label, stock: variant.stock } : product;
 }
 
-export function ProductPurchase({ product, variants, companion }: {
+export function ProductPurchase({ product, variants, companion, paymentsPaused = false }: {
   product: Purchasable;
   variants: ProductVariant[];
   companion?: { product: Purchasable; variants: ProductVariant[] };
+  paymentsPaused?: boolean;
 }) {
   const router = useRouter();
   const addTogether = useCart((state) => state.addTogether);
@@ -48,7 +49,7 @@ export function ProductPurchase({ product, variants, companion }: {
         {variant && <Price priceCents={variant.price_cents} />}
       </>}
       {available && product.type === "fisico" && process.env.NEXT_PUBLIC_FREIGHT_MODE === "melhor-envio" && <FreightPreview items={[{ id: product.id, variantId: variant?.id, quantity: 1 }]} />}
-      {available ? <BuyBox key={variant?.id ?? product.id} product={chosen} /> : <p className="mt-4 text-sm text-ink-500">Produto ou opção indisponível.</p>}
+      {available ? <BuyBox key={variant?.id ?? product.id} product={chosen} paymentsPaused={paymentsPaused} /> : <p className="mt-4 text-sm text-ink-500">Produto ou opção indisponível.</p>}
       {available && companion && paired && (
         <section className="mt-5 space-y-3 rounded-2xl border border-areia-200 bg-areia-50 p-4">
           <h2 className="font-extrabold">Compre junto</h2>

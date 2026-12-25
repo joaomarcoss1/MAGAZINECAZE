@@ -42,7 +42,7 @@ export default async function HomePage() {
         name: store.name, url: store.url, ...(!editorialOnly && { email: store.supportEmail }),
         ...(store.legalName && { legalName: store.legalName }),
       }} />
-      <EditorialLayout>
+      <HomeShell storefront={newest.length > 0}>
         <Hero hasCatalog={newest.length > 0} />
         <SalesEbookSpotlight />
         {newest.length > 0 && !isCatalogOnly(process.env) && <Benefits />}
@@ -52,7 +52,7 @@ export default async function HomePage() {
           <CategoryTiles categories={categories} />
         </section>}
 
-        {deals.length > 0 && !isCatalogOnly(process.env) && <FlashDeals products={deals} />}
+        {deals.length > 0 && <FlashDeals products={deals} />}
 
         {tabs.length > 0 && (
           <section>
@@ -72,7 +72,13 @@ export default async function HomePage() {
         </section>}
 
         <EditorialSelection />
-      </EditorialLayout>
+      </HomeShell>
     </>
   );
+}
+
+/** Loja com catálogo próprio: página larga e limpa. Vitrine editorial: mantém a lateral de departamentos. */
+function HomeShell({ storefront, children }: { storefront: boolean; children: React.ReactNode }) {
+  if (!storefront) return <EditorialLayout>{children}</EditorialLayout>;
+  return <div className="container-page space-y-10 py-6 sm:space-y-14 sm:py-8">{children}</div>;
 }

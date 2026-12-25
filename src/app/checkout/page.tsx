@@ -18,9 +18,17 @@ export default function CheckoutPage() {
       </div>
       {catalogOnly ? (
         <section className="max-w-2xl rounded-2xl border border-areia-200 bg-white p-6 sm:p-8">
-          <h2 className="text-xl font-bold">Compras temporariamente pausadas</h2>
-          <p className="mt-2 text-ink-700">O catálogo continua disponível para consulta.</p>
-          <Link className="mt-5 inline-block font-semibold text-brand-700 underline" href="/">Voltar à vitrine</Link>
+          <h2 className="text-xl font-bold">Pagamentos em ativação</h2>
+          <p className="mt-2 text-ink-700">
+            Estamos concluindo a habilitação dos meios de pagamento. O catálogo, a busca, os favoritos e o carrinho já funcionam.
+          </p>
+          <p className="mt-2 text-ink-700">
+            Entre na sua conta para guardar o carrinho: assim que as compras abrirem, você finaliza de onde parou.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link className="rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800" href="/entrar?next=/carrinho">Entrar e salvar carrinho</Link>
+            <Link className="rounded-xl border border-areia-300 px-4 py-2.5 text-sm font-semibold text-ink-900 hover:bg-areia-100" href="/carrinho">Ver carrinho</Link>
+          </div>
         </section>
       ) : <CheckoutForm />}
     </div>

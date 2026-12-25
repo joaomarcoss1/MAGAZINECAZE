@@ -84,6 +84,37 @@ O modelo atual tem **um vendedor** (a loja) mais fornecedores de dropshipping e 
 
 ---
 
+## Etapa 1 implementada (25/12/2026) — plataforma funcionando sem pagamento
+
+**Modo "loja sem pagamento"** (`CHECKOUT_ACCESS_MODE=paused`, sem `EDITORIAL_ONLY`):
+- Catálogo, busca, categorias, conta, endereços, favoritos e carrinho funcionam normalmente.
+- O carrinho fica salvo na conta (sincronização já existente) e a página do produto mostra só "Adicionar ao carrinho".
+- O checkout explica que o pagamento está em ativação e leva a entrar na conta para guardar o carrinho. A API de checkout continua recusando pedidos.
+- Pix e parcelas não são anunciados enquanto não houver meio de pagamento.
+
+**Design** (menos "cara de IA"):
+- Preço com um único indicador de desconto, sem "-50%" repetido em três lugares.
+- Cartão de produto mais sóbrio: sem fita colorida, selos neutros e sem pulo no hover.
+- "Maiores descontos" sem gradiente, sem itálico e sem barra de progresso.
+- Home da loja em largura total. A lateral de departamentos fica só na seleção de parceiros e na vitrine editorial.
+
+**Robustez:**
+- Limite de requisições em `/api/busca`, `/api/catalogo/sugestoes` e `/api/produtos`. Ele barra abuso, mas não derruba a página se o Redis falhar.
+- `/api/produtos` busca direto por id ou slug (até 50 itens válidos) e devolve só os dados do cartão. Antes carregava o catálogo e perdia favoritos fora da primeira página.
+- `/api/saude` para monitores externos: 200 quando o banco responde, 503 quando não, sem expor segredos.
+- O build pré-gera 120 páginas de produto, e não 500. As demais são geradas sob demanda, com cache.
+- O catálogo continua funcionando mesmo antes da migração `0080`.
+
+**Para ligar a loja no ar (em vez da vitrine editorial):**
+1. Cadastrar os dados da empresa na Vercel.
+2. Aplicar as migrações e o catálogo no Supabase.
+3. Remover `EDITORIAL_ONLY` e manter `CHECKOUT_ACCESS_MODE=paused` até o Mercado Pago PJ ficar pronto.
+
+### Próximas etapas
+- **Etapa 2:** página de produto com galeria e conteúdo revisados, filtros de categoria por atributo, e revisão de textos e imagens reais do catálogo (sem fotos de banco de imagem genéricas).
+- **Etapa 3:** rotinas frequentes via `pg_cron`, e-mail transacional, alertas do Sentry e teste de carga com k6.
+- **Etapa 4:** estrutura de marketplace: vendedores, painel do vendedor, pedido dividido e moderação.
+
 ## Ordem sugerida
 
 | Semana | Entregas |

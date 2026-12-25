@@ -7,6 +7,7 @@ export function OrderSummary({
   shipping,
   paymentMethod,
   shippingPending = false,
+  paymentsPaused = false,
   children,
 }: {
   subtotal: number;
@@ -14,6 +15,8 @@ export function OrderSummary({
   shipping: number | null;
   paymentMethod?: "pix" | "card";
   shippingPending?: boolean;
+  /** Sem meio de pagamento ativo: não anuncia Pix nem parcelas. */
+  paymentsPaused?: boolean;
   children?: React.ReactNode;
 }) {
   const cardTotal = subtotal + (shipping ?? 0);
@@ -48,9 +51,9 @@ export function OrderSummary({
           <dt className="font-bold">Total</dt>
           <dd className="font-display text-xl font-extrabold">{shippingPending ? "A calcular" : formatBRL(total)}</dd>
         </div>
-        {!shippingPending && paymentMethod !== "pix" && inst.count > 1 &&
+        {!shippingPending && !paymentsPaused && paymentMethod !== "pix" && inst.count > 1 &&
           <div className="text-right text-xs text-ink-500">Até {inst.count}x sem juros. Confira as parcelas no pagamento.</div>}
-        {!shippingPending && !paymentMethod && <div className="rounded-lg bg-mandacaru-50 p-2.5 text-center text-sm font-semibold text-mandacaru-700">
+        {!shippingPending && !paymentsPaused && !paymentMethod && <div className="rounded-lg bg-mandacaru-50 p-2.5 text-center text-sm font-semibold text-mandacaru-700">
           {formatBRL(pixTotal)} no Pix
         </div>}
       </dl>

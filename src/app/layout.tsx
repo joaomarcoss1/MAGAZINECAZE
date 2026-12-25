@@ -11,7 +11,7 @@ import { CartDrawer } from "@/components/cart/cart-drawer";
 import { Toaster } from "@/components/ui/toaster";
 import { BackToTop } from "@/components/ui/back-to-top";
 import { store } from "@/lib/config";
-import { isEditorialOnly } from "@/lib/env";
+import { isCatalogOnly, isEditorialOnly } from "@/lib/env";
 
 export const metadata: Metadata = {
   metadataBase: new URL(store.url),
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="conteudo" tabIndex={-1} className="flex-1">{children}</main>
         <Footer />
         <MobileTabBar paused={isEditorialOnly(process.env)} />
-        {!isEditorialOnly(process.env) && <CartDrawer />}
+        {!isEditorialOnly(process.env) && <CartDrawer paymentsPaused={isCatalogOnly(process.env)} />}
         <Toaster />
         <BackToTop />
       </body>

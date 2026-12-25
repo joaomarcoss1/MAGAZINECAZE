@@ -5,7 +5,7 @@ import { metric } from "@vercel/functions";
 import { limitRequest } from "@/lib/security/limits";
 import { isEditorialOnly } from "@/lib/env";
 
-const editorialPages = new Set(["/", "/selecao", "/colecao-vendas", "/guias", "/ajuda", "/entrar", "/checkout",
+const editorialPages = new Set(["/", "/api/saude", "/selecao", "/colecao-vendas", "/guias", "/ajuda", "/entrar", "/checkout",
   "/icon.png", "/robots.txt", "/sitemap.xml", "/catalogo-sitemap/sitemap/paginas.xml"]);
 
 export async function proxy(request: NextRequest) {
@@ -31,6 +31,8 @@ export async function proxy(request: NextRequest) {
     });
     return limited ?? NextResponse.next();
   }
+  if (path === "/api/busca" || path === "/api/catalogo/sugestoes") return (await limitRequest(request, "busca", undefined, true)) ?? NextResponse.next();
+  if (path === "/api/produtos") return (await limitRequest(request, "produtos", undefined, true)) ?? NextResponse.next();
   if (path.startsWith("/api/pedidos/")) return (await limitRequest(request, "pedidos")) ?? NextResponse.next();
   if (path.startsWith("/api/download/")) return (await limitRequest(request, "download")) ?? NextResponse.next();
   if (path !== "/entrar" && path !== "/checkout" && !/^\/(?:conta|admin|pedido)(?:\/|$)/.test(path)) {

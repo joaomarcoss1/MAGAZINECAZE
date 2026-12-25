@@ -10,7 +10,7 @@ import { ProductCover } from "@/components/product/product-cover";
 import { ButtonLink } from "@/components/ui/button";
 import { useHydrated } from "./use-hydrated";
 
-export function CartDrawer() {
+export function CartDrawer({ paymentsPaused = false }: { paymentsPaused?: boolean }) {
   const { cartOpen, closeCart } = useUI();
   const { items, setQuantity, remove } = useCart();
   const hydrated = useHydrated();
@@ -105,8 +105,12 @@ export function CartDrawer() {
               <span className="text-sm text-ink-500">Subtotal</span>
               <span className="font-display text-2xl font-extrabold">{formatBRL(subtotal)}</span>
             </div>
-            <p className="text-right text-xs font-semibold text-mandacaru-600">ou {formatBRL(pixPrice(subtotal))} no Pix</p>
-            <ButtonLink href="/checkout" onClick={closeCart} variant="buy" size="lg" className="w-full">Finalizar compra</ButtonLink>
+            {paymentsPaused ? (
+              <p className="text-sm text-ink-700">Pagamentos em ativação. Seu carrinho fica salvo e avisamos quando as compras abrirem.</p>
+            ) : <>
+              <p className="text-right text-xs font-semibold text-mandacaru-700">ou {formatBRL(pixPrice(subtotal))} no Pix</p>
+              <ButtonLink href="/checkout" onClick={closeCart} variant="buy" size="lg" className="w-full">Finalizar compra</ButtonLink>
+            </>}
             <ButtonLink href="/carrinho" onClick={closeCart} variant="outline" className="w-full">Ver carrinho completo</ButtonLink>
           </footer>
         )}
