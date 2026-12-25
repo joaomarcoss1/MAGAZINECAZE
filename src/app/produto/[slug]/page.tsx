@@ -24,6 +24,7 @@ import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductCover } from "@/components/product/product-cover";
 import { ProductPurchase } from "@/components/product/product-purchase";
 import { cartProduct } from "@/lib/catalog/product-display";
+import { getProductSeller } from "@/lib/marketplace/product-seller";
 import { ProductRail } from "@/components/product/product-card";
 import { Badge, badgeTone } from "@/components/ui/badge";
 import { Price, PriceTag } from "@/components/ui/price";
@@ -54,13 +55,14 @@ export default async function ProductPage({ params }: Props) {
   // Produto de loja parceira (afiliado): a compra acontece no site da loja, nunca no nosso checkout.
   const external = Boolean(product.externalUrl);
   const partner = product.externalStore ? externalStoreLabel[product.externalStore] : "loja parceira";
-  const [category, related, images, kitDetails, variants, reviews] = await Promise.all([
+  const [category, related, images, kitDetails, variants, reviews, seller] = await Promise.all([
     getCategory(product.categorySlug),
     getProductRecommendations(product),
     getProductImages(product.id),
     product.type === "fisico" && !external ? getKitDetails(product.id) : null,
     product.type === "fisico" && !external ? getProductVariants([product.id]) : [],
     external ? [] : getProductReviews(product.id),
+    external ? null : getProductSeller(product.id),
   ]);
   // "Compre junto" só com produtos vendidos aqui: parceiros não passam pelo nosso carrinho.
   const ownRelated = related.products.filter((item) => !item.externalUrl);
@@ -135,6 +137,12 @@ export default async function ProductPage({ params }: Props) {
             <FavoriteButton id={product.id} title={product.title} size="md" className="shrink-0" />
           </div>
           <p className="mt-2 text-lg text-ink-500">{product.subtitle}</p>
+          {seller && (
+            <p className="mt-2 text-sm text-ink-700">
+              Vendido por <Link href={`/loja/${seller.slug}`} className="font-semibold text-brand-700 underline">{seller.store_name}</Link>
+              <span className="text-ink-500"> · {seller.city}/{seller.state}</span>
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
             <Rating value={product.rating} count={product.reviewsCount} size="md" />
             {!isDemoMode && !external && <RecentPurchases key={product.id} productId={product.id} />}

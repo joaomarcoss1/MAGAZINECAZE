@@ -13,6 +13,7 @@ const groups = [
       { href: "/ajuda/sobre", label: "Sobre a Cazé" },
       { href: "/ajuda/termos", label: "Termos de uso" },
       { href: "/ajuda/privacidade", label: "Privacidade (LGPD)" },
+      { href: "/vender", label: "Venda na Cazé" },
     ],
   },
   {

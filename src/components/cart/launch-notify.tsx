@@ -38,7 +38,7 @@ export function LaunchNotify({ source, className }: { source: "carrinho" | "chec
         </button>
       </div>
       {state === "error" && <p role="alert" className="mt-2 text-sm text-coral-600">{message}</p>}
-      <p className="mt-2 text-xs text-ink-600">Um único e-mail, sem propaganda. Veja a <Link href="/privacidade" className="underline">política de privacidade</Link>.</p>
+      <p className="mt-2 text-xs text-ink-600">Um único e-mail, sem propaganda. Veja a <Link href="/ajuda/privacidade" className="underline">política de privacidade</Link>.</p>
     </form>
   );
 }

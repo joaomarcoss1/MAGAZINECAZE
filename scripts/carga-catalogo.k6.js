@@ -25,7 +25,7 @@ export const options = {
 const pages = ["/", "/produtos", "/categoria/concursos", "/produto/enem-completo-2027", "/categoria/enem"];
 const terms = ["enem", "redação", "concurso", "planilha", "fone"];
 
-export default function () {
+export default function navegar() {
   const page = pages[Math.floor(Math.random() * pages.length)];
   check(http.get(base + page, { tags: { page: "catalogo" } }), { "página 200": (r) => r.status === 200 });
   sleep(1 + Math.random() * 2);

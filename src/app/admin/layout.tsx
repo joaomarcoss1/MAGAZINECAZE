@@ -16,6 +16,7 @@ const nav = [
   { href: "/admin/clientes", label: "Clientes", icon: UsersRound },
   { href: "/admin/avise-me", label: "Avise-me", icon: BellRing },
   { href: "/admin/frete", label: "Frete grátis", icon: Truck },
+  { href: "/admin/vendedores", label: "Vendedores", icon: Store },
   { href: "/admin/fornecedores", label: "Fornecedores", icon: Warehouse },
   { href: "/admin/afiliados", label: "Afiliados", icon: UsersRound },
   { href: "/admin/auditoria", label: "Auditoria", icon: ClipboardList },

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "esbuild";
 
-const testNames = ["business", "checkout-gateway", "commerce-rules", "fiscal", "freight", "labels", "pdf-watermark", "product-content", "security", "sitemap", "tracking"];
+const testNames = ["business", "checkout-gateway", "commerce-rules", "fiscal", "freight", "labels", "marketplace", "pdf-watermark", "product-content", "security", "sitemap", "tracking"];
 const tests = testNames.map((name) => `tests/${name}.test.ts`);
 
 function runTests(args) {

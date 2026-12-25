@@ -145,6 +145,36 @@ O modelo atual tem **um vendedor** (a loja) mais fornecedores de dropshipping e 
   - `scripts/check-email-dns.mjs` confere SPF/DKIM do domínio.
   - `/api/saude` pode ser cadastrado no UptimeRobot ou no Better Stack (a cada 1 minuto).
 
+## Etapa 4 implementada: marketplace, primeira fase
+
+**Fluxo:**
+1. A pessoa cadastra a loja em `/vender`, com CPF ou CNPJ validado, contato e cidade.
+2. O admin aprova, recusa ou suspende em `/admin/vendedores`. Recusar e suspender exigem motivo, que o vendedor vê no painel e recebe por e-mail (Resend).
+3. O vendedor aprovado cadastra produtos em `/vendedor`, com foto enviada e reprocessada pelo servidor.
+4. Todo produto novo ou editado entra na fila de revisão. Só aparece na loja e na busca depois de aprovado.
+5. A loja pública fica em `/loja/[endereço]`, e a página do produto mostra "Vendido por".
+
+**Segurança (migração `0082_marketplace_sellers.sql`):**
+- A tabela de vendedores não é acessível direto; tudo passa por funções com checagem de dono ou de admin.
+- Um gatilho impede publicar produto de vendedor sem aprovação, mesmo com um `update` direto.
+- Suspender ou recusar uma loja tira todos os produtos dela do ar.
+- Mudanças em lojas ficam no `audit_log`.
+- CPF, CNPJ e telefone ficam visíveis só para o admin.
+
+**Testes:**
+- `scripts/db-local/` aplica as 82 migrações num Postgres 16 local e simula vendedor, outro usuário e admin: tentativa de publicar sem aprovação, de editar produto alheio, de ler dados de vendedores e de moderar sem ser admin. Todas são barradas.
+- 5 novos testes unitários: CNPJ, CPF e regras do formulário.
+
+**Valores a definir pelo dono:**
+- Comissão padrão de 12% (`commission_bps = 1200`), ajustável por loja no banco. A página pública diz só que a comissão é informada na aprovação.
+- Os produtos de vendedor aceitam os tipos físico, e-book e curso.
+
+**Fica para a fase 2 (depende do Mercado Pago):**
+- Pedido dividido por vendedor e repasse automático via split de pagamento do Mercado Pago.
+- Entrega de produto digital do vendedor (área do aluno/arquivo).
+- Frete por vendedor, painel de vendas e saldo, e avaliação da loja.
+- O campo `products.seller_id` já permite agrupar itens de pedido por vendedor.
+
 ### Próximas etapas
 - **Etapa 3:** rotinas frequentes via `pg_cron`, e-mail transacional, alertas do Sentry e teste de carga com k6.
 - **Etapa 4:** estrutura de marketplace: vendedores, painel do vendedor, pedido dividido e moderação.
